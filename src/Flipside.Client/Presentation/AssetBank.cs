@@ -1,0 +1,587 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Numerics;
+using System.Text.Json;
+using WindEngine;
+using WindEngine.Assets;
+
+namespace Flipside.Client.Presentation;
+
+/// <summary>A sprite image and its top-left position relative to its registration point.</summary>
+public readonly record struct SpriteFrame(Image Image, float OffsetX, float OffsetY)
+{
+    private readonly Image? image = Image;
+    private readonly AssetBank? bank;
+    internal string? ImageResource { get; init; }
+
+    internal SpriteFrame(AssetBank bank, string resource, float x, float y) : this(null!, x, y)
+    {
+        this.bank = bank;
+        ImageResource = resource;
+    }
+
+    public Image Image
+    {
+        get => image ?? (bank is null ? null! : bank.GetSpriteImage(ImageResource!));
+        init => image = value;
+    }
+
+    /// <summary>Draw at the registration point. Positive rotation is clockwise, in radians.</summary>
+    public void Draw(Graphics graphics, float x, float y, float rotation = 0, float opacity = 1, float scale = 1) =>
+        Draw(graphics, x, y, rotation, opacity, scale, scale);
+
+    public void Draw(Graphics graphics, float x, float y, float rotation, float opacity, float scaleX, float scaleY)
+    {
+        if (!(opacity > 0) || scaleX == 0 || scaleY == 0 || !float.IsFinite(scaleX) || !float.IsFinite(scaleY) ||
+            !float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(rotation))
+        {
+            return;
+        }
+
+        Transform2D transform = SpriteTransform(x, y, rotation, scaleX, scaleY);
+        var tint = new Color(255, 255, 255, (int)MathF.Round(MathF.Min(opacity, 1) * 255));
+        Draw(graphics, transform, tint);
+    }
+
+    internal static Transform2D SpriteTransform(float x, float y, float rotation, float scaleX, float scaleY)
+    {
+        var (sin, cos) = MathF.SinCos(rotation);
+        return new(cos * scaleX, -sin * scaleY, x, sin * scaleX, cos * scaleY, y, 0, 0, 1);
+    }
+
+    /// <summary>Map sprite-local coordinates to the logical viewport and apply an RGBA tint.</summary>
+    public void Draw(Graphics graphics, Transform2D transform, Color tint)
+    {
+        if (tint.Alpha <= 0 || transform.M00 * transform.M11 == transform.M01 * transform.M10)
+        {
+            return;
+        }
+        Image texture = Image;
+        float centerX = OffsetX + texture.Width * 0.5f;
+        float centerY = OffsetY + texture.Height * 0.5f;
+        transform.M02 += graphics.TransX + transform.M00 * centerX + transform.M01 * centerY;
+        transform.M12 += graphics.TransY + transform.M10 * centerX + transform.M11 * centerY;
+        graphics.BltMatrix(texture, ref transform, graphics.ClippingRectangle, tint, graphics.DrawMode,
+            new Rect(0, 0, texture.Width, texture.Height));
+    }
+}
+
+public sealed class AssetBank : IDisposable
+{
+    public const string PackageName = "flipside";
+    public const string CatalogName = "Flipside.catalog";
+    private const int CpuPixelBudget = 8 * 1024 * 1024;
+    private const int ReadbackPixelBudget = 4 * 1024 * 1024;
+    private const int ScreenVariantLimit = 8;
+    private static readonly long SweepInterval = Stopwatch.Frequency / 4;
+    private static readonly long SceneGrace = Stopwatch.Frequency * 3 / 4;
+    private static readonly long IdleGrace = Stopwatch.Frequency * 12;
+    private readonly ResourceManager resources;
+    private readonly AssetPackage package;
+    private readonly Dictionary<string, AssetRecord> imageRecords;
+    private readonly Dictionary<string, SourceFrame[]> sprites;
+    private readonly Dictionary<string, ImageLease> images = new(StringComparer.Ordinal);
+    private readonly Dictionary<Image, int> pageReferences = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, PixelEntry> sourcePixels = new(StringComparer.Ordinal);
+    private readonly Dictionary<Image, LinkedListNode<PixelPage>> cpuPages = new(ReferenceEqualityComparer.Instance);
+    private readonly LinkedList<PixelPage> pixelRecency = new();
+    private readonly LinkedList<string> spriteRecency = new();
+    private readonly HashSet<Image> unreadablePages = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(string Resource, uint White), DeviceImage> whiteningTextures = new();
+    private readonly Queue<(string Resource, uint White)> screenVariants = new();
+    private readonly List<DeviceImage> compositeTextures = [];
+    private int nextCompositeTexture;
+    private int cachedPixelCount;
+    private int readbackPixelCount;
+    private (string Name, int? Track) scene;
+    private long frame;
+    private long usageTime = Stopwatch.GetTimestamp();
+    private long sceneChangedAt;
+    private long nextSweep;
+    private int sceneVersion;
+    private bool disposed;
+
+    private AssetBank(ResourceManager resources, AssetPackage package, JsonElement index, AudioService? audio)
+    {
+        this.resources = resources;
+        this.package = package;
+        imageRecords = package.Catalog.Resources.Where(record => record.Type == "wind.image")
+            .ToDictionary(record => record.Id, StringComparer.Ordinal);
+        sprites = ReadSprites(index.GetProperty("sprites"));
+        Audio = new AssetAudio(resources, audio, ReadCues(index.GetProperty("sounds")), ReadCues(index.GetProperty("music")));
+    }
+
+    public AssetAudio Audio { get; }
+
+    internal ResourceLease<RenderEffectDefinition>? LoadRaceEffects()
+    {
+        ResourceRef<RenderEffectDefinition> effect;
+        try
+        {
+            effect = resources.Get<RenderEffectDefinition>(new ResourceId(PackageName, "RaceSpriteEffects"));
+        }
+        catch (KeyNotFoundException)
+        {
+            // Fixture catalogs and older packages may only have the software assets.
+            return null;
+        }
+
+        return effect.Load();
+    }
+
+    /// <summary>Mounts the game catalog from the host's installed WindEngine content.</summary>
+    public static AssetBank Open(ResourceManager resources, AudioService? audio = null) =>
+        Open(resources, audio, CatalogName);
+
+    /// <summary>Mounts an alternate catalog that contains the same resource package.</summary>
+    public static AssetBank Open(ResourceManager resources, AudioService? audio, string catalogName)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        AssetPackage package = resources.MountAssetCatalog(PackageName, catalogName);
+        try
+        {
+            using var resource = resources.Get<BinaryResource>(new ResourceId(PackageName, "AssetIndex")).Load();
+            using JsonDocument index = JsonDocument.Parse(resource.Value.Bytes);
+            return new AssetBank(resources, package, index.RootElement, audio);
+        }
+        catch (Exception error)
+        {
+            throw DisposalBatch.Preserve(error, () => resources.Unmount(PackageName));
+        }
+    }
+
+    public int FrameCount(string name)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        return sprites.TryGetValue(name, out var frames) ? frames.Length : 0;
+    }
+
+    /// <summary>Sample a sprite, wrapping the zero-based frame index.</summary>
+    public SpriteFrame SampleFrame(string name, int frame = 0) => TrySampleFrame(name, frame, out var sprite)
+        ? sprite : throw new KeyNotFoundException($"Sprite '{name}' has no frames.");
+
+    public bool TrySampleFrame(string name, int frame, out SpriteFrame sprite)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (!sprites.TryGetValue(name, out var frames) || frames.Length == 0)
+        {
+            sprite = default;
+            return false;
+        }
+
+        frame %= frames.Length;
+        if (frame < 0)
+        {
+            frame += frames.Length;
+        }
+        SourceFrame source = frames[frame];
+        GetSpriteImage(source.Image);
+        sprite = new SpriteFrame(this, source.Image, source.X, source.Y);
+        return true;
+    }
+
+    internal Image GetSpriteImage(string resource)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (!images.TryGetValue(resource, out ImageLease? entry))
+        {
+            ResourceLease<Image> lease = resources.Get<Image>(new ResourceId(PackageName, resource)).Load();
+            Image texture = lease.Value;
+            Image page = FindPixelPage(texture, out _, out _);
+            entry = new ImageLease(lease, texture, page);
+            images.Add(resource, entry);
+            pageReferences[page] = pageReferences.GetValueOrDefault(page) + 1;
+        }
+        if (entry.LastFrame != frame)
+        {
+            entry.LastFrame = frame;
+            entry.LastUsedAt = usageTime;
+            entry.SceneVersion = sceneVersion;
+        }
+        return entry.Texture;
+    }
+
+    /// <summary>Releases inactive sprite leases at a frame boundary, after the previous UI draw.</summary>
+    internal void BeginSpriteFrame(string sceneName, int? track)
+    {
+        frame++;
+        usageTime = Stopwatch.GetTimestamp();
+        var nextScene = (sceneName, track);
+        if (scene != nextScene)
+        {
+            scene = nextScene;
+            sceneChangedAt = usageTime;
+            sceneVersion++;
+        }
+        if (usageTime < nextSweep)
+            return;
+        nextSweep = usageTime + SweepInterval;
+
+        bool sceneSettled = usageTime - sceneChangedAt >= SceneGrace;
+        DisposalBatch? cleanup = null;
+        foreach (var (resource, entry) in images)
+        {
+            // Protect the prior draw and allow brief transitions to reuse warm leases.
+            if (frame - entry.LastFrame <= 1)
+                continue;
+            long age = usageTime - entry.LastUsedAt;
+            if (age >= IdleGrace || (sceneSettled && entry.SceneVersion != sceneVersion && age >= SceneGrace))
+                RetireSprite(resource, entry, cleanup ??= new DisposalBatch());
+        }
+        cleanup?.ThrowIfFailed("Failed to release inactive sprite resources.");
+    }
+
+    private void RetireSprite(string resource, ImageLease entry, DisposalBatch cleanup)
+    {
+        images.Remove(resource);
+        if (sourcePixels.Remove(resource, out PixelEntry pixels) && pixels.OwnedNode is { } node)
+        {
+            spriteRecency.Remove(node);
+            cachedPixelCount -= pixels.Sprite.Width * pixels.Sprite.Height;
+        }
+        foreach (var (key, texture) in whiteningTextures)
+        {
+            if (key.Resource != resource)
+                continue;
+            whiteningTextures.Remove(key);
+            cleanup.Dispose(texture);
+        }
+        int variants = screenVariants.Count;
+        for (int i = 0; i < variants; i++)
+        {
+            var variant = screenVariants.Dequeue();
+            if (variant.Resource != resource)
+                screenVariants.Enqueue(variant);
+        }
+        if (pageReferences[entry.Page] == 1)
+        {
+            pageReferences.Remove(entry.Page);
+            unreadablePages.Remove(entry.Page);
+            if (cpuPages.Remove(entry.Page, out LinkedListNode<PixelPage>? page))
+            {
+                pixelRecency.Remove(page);
+                readbackPixelCount -= page.Value.Pixels.Length;
+            }
+        }
+        else
+            pageReferences[entry.Page]--;
+        cleanup.Dispose(entry.Lease);
+    }
+
+    internal SpritePixels? GetSourcePixels(SpriteFrame sprite, IGraphicsDriver driver)
+    {
+        if (sprite.ImageResource is not string resource)
+            return null;
+
+        if (sourcePixels.TryGetValue(resource, out PixelEntry cached))
+        {
+            if (cached.OwnedNode is { } node && !ReferenceEquals(spriteRecency.First, node))
+            {
+                spriteRecency.Remove(node);
+                spriteRecency.AddFirst(node);
+            }
+            return cached.Sprite;
+        }
+
+        Image texture = sprite.Image;
+        Image source = FindPixelPage(texture, out int x, out int y);
+        int width = texture.Width;
+        int height = texture.Height;
+        // A software texture already owns premultiplied ARGB. Borrow its backing
+        // array while the image resource lease is active.
+        if (source.GetRenderSource() is MemoryImage { Bits: { } bits } memory)
+        {
+            SpritePixels borrowed = new(width, height, bits, memory.TextureWidth, x, y);
+            sourcePixels.Add(resource, new PixelEntry(borrowed, null));
+            return borrowed;
+        }
+
+        if (ReadPixelPage(resource, source, driver) is not { } page)
+            return null;
+
+        // Crop hardware-backed sprites so evicting a full readback releases its
+        // array. These smaller copies stay warm across frames and atlas pages.
+        int[] cropped = new int[checked(width * height)];
+        for (int row = 0; row < height; row++)
+            page.Pixels.AsSpan((y + row) * page.Stride + x, width).CopyTo(cropped.AsSpan(row * width));
+        SpritePixels owned = new(width, height, cropped, width, 0, 0);
+        while (spriteRecency.Last is { } oldest && cachedPixelCount > CpuPixelBudget - cropped.Length)
+        {
+            SpritePixels retired = sourcePixels[oldest.Value].Sprite;
+            cachedPixelCount -= retired.Width * retired.Height;
+            sourcePixels.Remove(oldest.Value);
+            spriteRecency.RemoveLast();
+        }
+        sourcePixels.Add(resource, new PixelEntry(owned, spriteRecency.AddFirst(resource)));
+        cachedPixelCount += cropped.Length;
+        return owned;
+    }
+
+    private static Image FindPixelPage(Image source, out int x, out int y)
+    {
+        x = 0;
+        y = 0;
+        // Keep the engine's logical page rather than its driver-specific image.
+        while (source.ParentImage is { } parent && (parent.ParentImage is not null || source.S != 0 || source.T != 0))
+        {
+            x += source.S;
+            y += source.T;
+            source = parent;
+        }
+        return source;
+    }
+
+    private PixelPage? ReadPixelPage(string resource, Image source, IGraphicsDriver driver)
+    {
+        if (unreadablePages.Contains(source))
+            return null;
+
+        if (cpuPages.TryGetValue(source, out LinkedListNode<PixelPage>? cached))
+        {
+            if (!ReferenceEquals(pixelRecency.First, cached))
+            {
+                pixelRecency.Remove(cached);
+                pixelRecency.AddFirst(cached);
+            }
+            return cached.Value;
+        }
+
+        int width = source.ParentImage is null ? source.TextureWidth : source.Width;
+        int height = source.ParentImage is null ? source.TextureHeight : source.Height;
+        int count = checked(width * height);
+        while (pixelRecency.Last is { } oldest && readbackPixelCount > ReadbackPixelBudget - count)
+        {
+            readbackPixelCount -= oldest.Value.Pixels.Length;
+            cpuPages.Remove(oldest.Value.Image);
+            pixelRecency.RemoveLast();
+        }
+
+        var pixels = new int[count];
+        if (!TryReadImmutablePage(resource, width, height, pixels))
+        {
+            try
+            {
+                driver.GetImageData(source, pixels);
+            }
+            catch (NotSupportedException)
+            {
+                unreadablePages.Add(source);
+                return null;
+            }
+            SpritePixels.ConvertFromUpload(pixels);
+        }
+
+        var page = new PixelPage(source, width, pixels);
+        cpuPages.Add(source, pixelRecency.AddFirst(page));
+        readbackPixelCount += count;
+        return page;
+    }
+
+    private bool TryReadImmutablePage(string resource, int width, int height, Span<int> pixels)
+    {
+        if (!imageRecords.TryGetValue(resource, out AssetRecord? record))
+            return false;
+
+        while (record.Properties?.TryGetValue("atlas", out string? atlas) == true)
+        {
+            ResourceId owner = atlas.Contains(':') ? ResourceId.Parse(atlas) : new ResourceId(PackageName, atlas);
+            if (owner.Package != PackageName || !imageRecords.TryGetValue(owner.Name, out record))
+                return false;
+        }
+
+        AssetTextureInfo? texture = record.Texture;
+        if (texture is not { Alpha: "premultiplied", Encoding: "rgba8888" or "bgra8888", Mips.Length: > 0 })
+            return false;
+
+        AssetMip mip = texture.Mips[0];
+        if (width > mip.Width || height > mip.Height)
+            throw new InvalidDataException($"Image '{record.Id}' has a texture smaller than its logical page.");
+
+        // These are the same packed texels Wind uses to upload the Image. Reading
+        // them from the bundle lets software composition leave GPU frame state alone.
+        var descriptor = new ResourceDescriptor(new ResourceId(PackageName, record.Id), record.Type,
+            record.Version, record.Group, record.Id, record.Properties);
+        using ResourcePayload payload = package.Acquire(descriptor);
+        ReadOnlySpan<byte> bytes = payload.Bytes.Span.Slice(checked((int)mip.Offset), mip.Length);
+        bool rgba = texture.Encoding == "rgba8888";
+        for (int y = 0; y < height; y++)
+        {
+            ReadOnlySpan<byte> row = bytes.Slice(y * mip.RowPitch, width * 4);
+            Span<int> target = pixels.Slice(y * width, width);
+            for (int x = 0; x < width; x++)
+            {
+                int color = BinaryPrimitives.ReadInt32LittleEndian(row.Slice(x * 4, 4));
+                target[x] = rgba ? SpritePixels.ToUpload((uint)color) : color;
+            }
+        }
+        return true;
+    }
+
+    internal bool TryGetWhiteningFrame(SpriteFrame source, Graphics graphics, uint screenWhite, out SpriteFrame whitening)
+    {
+        whitening = default;
+        if (source.ImageResource is not string resource)
+            return false;
+
+        var key = (resource, screenWhite);
+        if (!whiteningTextures.TryGetValue(key, out DeviceImage? texture))
+        {
+            IGraphicsDriver driver = graphics.Context.GraphicsDriver;
+            if (GetSourcePixels(source, driver) is not SpritePixels pixels)
+                return false;
+
+            // Screen blending needs the whitened source in a single draw. Bound those variants.
+            if (screenWhite > 0 && screenVariants.Count == ScreenVariantLimit)
+            {
+                graphics.Context.EndDrawImageTransformed(graphics, false);
+                var retired = screenVariants.Dequeue();
+                if (whiteningTextures.Remove(retired, out DeviceImage? oldTexture))
+                    oldTexture.Dispose();
+            }
+
+            texture = driver.CreateImage(pixels.Width, pixels.Height);
+            try
+            {
+                driver.SetImageData(texture, pixels.CreateWhiteningUpload(screenWhite));
+                whiteningTextures.Add(key, texture);
+                if (screenWhite > 0)
+                    screenVariants.Enqueue(key);
+            }
+            catch
+            {
+                texture.Dispose();
+                throw;
+            }
+        }
+
+        whitening = new SpriteFrame(texture, source.OffsetX, source.OffsetY);
+        return true;
+    }
+
+    internal void BeginCompositeDraw() => nextCompositeTexture = 0;
+
+    internal void DrawCompositeRegion(Graphics graphics, Rect region, int[] paddedPixels)
+    {
+        if (nextCompositeTexture == 0 && compositeTextures.Count > 0)
+            graphics.Context.EndDrawImageTransformed(graphics, false);
+
+        int width = region.Width + 2;
+        int height = region.Height + 2;
+        int index = nextCompositeTexture++;
+        IGraphicsDriver driver = graphics.Context.GraphicsDriver;
+        DeviceImage texture;
+        if (index < compositeTextures.Count)
+        {
+            texture = compositeTextures[index];
+            if (texture.Width < width || texture.Height < height)
+            {
+                DeviceImage grown = driver.CreateImage(
+                    TextureSize(Math.Max(texture.Width, width)), TextureSize(Math.Max(texture.Height, height)));
+                compositeTextures[index] = grown;
+                texture.Dispose();
+                texture = grown;
+            }
+        }
+        else
+        {
+            texture = driver.CreateImage(TextureSize(width), TextureSize(height));
+            compositeTextures.Add(texture);
+        }
+
+        driver.SetImageData(texture, new Rect(0, 0, width, height), paddedPixels);
+        var transform = Transform2D.Identity;
+        transform.M02 = graphics.TransX + region.X + region.Width * 0.5f;
+        transform.M12 = graphics.TransY + region.Y + region.Height * 0.5f;
+        graphics.BltMatrix(texture, ref transform, graphics.ClippingRectangle, Color.White, DrawMode.Normal,
+            new Rect(1, 1, region.Width, region.Height));
+    }
+
+    private static int TextureSize(int dimension) => (int)BitOperations.RoundUpToPowerOf2((uint)dimension);
+
+    public void Draw(Graphics graphics, string name, float x, float y, int frame = 0,
+        float rotation = 0, float opacity = 1, float scale = 1)
+    {
+        SampleFrame(name, frame).Draw(graphics, x, y, rotation, opacity, scale);
+    }
+
+    public void Dispose()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
+        var cleanup = new DisposalBatch();
+        cleanup.Dispose(Audio);
+        foreach (DeviceImage texture in whiteningTextures.Values)
+            cleanup.Dispose(texture);
+        whiteningTextures.Clear();
+        screenVariants.Clear();
+        foreach (DeviceImage texture in compositeTextures)
+            cleanup.Dispose(texture);
+        compositeTextures.Clear();
+        sourcePixels.Clear();
+        cpuPages.Clear();
+        pixelRecency.Clear();
+        spriteRecency.Clear();
+        unreadablePages.Clear();
+        foreach (var image in images.Values)
+        {
+            cleanup.Dispose(image.Lease);
+        }
+        images.Clear();
+        pageReferences.Clear();
+        cleanup.Run(() => resources.Unmount(PackageName));
+        cleanup.ThrowIfFailed("Failed to release the game content catalog.");
+    }
+
+    private readonly record struct SourceFrame(string Image, float X, float Y);
+    private readonly record struct PixelEntry(SpritePixels Sprite, LinkedListNode<string>? OwnedNode);
+    private sealed record PixelPage(Image Image, int Stride, int[] Pixels);
+    private sealed class ImageLease(ResourceLease<Image> lease, Image texture, Image page)
+    {
+        public ResourceLease<Image> Lease { get; } = lease;
+        public Image Texture { get; } = texture;
+        public Image Page { get; } = page;
+        public long LastFrame { get; set; } = -1;
+        public long LastUsedAt { get; set; }
+        public int SceneVersion { get; set; }
+    }
+
+    private static Dictionary<string, SourceFrame[]> ReadSprites(JsonElement index)
+    {
+        var names = new Dictionary<string, SourceFrame[]>(StringComparer.Ordinal);
+        foreach (JsonProperty sprite in index.EnumerateObject())
+        {
+            var frames = new SourceFrame[sprite.Value.GetArrayLength()];
+            int i = 0;
+            foreach (JsonElement frame in sprite.Value.EnumerateArray())
+            {
+                int size = frame.GetArrayLength();
+                if (size is not (3 or 4) ||
+                    frame[0].GetString() is not string image ||
+                    !frame[size - 2].TryGetSingle(out float x) || !float.IsFinite(x) ||
+                    !frame[size - 1].TryGetSingle(out float y) || !float.IsFinite(y))
+                {
+                    throw new InvalidDataException($"Invalid frame '{sprite.Name}' [{i}] in the asset index.");
+                }
+
+                frames[i++] = new SourceFrame(image, x, y);
+            }
+            names.Add(sprite.Name, frames);
+        }
+        return names;
+    }
+
+    private static Dictionary<string, ResourceId> ReadCues(JsonElement index)
+    {
+        var cues = new Dictionary<string, ResourceId>(StringComparer.Ordinal);
+        foreach (JsonProperty cue in index.EnumerateObject())
+        {
+            string name = cue.Value.GetString() ?? throw new InvalidDataException($"Missing key for cue '{cue.Name}'.");
+            cues.Add(cue.Name, new ResourceId(PackageName, name));
+        }
+        return cues;
+    }
+}

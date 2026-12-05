@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>Switch</FlipsidePlatform>
+    <WindEngineAppIconPlatform>switch</WindEngineAppIconPlatform>
+    <OutputType>Library</OutputType>
+    <WindSwitchTitle>Flipside</WindSwitchTitle>
+    <WindSwitchAuthor>WindEngine contributors</WindSwitchAuthor>
+    <WindSwitchPackageVersion>0.1.0</WindSwitchPackageVersion>
+  </PropertyGroup>
+</Project>

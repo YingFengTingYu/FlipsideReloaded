@@ -1,0 +1,465 @@
+using System.Globalization;
+using Flipside.Game;
+using WindEngine;
+using WindEngine.UI;
+
+namespace Flipside.Client.Presentation;
+
+public sealed class RaceRenderer(AssetBank bank) : IDisposable
+{
+    public const int Width = 550;
+    public const int Height = 400;
+    public const int SplitHeight = 199;
+    public const int SecondPaneY = 201;
+
+    private readonly AssetBank assets = bank ?? throw new ArgumentNullException(nameof(bank));
+    private readonly PaneSpriteSampler lighting = new(bank);
+    private readonly List<SpriteFrame?> glyphs = [];
+    private RenderContext? effectContext;
+    private RaceGpuEffects? gpuEffects;
+    private bool disposed;
+
+    /// <summary>Whether the renderer found the GPU techniques for its render context.</summary>
+    public bool UsesGpuEffects => gpuEffects is not null;
+
+    public void Draw(Graphics graphics, RaceSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        Draw(graphics, session.DrawList(0), session.PlayerViews == 2 ? session.DrawList(1) : null);
+    }
+
+    internal void Draw(Graphics graphics, RaceSession session, GameViewport viewport, float interpolation = 1)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        ArgumentNullException.ThrowIfNull(graphics);
+        ArgumentNullException.ThrowIfNull(session);
+        RaceGpuEffects? effects = GetGpuEffects(graphics);
+        assets.BeginCompositeDraw();
+
+        bool split = session.PlayerViews == 2;
+        for (int seat = 0; seat < session.PlayerViews; seat++)
+        {
+            Rect pane = viewport.GetRacePane(seat, split);
+            // Each split view contributes one logical pixel to the original divider.
+            int cameraHeight = split ? pane.Height + 1 : pane.Height;
+            var (commands, statisticsStart, promptStart) = session.DrawLayers(seat, interpolation, pane.Width, cameraHeight);
+            DrawPane(graphics, commands, statisticsStart, pane, effects);
+            DrawHud(graphics, commands, statisticsStart, promptStart, viewport.GetSafePane(seat, split),
+                split ? SplitHeight : Height, effects);
+        }
+
+        if (split)
+            DrawDivider(graphics, viewport.Divider);
+    }
+
+    /// <summary>Draws ordered commands whose coordinates are relative to their pane.</summary>
+    public void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary = null) =>
+        Draw(graphics, primary, secondary, 0, Width);
+
+    /// <summary>Draws pane-relative commands in a wider viewport positioned in stage coordinates.</summary>
+    public void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary,
+        int left, int width) => Draw(graphics, primary, secondary, new Rect(left, 0, width, Height));
+
+    internal void DrawTitle(Graphics graphics, IReadOnlyList<RaceDraw> commands, Rect bounds) =>
+        Draw(graphics, commands, null, bounds);
+
+    private void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary, Rect bounds)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        ArgumentNullException.ThrowIfNull(graphics);
+        ArgumentNullException.ThrowIfNull(primary);
+        ArgumentOutOfRangeException.ThrowIfLessThan(bounds.Width, Width);
+        RaceGpuEffects? effects = GetGpuEffects(graphics);
+        assets.BeginCompositeDraw();
+        if (secondary is null)
+        {
+            DrawPane(graphics, primary, primary.Count, bounds, effects);
+            return;
+        }
+
+        DrawPane(graphics, primary, primary.Count, new Rect(bounds.X, 0, bounds.Width, SplitHeight), effects);
+        DrawPane(graphics, secondary, secondary.Count, new Rect(bounds.X, SecondPaneY, bounds.Width, SplitHeight), effects);
+        DrawDivider(graphics, new Rect(bounds.X, SplitHeight, bounds.Width, SecondPaneY - SplitHeight));
+    }
+
+    private static void DrawDivider(Graphics graphics, Rect divider)
+    {
+        graphics.PushState();
+        try
+        {
+            graphics.SetDrawMode(DrawMode.Normal);
+            graphics.SetColor(Color.Black);
+            graphics.FillRect(divider.X, divider.Y, divider.Width, divider.Height);
+        }
+        finally
+        {
+            graphics.PopState();
+        }
+    }
+
+    private RaceGpuEffects? GetGpuEffects(Graphics graphics)
+    {
+        if (!graphics.Is3DEnabled)
+            return null;
+
+        if (!ReferenceEquals(effectContext, graphics.Context))
+        {
+            gpuEffects?.Dispose();
+            gpuEffects = null;
+            effectContext = null;
+            gpuEffects = RaceGpuEffects.TryCreate(assets, graphics);
+            effectContext = graphics.Context;
+        }
+
+        return gpuEffects;
+    }
+
+    private void DrawPane(Graphics graphics, IReadOnlyList<RaceDraw> commands, int count, Rect bounds,
+        RaceGpuEffects? effects)
+    {
+        graphics.PushState();
+        try
+        {
+            int width = bounds.Width, height = bounds.Height;
+            graphics.Translate(bounds.X, bounds.Y);
+            graphics.ClipRect(0, 0, width, height);
+            if (graphics.ClippingRectangle.IsEmpty())
+                return;
+
+            int lastSample = count - 1;
+            while (lastSample >= 0 && !SamplesPane(commands[lastSample]))
+                lastSample--;
+            if (lastSample < 0)
+            {
+                DrawCommands(graphics, commands, 0, count, lastSample, effects);
+                return;
+            }
+
+            FRect clip = graphics.ClippingRectangle;
+            clip.Offset(-graphics.TransX, -graphics.TransY);
+            if (effects is not null && CanStagePane(commands, lastSample, width, height) && effects.TryFit(graphics, width, height))
+            {
+                Graphics pane = effects.BeginPane(clip, width, height);
+                DrawCommands(pane, commands, 0, lastSample + 1, lastSample, effects);
+                effects.PresentPane(graphics, height);
+                DrawCommands(graphics, commands, lastSample + 1, count, -1, effects);
+            }
+            else
+            {
+                lighting.Begin(graphics.Context.GraphicsDriver, clip, width, height);
+                DrawCommands(graphics, commands, 0, count, lastSample, null);
+            }
+        }
+        finally
+        {
+            graphics.PopState();
+        }
+    }
+
+    private void DrawHud(Graphics graphics, IReadOnlyList<RaceDraw> commands, int statisticsStart, int promptStart,
+        UiRect safePane, int paneHeight, RaceGpuEffects? effects)
+    {
+        if (statisticsStart == commands.Count || safePane.Width <= 0 || safePane.Height <= 0)
+            return;
+
+        float scale = GameViewport.HudScale(safePane);
+        graphics.PushState();
+        try
+        {
+            graphics.ClipRect(safePane.X, safePane.Y, safePane.Width, safePane.Height);
+            DrawHudRange(statisticsStart, promptStart, safePane.Left, safePane.Top);
+            DrawHudRange(promptStart, commands.Count,
+                safePane.Center.X - Width * 0.5f * scale, safePane.Center.Y - paneHeight * 0.5f * scale);
+        }
+        finally
+        {
+            graphics.PopState();
+        }
+
+        void DrawHudRange(int start, int end, float x, float y)
+        {
+            for (int i = start; i < end; i++)
+            {
+                RaceDraw command = commands[i];
+                DrawCommand(graphics, command with
+                {
+                    X = x + command.X * scale,
+                    Y = y + command.Y * scale,
+                    ScaleX = command.ScaleX * scale,
+                    ScaleY = command.ScaleY * scale,
+                }, remember: false, effects);
+            }
+        }
+    }
+
+    private bool CanStagePane(IReadOnlyList<RaceDraw> commands, int lastSample, int width, int height)
+    {
+        for (int i = 0; i <= lastSample; i++)
+        {
+            RaceDraw command = commands[i];
+            if (IsLight(command) && TryGetSprite(command.Sprite, out SpriteFrame frame) &&
+                !RaceGpuEffects.CanStageGlow(frame, width, height))
+                return false;
+        }
+
+        return true;
+    }
+
+    private void DrawCommands(Graphics graphics, IReadOnlyList<RaceDraw> commands, int start, int end,
+        int lastSample, RaceGpuEffects? effects)
+    {
+        for (int i = start; i < end; i++)
+            DrawCommand(graphics, commands[i], i < lastSample, effects);
+    }
+
+    private void DrawCommand(Graphics graphics, RaceDraw command, bool remember, RaceGpuEffects? effects)
+    {
+        if (!(command.Opacity > 0) || !float.IsFinite(command.X) || !float.IsFinite(command.Y))
+            return;
+
+        DrawMode mode = command.Screen ? DrawMode.Screen : command.Additive ? DrawMode.Additive : DrawMode.Normal;
+        graphics.SetDrawMode(mode);
+        if (command.IsLine)
+        {
+            DrawLine(graphics, command);
+        }
+        else if (command.Text is string text)
+        {
+            DrawText(graphics, command, text, remember || command.Lighten, effects);
+        }
+        else if (TryGetSprite(command.Sprite, out SpriteFrame frame))
+        {
+            if (command.LightRadius > 0 && effects is null)
+            {
+                float intensity = lighting.Coverage(command.X, command.Y, command.LightRadius);
+                if (!(intensity > 0))
+                    return;
+
+                command = command with { ScaleX = command.ScaleX * intensity, ScaleY = command.ScaleY * intensity };
+                graphics.SetDrawMode(DrawMode.Screen);
+            }
+            DrawSprite(graphics, frame, command, remember, effects);
+        }
+    }
+
+    private static bool IsLight(RaceDraw command) => command.LightRadius > 0 && !command.IsLine && command.Text is null;
+    private static bool SamplesPane(RaceDraw command) => IsLight(command) || (command.Lighten && !command.IsLine);
+
+    private void DrawSprite(Graphics graphics, SpriteFrame frame, RaceDraw command, bool remember,
+        RaceGpuEffects? effects)
+    {
+        if (!float.IsFinite(command.Rotation) || command.ScaleX == 0 || command.ScaleY == 0 ||
+            !float.IsFinite(command.ScaleX) || !float.IsFinite(command.ScaleY))
+        {
+            return;
+        }
+
+        uint opacity = UnitByte(command.Opacity);
+        if (opacity == 0)
+            return;
+
+        uint white = UnitByte(command.White);
+        Transform2D transform = SpriteFrame.SpriteTransform(command.X, command.Y, command.Rotation, command.ScaleX, command.ScaleY);
+        Color tint = new(255, 255, 255, (int)opacity);
+        if (effects is not null)
+        {
+            if (IsLight(command))
+                effects.DrawGlow(frame, transform, command, opacity, white);
+            else if (command.Lighten)
+                effects.DrawLighten(frame, transform, opacity, white);
+            else if (white > 0)
+                effects.DrawWhite(graphics, frame, transform, opacity, white);
+            else
+                frame.Draw(graphics, transform, tint);
+
+            return;
+        }
+
+        DrawMode mode = graphics.GetDrawMode();
+        if (command.Lighten && !IsLight(command))
+        {
+            if (lighting.DrawLighten(graphics, frame, transform, opacity, white, remember))
+                return;
+
+            // Over an empty backdrop this is the regular source-over draw.
+            mode = DrawMode.Normal;
+            graphics.SetDrawMode(mode);
+        }
+
+        if (mode == DrawMode.Screen && white > 0 && assets.TryGetWhiteningFrame(frame, graphics, white, out SpriteFrame screened))
+        {
+            screened.Draw(graphics, transform, tint);
+        }
+        else
+        {
+            frame.Draw(graphics, transform, tint);
+            uint delta = (white * opacity + 127) / 255;
+            white = 0;
+            if (mode != DrawMode.Screen && delta > 0 && assets.TryGetWhiteningFrame(frame, graphics, 0, out SpriteFrame whitening))
+            {
+                // Wind's additive blend adds the color delta while retaining destination alpha.
+                graphics.SetDrawMode(DrawMode.Additive);
+                whitening.Draw(graphics, transform, new Color(255, 255, 255, (int)delta));
+                graphics.SetDrawMode(mode);
+                white = delta;
+            }
+        }
+
+        if (remember)
+            lighting.Remember(frame, transform, opacity, white, mode);
+    }
+
+    private static uint UnitByte(float value) => value > 0 ? (uint)MathF.Round(MathF.Min(value, 1) * 255) : 0;
+
+    private bool TryGetSprite(string name, out SpriteFrame frame)
+    {
+        frame = default;
+        if (string.IsNullOrEmpty(name))
+            return false;
+        if (assets.TrySampleFrame(name, 0, out frame))
+            return true;
+
+        int dash = name.LastIndexOf('-');
+        if (dash <= 0 || !int.TryParse(name.AsSpan(dash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ||
+            number <= 0)
+        {
+            return false;
+        }
+
+        string prefix = name[..dash];
+        return number <= assets.FrameCount(prefix) && assets.TrySampleFrame(prefix, number - 1, out frame);
+    }
+
+    private void DrawText(Graphics graphics, RaceDraw command, string text, bool remember, RaceGpuEffects? effects)
+    {
+        if (text.Length == 0 || !float.IsFinite(command.Rotation) ||
+            !float.IsFinite(command.ScaleX) || !float.IsFinite(command.ScaleY) ||
+            command.ScaleX == 0 || command.ScaleY == 0)
+        {
+            return;
+        }
+
+        const float spaceWidth = 7;
+        glyphs.Clear();
+        glyphs.EnsureCapacity(text.Length);
+        float minY = float.PositiveInfinity;
+        float maxY = float.NegativeInfinity;
+        float textWidth = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char character = text[i];
+            if (TryGetGlyph(command.Sprite, character, out SpriteFrame glyph))
+            {
+                glyphs.Add(glyph);
+                textWidth += glyph.Image.Width;
+                if (character != ' ')
+                {
+                    minY = MathF.Min(minY, glyph.OffsetY);
+                    maxY = MathF.Max(maxY, glyph.OffsetY + glyph.Image.Height);
+                }
+            }
+            else
+            {
+                glyphs.Add(null);
+                if (character == ' ')
+                    textWidth += spaceWidth;
+            }
+        }
+
+        if (!float.IsFinite(minY))
+            return;
+
+        float cursor = command.TextLeft ? 0 : -textWidth * 0.5f;
+        float baseline = -(minY + maxY) * 0.5f * command.ScaleY;
+        var (sin, cos) = MathF.SinCos(command.Rotation);
+        for (int i = 0; i < glyphs.Count; i++)
+        {
+            if (glyphs[i] is SpriteFrame glyph)
+            {
+                float left = (cursor - glyph.OffsetX) * command.ScaleX;
+                DrawSprite(graphics, glyph, command with
+                {
+                    X = command.X + cos * left - sin * baseline,
+                    Y = command.Y + sin * left + cos * baseline
+                }, remember, effects);
+                cursor += glyph.Image.Width;
+            }
+            else if (text[i] == ' ')
+            {
+                cursor += spaceWidth;
+            }
+        }
+    }
+
+    private bool TryGetGlyph(string prefix, char character, out SpriteFrame glyph)
+    {
+        glyph = default;
+        if (string.IsNullOrEmpty(prefix) || character > 127)
+            return false;
+
+        if (assets.TrySampleFrame(prefix + character, 0, out glyph) ||
+            assets.TrySampleFrame(prefix + ((int)character).ToString(CultureInfo.InvariantCulture), 0, out glyph))
+        {
+            return true;
+        }
+
+        string? alias = character switch
+        {
+            >= 'a' and <= 'z' => char.ToUpperInvariant(character).ToString(),
+            ' ' => "SPACE",
+            '.' => "STOP",
+            '?' => "QUESTION",
+            ',' => "COMMA",
+            '-' => "HYPHEN",
+            '!' => "EXCLAMATION",
+            ':' => "COLON",
+            '\'' => "APOSTROPHE",
+            _ => null
+        };
+        return alias is not null && assets.TrySampleFrame(prefix + alias, 0, out glyph);
+    }
+
+    private static void DrawLine(Graphics graphics, RaceDraw command)
+    {
+        if (!(command.LineWidth > 0) || !float.IsFinite(command.LineWidth) ||
+            !float.IsFinite(command.EndX) || !float.IsFinite(command.EndY))
+        {
+            return;
+        }
+
+        float dx = command.EndX - command.X;
+        float dy = command.EndY - command.Y;
+        float length = float.Hypot(dx, dy);
+        if (!float.IsFinite(length))
+            return;
+
+        Image white = graphics.Context.WhiteImage;
+        float directionX = length > 0 ? dx / length : 1;
+        float directionY = length > 0 ? dy / length : 0;
+        float thickness = command.LineWidth / white.Height;
+        float width = (length > 0 ? length : command.LineWidth) / white.Width;
+        var transform = Transform2D.Identity;
+        transform.M00 = directionX * width;
+        transform.M01 = -directionY * thickness;
+        transform.M10 = directionY * width;
+        transform.M11 = directionX * thickness;
+        transform.M02 = command.X + dx * 0.5f + graphics.TransX;
+        transform.M12 = command.Y + dy * 0.5f + graphics.TransY;
+        uint rgb = command.Rgb;
+        var color = new Color((int)(rgb >> 16 & 255), (int)(rgb >> 8 & 255), (int)(rgb & 255),
+            (int)MathF.Round(MathF.Min(command.Opacity, 1) * 255));
+        graphics.BltMatrix(white, ref transform, graphics.ClippingRectangle, color, graphics.DrawMode,
+            new Rect(0, 0, white.Width, white.Height));
+    }
+
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+
+        disposed = true;
+        gpuEffects?.Dispose();
+        gpuEffects = null;
+        effectContext = null;
+    }
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>Android</FlipsidePlatform>
+    <WindEngineAppIconPlatform>android</WindEngineAppIconPlatform>
+    <WindEngineAppIconForeground>$(FlipsideRoot)platforms/app-icon/foreground-android.png</WindEngineAppIconForeground>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <ApplicationId>org.windengine.flipside</ApplicationId>
+    <ApplicationTitle>Flipside</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
+  </PropertyGroup>
+</Project>

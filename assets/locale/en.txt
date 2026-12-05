@@ -1,0 +1,148 @@
+[mode.online]
+Online
+[lobby.title]
+Online race
+[lobby.description]
+Enter the relay address and share the room code.
+[lobby.relay]
+Relay address
+[lobby.relay-hint]
+WebSocket URL including the /race path
+[lobby.room]
+Room code
+[lobby.room-hint]
+Letters, numbers, hyphens, or underscores
+[lobby.track]
+Host track
+[lobby.room-example]
+e.g. canyon-42
+[lobby.previous]
+Previous host track
+[lobby.next]
+Next host track
+[lobby.ready]
+On the relay PC, open Relay-Windows-x64 and run Start-Relay.cmd.
+[lobby.create]
+Create room
+[lobby.join]
+Join room
+[lobby.back]
+Back
+[lobby.cancel]
+Cancel
+[lobby.track-number]
+Track {0}
+[lobby.selected]
+Selected track is {0}.
+[lobby.invalid-url]
+Enter a WebSocket address starting with ws:// or wss://.
+[lobby.invalid-room]
+Use 1–{0} letters, numbers, hyphens, or underscores for the room code.
+[lobby.connecting]
+Connecting to the relay…
+[connection.waiting-for-opponent]
+Waiting for another player. Share room code {0}.
+[connection.loading]
+Loading the race…
+[connection.waiting-for-ready]
+Waiting for the other player to load the race…
+[connection.start-failed]
+Could not start the race. {0}
+[connection.track-load-failed]
+Could not load the track. {0}
+[connection.race-unavailable]
+The race is unavailable.
+[result.rematch]
+Race again
+[result.waiting-rematch]
+Waiting for opponent…
+[pause.leave]
+Leave race
+[motion.on]
+Smooth motion: On
+[motion.off]
+Smooth motion: Off
+[settings]
+Settings
+[settings.title]
+Settings
+[credits.open-source]
+This project is completely free and open source.
+[settings.back]
+Back
+[touch-layout]
+Touch layout
+[touch.stick-follow]
+Stick position: Follow finger
+[touch.stick-fixed]
+Stick position: Fixed
+[touch.solo]
+Single-player layout ↔
+[touch.split]
+Split-screen layout ↔
+[touch.guide]
+Drag to move. Tap to resize.
+[touch.stick-size]
+Stick {0}%
+[touch.jump-size]
+Jump {0}%
+[touch.player]
+Player {0}
+[touch-cancel]
+Cancel
+[touch-reset]
+Restore defaults
+[touch-save]
+Save layout
+[touch-save-status]
+Could not save the layout. Try again.
+[scores.save-failed]
+Could not save. Try again.
+[error.PeerLeft]
+The other player left the room.
+[error.RoomExists]
+That room already exists.
+[error.RoomMissing]
+That room does not exist.
+[error.RoomFull]
+That room already has two players.
+[error.VersionMismatch]
+The relay and game use different protocol versions.
+[error.InvalidPacket]
+The relay received an invalid packet.
+[error.Stalled]
+The relay stopped receiving both players’ inputs at tick {0}.
+[error.OutOfSync]
+The players’ simulations disagreed at tick {0}.
+[error.ServerFull]
+The relay is at capacity.
+[error.SlowPeer]
+A player could not receive race updates quickly enough.
+[error.LobbyExpired]
+The room closed after waiting for a second player.
+[error.ChecksumMissing]
+A player did not verify the simulation at tick {0}.
+[error.ResultMissing]
+A player did not verify the result at tick {0}.
+[error.PreparationExpired]
+The room closed before both players finished loading.
+[error.InvalidTrack]
+Choose a track from 1 to 15.
+[error.InvalidLapCount]
+Choose between 1 and 9 laps.
+[error.RematchExpired]
+The room closed while waiting for a rematch.
+[error.InvalidRelayPacket]
+The relay sent an invalid packet.
+[error.RelayClosed]
+The relay closed the connection.
+[error.ConnectFailed]
+Could not reach the relay. Check its address and make sure it is running.
+[error.RaceTimedOut]
+The race timed out while waiting for new frames.
+[error.PreparationTimedOut]
+The race timed out while loading.
+[error.RelayTimedOut]
+The relay did not respond in time.
+[error.FrameQueueFull]
+The client could not keep up with incoming frames.

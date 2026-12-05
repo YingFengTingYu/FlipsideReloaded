@@ -1,0 +1,11 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Flipside.Game'">
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+    <WindResource Include="$(FlipsideContentRoot)/flipside.pack.json" LogicalName="Flipside.catalog" />
+  </ItemGroup>
+  <Target Name="FlipsideCheckContentManifest" BeforeTargets="WindEnginePrepareResources"
+          Condition="'$(MSBuildProjectName)' == 'Flipside.Game'">
+    <Error Condition="!Exists('$(FlipsideContentRoot)/flipside.pack.json')"
+           Text="Missing Flipside content manifest. Run tools/content/build_manifest.py with the source directory '$(FlipsideContentRoot)'." />
+  </Target>
+</Project>

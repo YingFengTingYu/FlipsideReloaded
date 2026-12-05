@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Flipside.Client/Flipside.Client.csproj" />
+    <PackageReference Include="WindEngine.Platforms.Windows" Version="$(WindEngineVersion)" />
+    <PackageReference Include="WindEngine.Direct3D12" Version="$(WindEngineEffectBackendVersion)" />
+    <PackageReference Include="WindEngine.Vulkan" Version="$(WindEngineEffectBackendVersion)" />
+    <PackageReference Include="WindEngine.Testing" Version="$(WindEngineVersion)" />
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+    <WindResource Include="Fixtures/flipside.pack.json" LogicalName="GpuChecks.catalog" />
+    <WindResourceInput Include="../../assets/effects/RaceSpriteEffects.windfx" />
+  </ItemGroup>
+  <!-- The fixture replaces the game catalog in this executable's content archive. -->
+  <Target Name="ExcludeGameCatalogFromGpuCheckArchive" BeforeTargets="_WindEngineCollectArchiveInputs">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'Flipside.catalog'" />
+    </ItemGroup>
+  </Target>
+</Project>

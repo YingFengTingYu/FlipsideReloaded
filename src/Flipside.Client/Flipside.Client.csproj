@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Flipside.Game/Flipside.Game.csproj" />
+    <ProjectReference Include="../Flipside.Network/Flipside.Network.csproj" />
+    <PackageReference Include="WindEngine" Version="$(WindEngineVersion)" />
+  </ItemGroup>
+</Project>

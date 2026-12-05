@@ -1,0 +1,241 @@
+name: NativeAOT packages
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  resolve-windengine:
+    name: Resolve the latest WindEngine revision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.upstream.outputs.revision }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Resolve WindEngine default branch
+        id: upstream
+        shell: pwsh
+        run: |
+          $revision = & ./scripts/ci/bootstrap-windengine.ps1 -ResolveRevision
+          Write-Host "WindEngine revision $revision"
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+
+  build:
+    name: ${{ matrix.platform }} / ${{ matrix.rid }}
+    needs: resolve-windengine
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: Windows, rid: win-x64, runner: windows-2025 }
+          - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
+          - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
+          - { platform: OpenHarmony, rid: openharmony-arm64, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+
+      - name: Select the SDK used by the platform workloads
+        shell: pwsh
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          dotnet --version
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: matrix.platform == 'OpenHarmony'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Select Xcode and install the Apple workload
+        if: runner.os == 'macOS'
+        env:
+          WORKLOAD: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          dotnet workload install "$(echo "$WORKLOAD" | tr '[:upper:]' '[:lower:]')" --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
+
+      - uses: ./.github/actions/windengine
+        with:
+          platform: ${{ matrix.platform }}
+          revision: ${{ needs.resolve-windengine.outputs.revision }}
+
+      - name: Verify deterministic replay and networking
+        if: matrix.platform == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet run -c Release --project tests/Flipside.Checks -- replay
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run -c Release --project tests/Flipside.Network.Checks
+
+      - name: Package Windows
+        if: matrix.platform == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci/build-windows.ps1 -OutputDirectory dist
+
+      - name: Package Apple app
+        if: runner.os == 'macOS'
+        env:
+          RID: ${{ matrix.rid }}
+        run: bash scripts/ci/package-apple.sh "$RID" dist
+
+      - name: Install HarmonyOS SDK and DevEco command-line tools
+        if: matrix.platform == 'OpenHarmony'
+        shell: bash
+        run: bash scripts/ci/setup-harmony-sdk.sh "$RUNNER_TEMP/deveco"
+
+      - name: Package OpenHarmony
+        if: matrix.platform == 'OpenHarmony'
+        shell: bash
+        run: bash scripts/ci/build-harmony.sh dist
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: package-${{ matrix.rid }}
+          path: dist/Flipside-*
+          if-no-files-found: error
+          compression-level: 0
+
+  android:
+    name: Android / android-arm64
+    needs: resolve-windengine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare Android SDK and workload
+        shell: bash
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
+          dotnet workload install android --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
+
+      - uses: ./.github/actions/windengine
+        with:
+          platform: Android
+          revision: ${{ needs.resolve-windengine.outputs.revision }}
+
+      - name: Package Android
+        shell: pwsh
+        run: ./scripts/ci/build-android.ps1 -OutputDirectory dist -AndroidNdkDirectory "$env:ANDROID_HOME/ndk/27.3.13750724"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: unsigned-android-arm64
+          path: dist/Flipside-android-arm64-unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  sign-android:
+    name: Sign Android APK
+    needs: android
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: android-signing
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare Android signing tools
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: unsigned-android-arm64
+          path: unsigned-apk
+
+      - name: Sign and verify APK
+        shell: pwsh
+        env:
+          ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          ./scripts/ci/sign-android.ps1 -UnsignedApk unsigned-apk/Flipside-android-arm64-unsigned.apk `
+            -SignedApk dist/Flipside-android-arm64.apk
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: package-android-arm64
+          path: dist/Flipside-android-arm64.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish five packages
+    needs: [build, sign-android]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Publish packages and SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/ci/publish-release.sh dist

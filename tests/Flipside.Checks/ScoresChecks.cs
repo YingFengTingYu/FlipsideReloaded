@@ -1,0 +1,168 @@
+using System.Buffers.Binary;
+using System.Reflection;
+using System.Text;
+using Flipside.Client;
+using Flipside.Client.Presentation;
+using Flipside.Game;
+using WindEngine;
+using WindEngine.UI;
+
+internal static class ScoresChecks
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private const string Preferences = "flipside.bin";
+    private const string Board = "scores.txt";
+
+    public static void Run()
+    {
+        using (var fresh = CreateApp(new ScoresStorage()))
+            Check(Get<bool>(fresh, "smoothRendering"), "new players start with smooth display enabled");
+
+        var data = new ScoresStorage { FailBoardRead = true };
+        var legacy = new byte[3 + 15 * sizeof(int)];
+        legacy[0] = 1;
+        legacy[1] = 6;
+        legacy[2] = 2;
+        const int legacyBest = 1680;
+        const int migratedBest = 1520;
+        BinaryPrimitives.WriteInt32LittleEndian(legacy.AsSpan(3), legacyBest);
+        var priorBoard = Encoding.UTF8.GetBytes("FIRST\t100");
+        data.Files.Add(Preferences, legacy);
+        data.Files.Add(Board, priorBoard);
+
+        int latestBest = migratedBest;
+        using (var app = CreateApp(data))
+        {
+            byte[] migrated = data.Files[Preferences];
+            Check(migrated[0] == 2 && migrated[1] == 6 && migrated[2] == 6, "migration preserves unlock and audio flags and enables smoothing");
+            Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(3)) == migratedBest,
+                "migration converts completion tick to HUD time");
+            Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(7)) == 0, "migration preserves unset time");
+            Action<string> activate = typeof(FlipsideApp).GetMethod("Activate", Private)!
+                .CreateDelegate<Action<string>>(app);
+            Check(Get<bool>(app, "smoothRendering"), "legacy preferences use the new smoothing default");
+            activate("smooth");
+            Check(data.Files[Preferences][2] == 2, "turning off smoothing preserves audio flags");
+            activate("single");
+            Check(Item(app, "score:1") is { Visible: true, AccessibleName: "1:00.80" },
+                "HUD time appears on narrow single-player selection");
+            Check(!Item(app, "score:2").Visible, "unset time leaves the slot empty");
+
+            activate("submit");
+            activate("letter:A");
+            Set(app, "totalScore", 123);
+            activate("save-score");
+            VerifyFailure(app, data, priorBoard, "reading existing scores failed");
+            Check(data.BoardWriteAttempts == 0, "unread board remains intact");
+
+            data.FailBoardRead = false;
+            data.BoardWriteError = new UnauthorizedAccessException("test write permission failure");
+            activate("save-score");
+            VerifyFailure(app, data, priorBoard, "permission denied");
+            data.BoardWriteError = new IOException("test temporary write failure");
+            activate("save-score");
+            VerifyFailure(app, data, priorBoard, "I/O failure");
+
+            data.BoardWriteError = null;
+            activate("save-score");
+            Check(Get<string>(app, "screen") == "scores", "returns to board after successful write");
+            Check(Encoding.UTF8.GetString(data.Files[Board]) == "A\t123\nFIRST\t100", "one row saved with previous scores");
+            activate("save-score");
+            Check(data.BoardWriteAttempts == 3, "stale submit does not write again");
+
+            FinishChecks.Run(dual: false, laps: 1, recordInputs: null, verify: race =>
+            {
+                latestBest = race.View(0).TimeFrames;
+                Check(race.PlayerWon && latestBest > 0 && latestBest < migratedBest, "fixture improves the best record");
+                Set(app, "track", race.Track - 1);
+                Set(app, "race", race);
+                try
+                {
+                    typeof(FlipsideApp).GetMethod("FinishRace", Private)!.Invoke(app, null);
+                    Check(BinaryPrimitives.ReadInt32LittleEndian(data.Files[Preferences].AsSpan(3)) == latestBest,
+                        "new best persists the actual finish HUD time");
+                }
+                finally
+                {
+                    Set<RaceSession?>(app, "race", null);
+                }
+            });
+        }
+
+        using (var reloaded = CreateApp(data))
+        {
+            Check(Get<int[]>(reloaded, "bestFrames")[0] == latestBest, "version 2 time is not migrated again");
+            Check(!Get<bool>(reloaded, "smoothRendering"), "disabled smoothing preference survives reload");
+        }
+        Console.WriteLine("Score preferences, portrait best time, protected reads, failed writes, and retry passed.");
+    }
+
+    private static void VerifyFailure(FlipsideApp app, ScoresStorage data, byte[] priorBoard, string reason)
+    {
+        Check(Get<string>(app, "screen") == "submit" && Get<string>(app, "scoreName") == "A", reason + " preserves entry");
+        Check(Item(app, "score-save-status") is { Visible: true, AccessibleName: "Could not save. Try again." },
+            reason + " reports failure");
+        Check(data.Files[Board].AsSpan().SequenceEqual(priorBoard), reason + " preserves the persisted board");
+        Check(Get<List<(string Name, int Points)>>(app, "board").All(row => row.Name != "A"),
+            reason + " does not publish a pending score");
+    }
+
+    private static FlipsideApp CreateApp(ScoresStorage data)
+    {
+        const int width = 390, height = 844;
+        string temp = Path.Combine(Path.GetTempPath(), "Flipside.ScoresChecks");
+        var storage = new GameStorage(data, Path.Combine(temp, "cache"), Path.Combine(temp, "content"));
+        var driver = new SoftwareGraphicsDriver(new TestDisplay(width, height));
+        var app = new FlipsideApp(new AppHostServices(
+            driver, new TestInput(), new UserDataRegistry(data), _ => { }, null)
+        {
+            Storage = storage,
+        });
+        app.Resize(width, height, FlipsideApp.Width, FlipsideApp.Height, new UiThickness(8, 24, 8, 12));
+        app.Initialize();
+        return app;
+    }
+
+    private static UiNode Item(FlipsideApp app, string key)
+    {
+        var menu = Get<ScreenLayer>(app, "menus");
+        var handle = (UiRootHandle)typeof(ScreenLayer).GetField("handle", Private)!.GetValue(menu)!;
+        return handle.RootNode.Children.Single(node => node.DebugName == key);
+    }
+
+    private static T Get<T>(FlipsideApp app, string name) =>
+        (T)typeof(FlipsideApp).GetField(name, Private)!.GetValue(app)!;
+
+    private static void Set<T>(FlipsideApp app, string name, T value) =>
+        typeof(FlipsideApp).GetField(name, Private)!.SetValue(app, value);
+
+    private static void Check(bool condition, string description)
+    {
+        if (!condition)
+            throw new InvalidOperationException(description);
+    }
+
+    private sealed class ScoresStorage : GameUserData
+    {
+        public readonly Dictionary<string, byte[]> Files = [];
+        public bool FailBoardRead;
+        public Exception? BoardWriteError;
+        public int BoardWriteAttempts;
+
+        public override byte[] Read(string name) =>
+            name == Board && FailBoardRead
+                ? throw new UnauthorizedAccessException("test read permission failure")
+                : Files.GetValueOrDefault(name)!;
+
+        public override void Write(string name, ReadOnlySpan<byte> bytes)
+        {
+            if (name == Board)
+            {
+                BoardWriteAttempts++;
+                if (BoardWriteError is { } error)
+                    throw error;
+            }
+            Files[name] = bytes.ToArray();
+        }
+    }
+}

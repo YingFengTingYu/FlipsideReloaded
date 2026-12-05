@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <WindEnginePublishContentArchive Condition="'$(RuntimeIdentifier)' == '' and ($([MSBuild]::IsOSPlatform('Windows')) or $([MSBuild]::IsOSPlatform('Linux')))">true</WindEnginePublishContentArchive>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Flipside.Client/Flipside.Client.csproj" />
+    <ProjectReference Include="../../tools/Flipside.Server/Flipside.Server.csproj" />
+    <PackageReference Include="WindEngine.Testing" Version="$(WindEngineVersion)" />
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

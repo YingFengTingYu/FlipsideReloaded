@@ -1,0 +1,31 @@
+# WindEngine packages on clean CI hosts
+
+The workflow resolves the latest commit on WindEngine's public default branch once per run. Every platform uses that SHA to build the upstream NuGet packages in a separate job-local feed. The workflow logs the SHA and each package build logs the upstream package version.
+
+After checkout, install the job's .NET SDK and platform workload. Pass the resolved commit to the composite action.
+
+```yaml
+- uses: ./.github/actions/windengine
+  with:
+    platform: Windows
+    revision: ${{ needs.resolve-windengine.outputs.revision }}
+```
+
+| `platform` | Host requirements for the package build |
+| --- | --- |
+| `Windows` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
+| `Android` | Same tools, plus the Android workload and its Java/Android SDK prerequisites |
+| `iOS` | macOS, compatible Xcode, the iOS workload, Git and PowerShell 7.2+ |
+| `macOS` | macOS, compatible Xcode, the macOS workload, Git and PowerShell 7.2+ |
+| `OpenHarmony` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
+
+Platform publication can need additional tools, such as Windows Native AOT tools or the OpenHarmony compiler and SDK. The action builds the managed host packages without those publication toolchains.
+
+The action exports `WindEngineVersion`, `RestoreConfigFile` and `NUGET_PACKAGES` to later steps. A normal `dotnet restore`, build or publish uses the job's isolated feed. The `feed` and `nuget-config` action outputs are available for explicit integrations. Apple jobs build the Metal package for their target framework in separate job caches.
+
+To run the bootstrap outside Actions, invoke `pwsh ./scripts/ci/bootstrap-windengine.ps1 -Platform Windows` and set the three environment variables from its output in the shell that runs the game build. Omit `-Revision` to resolve the latest commit, or pass a SHA from the workflow log to reproduce a specific run.
+
+## Sources and notices
+
+- The bootstrap verifies the checked-out SHA and uses upstream's packaging targets, which include its third-party notices. Consult WindEngine for its source and distribution terms. [Upstream third-party notices](https://github.com/YingFengTingYu/WindEngine/blob/HEAD/licenses/README.md)
+- The D3D12 and Vulkan render-effect fixes are part of upstream WindEngine. [Upstream render-effect changes](https://github.com/YingFengTingYu/WindEngine/commit/cfc014a)

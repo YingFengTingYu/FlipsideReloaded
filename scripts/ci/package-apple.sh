@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+check_mach_o_signatures() {
+    local tree=$1 action=$2 entry kind count=0
+    local load_commands="$work/load-commands"
+    local signature='^[[:space:]]*cmd[[:space:]]+LC_CODE_SIGNATURE[[:space:]]*$'
+    find "$tree" -type f -print0 > "$work/regular-files"
+    while IFS= read -r -d '' entry; do
+        kind=$(LC_ALL=C /usr/bin/file -b "$entry")
+        [[ $kind == Mach-O* ]] || continue
+        count=$((count + 1))
+        xcrun otool -arch all -l "$entry" > "$load_commands"
+        if grep -Eq "$signature" "$load_commands"; then
+            [[ $action == strip ]] || fail "Unexpected Mach-O signature in $entry"
+            /usr/bin/codesign --remove-signature "$entry"
+            xcrun otool -arch all -l "$entry" > "$load_commands"
+            ! grep -Eq "$signature" "$load_commands" || fail "Could not remove the Mach-O signature from $entry"
+        fi
+    done < "$work/regular-files"
+    [[ $count -gt 0 ]] || fail "No Mach-O files found in $tree"
+}
+
+if [[ $# != 2 ]]; then
+    fail "Usage: bash scripts/ci/package-apple.sh <ios-arm64|osx-arm64|osx-x64> <output-directory>"
+fi
+
+rid=$1
+case "$rid" in
+    ios-arm64) platform=iOS; arch=arm64; extension=ipa ;;
+    osx-arm64) platform=macOS; arch=arm64; extension=zip ;;
+    osx-x64) platform=macOS; arch=x86_64; extension=zip ;;
+    *) fail "Unsupported Apple runtime: $rid" ;;
+esac
+[[ $(uname -s) == Darwin ]] || fail "Apple publishing requires macOS and the matching version of Xcode."
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+mkdir -p "$2"
+output=$(cd "$2" && pwd)
+work=$(mktemp -d "$output/.flipside-apple.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+name="Flipside-$rid-unsigned.$extension"
+archive="$work/$name"
+app="$work/Flipside.app"
+if [[ $platform == iOS ]]; then
+    package_args=(-p:BuildIpa=true "-p:IpaPackagePath=$archive")
+else
+    package_args=(-p:CreatePackage=false "-p:AppBundleDir=$app")
+fi
+
+cd "$repo"
+# The Release app projects enable NativeAOT. A command-line PublishAot would also
+# enable it on the net10.0 library references, which cannot be published for iOS.
+dotnet publish "platforms/Flipside.$platform/Flipside.$platform.csproj" \
+    -c Release -r "$rid" --artifacts-path "$work/build" -o "$work/publish" \
+    -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false \
+    "${package_args[@]}"
+
+if [[ $platform == iOS ]]; then
+    [[ -s $archive ]] || fail "The .NET Apple SDK did not create $name."
+    /usr/bin/ditto -x -k "$archive" "$work/ipa"
+    shopt -s nullglob
+    apps=("$work/ipa/Payload/"*.app)
+    [[ ${#apps[@]} == 1 ]] || fail "Expected exactly one application in the IPA payload."
+    app=${apps[0]}
+    bundle=$app
+    executable_dir=$bundle
+    assets="$bundle/wind-assets"
+else
+    bundle="$app/Contents"
+    executable_dir="$bundle/MacOS"
+    assets="$bundle/Resources/wind-assets"
+fi
+
+plist="$bundle/Info.plist"
+[[ -f $plist ]] || fail "Missing application manifest: $plist"
+[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist") == org.windengine.flipside &&
+   $(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$plist") == APPL ]] ||
+    fail "Unexpected application identity in $plist"
+executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+case "$executable" in ''|.|..|*/*) fail "Invalid bundle executable name: $executable" ;; esac
+binary="$executable_dir/$executable"
+[[ -f $binary && -x $binary ]] || fail "Missing executable: $binary"
+
+[[ -s $assets/Flipside.catalog && -s $assets/engine.catalog ]] || fail "Missing Wind catalogs in $assets"
+shopt -s nullglob
+bundles=("$assets/"*.bundle)
+[[ ${#bundles[@]} -gt 0 ]] || fail "Missing Wind resource bundles in $assets"
+
+[[ ! -e $bundle/_CodeSignature && ! -e $bundle/embedded.mobileprovision &&
+   ! -e $bundle/embedded.provisionprofile ]] || fail "Unexpected bundle signature or provisioning profile."
+managed=$(find "$app" -type f \( -name '*.dll' -o -name 'libcoreclr.dylib' -o \
+    -name 'libhostfxr.dylib' -o -name 'libhostpolicy.dylib' -o -name 'libmono*.dylib' \) -print)
+[[ -z $managed ]] || fail "Unexpected managed runtime files in the NativeAOT bundle: $managed"
+
+[[ $(xcrun lipo -archs "$binary") == "$arch" ]] || fail "Unexpected Mach-O architecture in $binary"
+xcrun otool -arch "$arch" -hv "$binary" > "$work/header"
+grep -Eq '[[:space:]]EXECUTE([[:space:]]|$)' "$work/header" || fail "Expected a Mach-O executable: $binary"
+xcrun otool -arch "$arch" -l "$binary" > "$work/sections"
+awk '
+    $1 == "sectname" { managed = ($2 == "__managedcode"); text = 0 }
+    managed && $1 == "segname" { text = ($2 == "__TEXT") }
+    managed && text && $1 == "size" && $2 ~ /^0x0*[1-9a-fA-F]/ { aot = 1 }
+    END { exit !aot }
+' "$work/sections" || fail "Missing NativeAOT machine code in $binary"
+
+if [[ $platform == iOS ]]; then
+    check_mach_o_signatures "$work/ipa" strip
+    # Package the IPA staging directory's contents so Payload stays at the archive root.
+    /usr/bin/ditto -c -k --norsrc "$work/ipa" "$work/repacked.ipa"
+    mv -f "$work/repacked.ipa" "$archive"
+    archived_app="Payload/${app##*/}"
+else
+    check_mach_o_signatures "$app" strip
+    /usr/bin/ditto -c -k --keepParent --sequesterRsrc "$app" "$archive"
+    archived_app=${app##*/}
+fi
+
+[[ -s $archive ]] || fail "Missing release archive: $archive"
+/usr/bin/ditto -x -k "$archive" "$work/verified"
+verified_binary="$work/verified/$archived_app/${binary#"$app"/}"
+[[ -f $verified_binary && -x $verified_binary ]] || fail "Missing executable or executable permission in $name"
+check_mach_o_signatures "$work/verified" verify
+signing_files=$(find "$work/verified" \( -name _CodeSignature -o -name embedded.mobileprovision -o \
+    -name embedded.provisionprofile \) -print)
+[[ -z $signing_files ]] || fail "Unexpected bundle signature or provisioning profile in $name: $signing_files"
+
+mv -f "$archive" "$output/$name"
+printf '%s\n' "$output/$name"

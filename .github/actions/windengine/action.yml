@@ -1,0 +1,28 @@
+name: Build WindEngine dependencies
+description: Build a job-local NuGet feed from the selected upstream WindEngine revision
+inputs:
+  platform:
+    description: Windows, Android, iOS, macOS or OpenHarmony
+    required: true
+  revision:
+    description: WindEngine commit resolved for this workflow run
+    required: true
+outputs:
+  feed:
+    description: Path to the job-local WindEngine package source
+    value: ${{ steps.bootstrap.outputs.feed }}
+  nuget-config:
+    description: NuGet.Config for the feed and the public NuGet service
+    value: ${{ steps.bootstrap.outputs.nuget-config }}
+runs:
+  using: composite
+  steps:
+    - name: Restore WindEngine from public source
+      id: bootstrap
+      shell: pwsh
+      env:
+        FLIPSIDE_CI_ENGINE_PLATFORM: ${{ inputs.platform }}
+        FLIPSIDE_CI_ENGINE_REVISION: ${{ inputs.revision }}
+      run: |
+        & "$env:GITHUB_WORKSPACE/scripts/ci/bootstrap-windengine.ps1" `
+          -Platform $env:FLIPSIDE_CI_ENGINE_PLATFORM -Revision $env:FLIPSIDE_CI_ENGINE_REVISION

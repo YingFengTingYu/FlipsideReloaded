@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'WindEngine.Direct3D12' or '$(MSBuildProjectName)' == 'WindEngine.Vulkan'">
+    <PackageVersion>0.1.0-dev.63</PackageVersion>
+  </PropertyGroup>
+</Project>

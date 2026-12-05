@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>Web</FlipsidePlatform>
+    <WindEngineAppIconPlatform>web</WindEngineAppIconPlatform>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
+    <BootsharpName>flipside</BootsharpName>
+  </PropertyGroup>
+</Project>

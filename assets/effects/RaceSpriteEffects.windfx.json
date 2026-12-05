@@ -1,0 +1,116 @@
+{
+  "Name": "RaceSpriteEffects",
+  "Language": "slang",
+  "Source": "RaceSpriteEffects.slang",
+  "Parameters": [
+    { "Name": "WhiteAmount",    "Type": "Vector4", "DefaultValue": [0, 0, 0, 0] },
+    { "Name": "PaneSize",       "Type": "Vector4", "DefaultValue": [550, 400, 550, 400] },
+    { "Name": "AtlasSize",      "Type": "Vector4", "DefaultValue": [1100, 400, 0, 0] },
+    { "Name": "LightInfo",      "Type": "Vector4", "DefaultValue": [0, 0, 0, 0] },
+    { "Name": "CoverageClip",   "Type": "Vector4", "DefaultValue": [0, 0, 550, 400] },
+    { "Name": "LightSprite",    "Type": "Vector4", "DefaultValue": [0, 0, 0, 0] },
+    { "Name": "LightTransform", "Type": "Vector4", "DefaultValue": [1, 0, 0, 1] }
+  ],
+  "Techniques": [
+    { "Name": "Default", "Fallback": "White", "Passes": [] },
+    { "Name": "White", "Passes": [
+      { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSWhite" }
+    ] },
+    { "Name": "Lighten", "Passes": [
+      { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSLighten" }
+    ] },
+    { "Name": "Coverage", "Passes": [
+      { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSCoverage" }
+    ] },
+    { "Name": "Present", "Passes": [
+      { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSPresent" }
+    ] }
+  ],
+  "Targets": [
+    {
+      "Backend": "d3d9",
+      "Format": "d3d9-bytecode",
+      "Compiler": "slang-d3d9",
+      "Profile": "vs_2_0",
+      "CodeKind": "Binary"
+    },
+    {
+      "Backend": "d3d9",
+      "Format": "d3d9-bytecode",
+      "Compiler": "slang-d3d9",
+      "Profile": "ps_3_0",
+      "CodeKind": "Binary"
+    },
+    {
+      "Backend": "d3d11",
+      "Format": "dxbc",
+      "Target": "dxbc",
+      "Profile": "sm_5_0",
+      "CodeKind": "Binary"
+    },
+    {
+      "Backend": "d3d12",
+      "Format": "dxil",
+      "Target": "dxil",
+      "Profile": "sm_6_0",
+      "CodeKind": "Binary"
+    },
+    {
+      "Backend": "vulkan",
+      "Format": "spirv",
+      "Target": "spirv",
+      "Profile": "glsl_450",
+      "CodeKind": "Binary"
+    },
+    {
+      "Backend": "opengl",
+      "Format": "glsl",
+      "Compiler": "slang-hlslcc",
+      "Profile": "glsl_150",
+      "CompileProfile": "sm_5_0",
+      "CodeKind": "Source",
+      "Arguments": ["-DWIND_RT_FLIP_Y=1"]
+    },
+    {
+      "Backend": "opengles",
+      "Format": "glsl-es",
+      "Compiler": "slang-hlslcc",
+      "Profile": "essl_300",
+      "CompileProfile": "sm_5_0",
+      "CodeKind": "Source",
+      "MinimumApiVersion": 300,
+      "Arguments": ["-DWIND_RT_FLIP_Y=1"]
+    },
+    {
+      "Backend": "webgl",
+      "Format": "glsl-es",
+      "Compiler": "slang-hlslcc",
+      "Profile": "essl_300",
+      "CompileProfile": "sm_5_0",
+      "CodeKind": "Source",
+      "Arguments": ["-DWIND_RT_FLIP_Y=1"]
+    },
+    {
+      "Backend": "metal",
+      "Format": "msl",
+      "Target": "metal",
+      "Profile": "metal_2_3",
+      "CompileProfile": "-",
+      "CodeKind": "Source"
+    },
+    {
+      "Backend": "webgpu",
+      "Format": "wgsl",
+      "Target": "wgsl",
+      "CodeKind": "Source"
+    },
+    {
+      "Backend": "deko3d",
+      "Format": "dksh",
+      "Compiler": "slang-uam",
+      "Profile": "maxwell",
+      "CodeKind": "Binary",
+      "Arguments": ["-DWIND_RT_FLIP_Y=1"]
+    }
+  ]
+}

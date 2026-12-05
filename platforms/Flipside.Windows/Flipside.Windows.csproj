@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>Windows</FlipsidePlatform>
+    <WindEngineAppIconPlatform>windows</WindEngineAppIconPlatform>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Flipside</AssemblyName>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../DesktopLaunch.cs" Link="DesktopLaunch.cs" />
+  </ItemGroup>
+</Project>

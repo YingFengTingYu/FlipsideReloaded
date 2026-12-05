@@ -1,0 +1,180 @@
+using System.Diagnostics;
+using Flipside.Game;
+using Flipside.Network;
+
+namespace Flipside.Client;
+
+public sealed partial class FlipsideApp
+{
+    private RaceLoad? pendingRaceLoad;
+    private Task? retiredRaceBuild;
+
+    private bool IsLoadingLocalRace => pendingRaceLoad is { Peer: null };
+
+    private void StartRace(
+        int selected,
+        bool multiplayer,
+        uint seed = 1,
+        int laps = DefaultLaps,
+        bool resetScore = false
+    )
+    {
+        CancelRaceLoad();
+        pendingRaceLoad = new RaceLoad(selected, multiplayer, seed, laps, resetScore);
+    }
+
+    private bool HandleLocalRaceLoadAction(string action)
+    {
+        bool loading = IsLoadingLocalRace;
+        bool fadingToRace = transitionTarget is "next" or "restart"
+            || transitionTarget?.StartsWith("level:", StringComparison.Ordinal) == true;
+        if (!loading && !fadingToRace)
+            return false;
+
+        if (action is "back" or "title" or "end" or "levels" or "leave" or "exit" or "resume" or "pause")
+        {
+            CancelRaceLoad();
+            transitionTarget = null;
+            transitionFrame = -1;
+            Activate(action);
+            menus.Refresh();
+            return true;
+        }
+
+        if (loading && (action is "music" or "sound"))
+            Activate(action);
+        return loading;
+    }
+
+    private void UpdateLocalRaceLoad()
+    {
+        if (pendingRaceLoad is not { Peer: null } request
+            || !TryCompleteRaceLoad(request, out var ready, out var error))
+            return;
+
+        if (ready is null)
+        {
+            transitionFrame = -1;
+            transitionTarget = null;
+            menus.Refresh();
+            _ = ReportRaceLoadErrorAsync(error!);
+            return;
+        }
+
+        track = request.Track;
+        localMultiplayer = request.Multiplayer;
+        if (request.ResetScore)
+            totalScore = 0;
+        StopDemo();
+        lobby.Hide();
+        ReplaceRace(ready);
+        ResetRaceInput();
+        ShowScreen("race");
+        PlayMusic("game");
+    }
+
+    private bool TryCompleteRaceLoad(RaceLoad request, out RaceSession? ready, out Exception? error)
+    {
+        ready = null;
+        error = null;
+
+        // A retired constructor cannot be interrupted. Wait without blocking the UI or spawning
+        // another one, and coalesce intervening requests to the last one.
+        if (retiredRaceBuild is { IsCompleted: false })
+            return false;
+        retiredRaceBuild = null;
+
+        if (OperatingSystem.IsBrowser())
+        {
+            // Single-threaded Web still gets a paint with the current transition or lobby
+            // before it has to run the constructor on the host thread.
+            if (!request.BrowserFrameReached)
+            {
+                if (!request.BrowserFrameQueued)
+                    request.BrowserFrameQueued = Loop.TryPost(() => request.BrowserFrameReached = true);
+                return false;
+            }
+        }
+        else
+        {
+            request.Worker ??= Task.Run(request.Construct);
+            if (!request.Worker.IsCompleted)
+                return false;
+        }
+
+        pendingRaceLoad = null;
+        try
+        {
+            ready = request.Worker is { } work ? work.GetAwaiter().GetResult() : request.Construct();
+        }
+        catch (Exception failure)
+        {
+            error = failure;
+        }
+
+        return true;
+    }
+
+    private void CancelRaceLoad()
+    {
+        var work = pendingRaceLoad?.Worker;
+        pendingRaceLoad = null;
+        if (work is null)
+            return;
+
+        retiredRaceBuild = work.ContinueWith(
+            static completed =>
+            {
+                if (completed.IsCompletedSuccessfully)
+                {
+                    try
+                    {
+                        completed.Result.Dispose();
+                    }
+                    catch (Exception error)
+                    {
+                        Trace.TraceWarning("Could not release the canceled race. " + error);
+                    }
+                }
+                else
+                    _ = completed.Exception;
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
+    }
+
+    private async Task ReportRaceLoadErrorAsync(Exception error)
+    {
+        Trace.TraceError("Could not load the race. " + error);
+        try
+        {
+            await Interaction.ShowExceptionAsync("Could not load the race", error).ConfigureAwait(false);
+        }
+        catch (Exception presentationError)
+        {
+            Trace.TraceWarning("Could not display the race load error. " + presentationError);
+        }
+    }
+
+    private sealed class RaceLoad(
+        int track,
+        bool multiplayer,
+        uint seed,
+        int laps,
+        bool resetScore = false,
+        LockstepClient? peer = null
+    )
+    {
+        public int Track { get; } = track;
+        public bool Multiplayer { get; } = multiplayer;
+        public bool ResetScore { get; } = resetScore;
+        public LockstepClient? Peer { get; } = peer;
+        public Task<RaceSession>? Worker { get; set; }
+        public bool BrowserFrameQueued { get; set; }
+        public bool BrowserFrameReached { get; set; }
+
+        public RaceSession Construct() => new(Track + 1, Multiplayer, seed, laps: laps);
+    }
+}

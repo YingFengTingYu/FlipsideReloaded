@@ -1,0 +1,8 @@
+* text=auto
+assets/levels/*.xml -text -whitespace
+assets/*.json text eol=lf
+*.png binary
+*.wav binary
+*.windfx binary
+*.inputs binary
+*.cmd text eol=crlf

@@ -1,0 +1,20 @@
+using Android.App;
+using Android.Content.PM;
+using Flipside.Client;
+using WindEngine;
+using WindEngine.Platforms.Android;
+
+namespace Flipside.Android;
+
+[Activity(Label = "Flipside", MainLauncher = true, Exported = true,
+    Theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen",
+    ScreenOrientation = ScreenOrientation.FullUser,
+    ConfigurationChanges = ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation |
+        ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.SmallestScreenSize |
+        ConfigChanges.ScreenLayout | ConfigChanges.Density)]
+public sealed class MainActivity : EngineActivity
+{
+    protected override AndroidHostOptions HostOptions => new(FlipsideApp.Width, FlipsideApp.Height);
+
+    protected override App CreateApp(AppHostServices services) => new FlipsideApp(services);
+}

@@ -1,0 +1,148 @@
+[mode.online]
+联机
+[lobby.title]
+联机比赛
+[lobby.description]
+输入中继地址，与朋友使用同一个房间码。
+[lobby.relay]
+中继地址
+[lobby.relay-hint]
+包含 /race 路径的 WebSocket 地址
+[lobby.room]
+房间码
+[lobby.room-hint]
+可使用英文字母、数字、连字符或下划线
+[lobby.track]
+房主选择赛道
+[lobby.room-example]
+例如 canyon-42
+[lobby.previous]
+上一条赛道
+[lobby.next]
+下一条赛道
+[lobby.ready]
+在中继电脑上打开 Relay-Windows-x64 并运行 Start-Relay.cmd。
+[lobby.create]
+创建房间
+[lobby.join]
+加入房间
+[lobby.back]
+返回
+[lobby.cancel]
+取消
+[lobby.track-number]
+赛道 {0}
+[lobby.selected]
+已选择{0}。
+[lobby.invalid-url]
+请输入以 ws:// 或 wss:// 开头的 WebSocket 地址。
+[lobby.invalid-room]
+房间码长度为 1 至 {0}，可使用英文字母、数字、连字符或下划线。
+[lobby.connecting]
+正在连接中继……
+[connection.waiting-for-opponent]
+等待另一位玩家加入。房间码为 {0}。
+[connection.loading]
+正在加载赛道……
+[connection.waiting-for-ready]
+等待另一位玩家加载赛道……
+[connection.start-failed]
+比赛无法开始。{0}
+[connection.track-load-failed]
+赛道加载失败。{0}
+[connection.race-unavailable]
+无法进入这场比赛。
+[result.rematch]
+再赛一局
+[result.waiting-rematch]
+等待对手同意……
+[pause.leave]
+离开比赛
+[motion.on]
+平滑显示：开
+[motion.off]
+平滑显示：关
+[settings]
+设置
+[settings.title]
+设置
+[credits.open-source]
+本项目完全免费开源。
+[settings.back]
+返回
+[touch-layout]
+触屏布局
+[touch.stick-follow]
+摇杆位置：跟随手指
+[touch.stick-fixed]
+摇杆位置：全固定
+[touch.solo]
+单人布局 ↔
+[touch.split]
+分屏布局 ↔
+[touch.guide]
+拖动改位置，点选改大小
+[touch.stick-size]
+摇杆 {0}%
+[touch.jump-size]
+跳跃 {0}%
+[touch.player]
+玩家 {0}
+[touch-cancel]
+取消
+[touch-reset]
+恢复默认
+[touch-save]
+保存布局
+[touch-save-status]
+布局保存失败，请重试。
+[scores.save-failed]
+保存失败，请重试。
+[error.PeerLeft]
+另一位玩家已离开房间。
+[error.RoomExists]
+房间已存在，请加入或换一个房间码。
+[error.RoomMissing]
+找不到这个房间。
+[error.RoomFull]
+房间已有两位玩家。
+[error.VersionMismatch]
+中继与客户端的协议版本不一致，请使用同一版本。
+[error.InvalidPacket]
+中继收到了无效的数据。
+[error.Stalled]
+中继在第 {0} 帧等不到双方的输入。
+[error.OutOfSync]
+双方的模拟在第 {0} 帧出现分歧。
+[error.ServerFull]
+中继已满，请稍后再试。
+[error.SlowPeer]
+一位玩家未能及时接收比赛更新。
+[error.LobbyExpired]
+等待另一位玩家超时，房间已关闭。
+[error.ChecksumMissing]
+一位玩家未确认第 {0} 帧的模拟校验值。
+[error.ResultMissing]
+一位玩家未确认第 {0} 帧的赛果。
+[error.PreparationExpired]
+等待双方加载超时，房间已关闭。
+[error.InvalidTrack]
+请选择第 1 至 15 条赛道。
+[error.InvalidLapCount]
+请选择 1 至 9 圈。
+[error.RematchExpired]
+等待再赛超时，房间已关闭。
+[error.InvalidRelayPacket]
+中继发来了无效的数据。
+[error.RelayClosed]
+中继已关闭连接。
+[error.ConnectFailed]
+无法连接中继，请检查地址并确认中继已启动。
+[error.RaceTimedOut]
+等待新的比赛帧超时。
+[error.PreparationTimedOut]
+加载比赛超时。
+[error.RelayTimedOut]
+中继响应超时。
+[error.FrameQueueFull]
+客户端未能及时处理收到的比赛帧。

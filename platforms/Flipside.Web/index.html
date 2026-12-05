@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flipside</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <style>
+    html, body, main { margin: 0; width: 100%; height: 100%; background: #111222; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #status { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); color: #fff; font: 16px system-ui; }
+  </style>
+</head>
+<body>
+  <main><canvas id="game" tabindex="0" aria-label="Flipside"></canvas></main>
+  <p id="status" role="status">Loading Flipside…</p>
+  <script type="module">
+    const canvas = document.querySelector('#game');
+    const status = document.querySelector('#status');
+    try {
+      const { startBrowserGame } = await import('./wind/wind-start.mjs');
+      await startBrowserGame({
+        canvas,
+        configure({ bindings, host }) {
+          const attach = host.attach.bind(host);
+          host.attach = (session, framesPerSecond) => {
+            if (typeof session.updateSurfaceMetrics !== 'function') {
+              session.updateSurfaceMetrics = (...metrics) =>
+                bindings.BrowserViewport.updateSurfaceMetrics(session, ...metrics);
+            }
+            return attach(session, framesPerSecond);
+          };
+        },
+      });
+      status.hidden = true;
+    } catch (error) {
+      status.textContent = `Flipside could not start. ${error.message}`;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

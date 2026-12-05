@@ -1,0 +1,371 @@
+{
+  "runtime": "WIN 32,0,0,465",
+  "seed": 37,
+  "fixedCompletedRaces": 15,
+  "adobeCompletedRaces": 0,
+  "adobeFinishedSeats": 0,
+  "totalInputFrames": 147799,
+  "adobeConsumedFrames": 147799,
+  "races": [
+    {
+      "track": 1,
+      "inputFrames": 2660,
+      "adobeFrames": 2660,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "finished": false,
+          "lap": 3,
+          "finishFrame": null,
+          "gate": 3,
+          "rank": 1
+        },
+        {
+          "finished": false,
+          "lap": 1,
+          "finishFrame": null,
+          "gate": 10,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "52b18fdcddebd1c98d6b1dabc47e8828577e60dacde0fa47403f15ebf598d592",
+      "inputsSha256": "553434ce6055b8ddc3f305b44ee7bcaf399a9e76964d0157012bb39d0a131b12"
+    },
+    {
+      "track": 2,
+      "inputFrames": 25569,
+      "adobeFrames": 25569,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 3,
+          "finished": false,
+          "lap": 1,
+          "finishFrame": null,
+          "rank": 1
+        },
+        {
+          "gate": 2,
+          "finished": false,
+          "lap": 1,
+          "finishFrame": null,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "db9b4dc49293a277cd83b18514ac07a02d2da6ea4ca852f76293142c34ea8ef6",
+      "inputsSha256": "76d4c1def00a71a54beaa4e51dc972289b9c3c78b53bd3aa867e9e8f9392bd88"
+    },
+    {
+      "track": 3,
+      "inputFrames": 1793,
+      "adobeFrames": 1793,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 5,
+          "finished": false,
+          "lap": 2,
+          "finishFrame": null,
+          "rank": 2
+        },
+        {
+          "gate": 9,
+          "finished": false,
+          "lap": 2,
+          "finishFrame": null,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "b6bfb9326832ad5f27678fa64997c56de28af2b7101cc1c43027f905bf615a10",
+      "inputsSha256": "f46bceb05c5e1c354de1c29d4a99ef59d9d8b21362251176c1621c67555b2035"
+    },
+    {
+      "track": 4,
+      "inputFrames": 10964,
+      "adobeFrames": 10964,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 1,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 2,
+          "rank": 1
+        },
+        {
+          "gate": 6,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 1,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "4d42a5083057f79af8959f4af3ee2bc07fe73311b0f3ca45f344b4715bacb1da",
+      "inputsSha256": "5ddd285d2c7f0767ae4958cd30e1dfa423caafacc8e0749eef8ea555a68e6d99"
+    },
+    {
+      "track": 5,
+      "inputFrames": 13335,
+      "adobeFrames": 13335,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 1,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 0,
+          "rank": 2
+        },
+        {
+          "gate": 1,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 1,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "0995763a893cac51ac43188f4e86afc9252da088f43e2fc03d0a1ed9a5ade836",
+      "inputsSha256": "edb3d0be42a0bc9e94491d5824822a7169dd00229da30d5a1ca64a77e6a018b0"
+    },
+    {
+      "track": 6,
+      "inputFrames": 21678,
+      "adobeFrames": 21678,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 3,
+          "finished": false,
+          "lap": 1,
+          "finishFrame": null,
+          "rank": 2
+        },
+        {
+          "gate": 3,
+          "finished": false,
+          "lap": 3,
+          "finishFrame": null,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "a75e5a4c9534e01f7eb80919715ef54f9b61333ddedcf40daf866ebd8e15adc3",
+      "inputsSha256": "18ecd485c28d521d5526ad744d463a5180fecd2e91e7119f28912340a1e78ba6"
+    },
+    {
+      "track": 7,
+      "inputFrames": 3532,
+      "adobeFrames": 3532,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "lap": 3,
+          "finished": false,
+          "gate": 2,
+          "finishFrame": null,
+          "rank": 1
+        },
+        {
+          "lap": 2,
+          "finished": false,
+          "gate": 7,
+          "finishFrame": null,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "6967b2ea9f582acaa79602d49481fbb86aee13dea405e6c6da59beb3bc15c611",
+      "inputsSha256": "19765cdb8261a375ae480b8b9a7d8d1b7253ce953d5f598d79810ecf90555fd9"
+    },
+    {
+      "track": 8,
+      "inputFrames": 11056,
+      "adobeFrames": 11056,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "finishFrame": null,
+          "finished": false,
+          "gate": 8,
+          "lap": 0,
+          "rank": 2
+        },
+        {
+          "finishFrame": null,
+          "finished": false,
+          "gate": 3,
+          "lap": 1,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "372bb88d00d0ce7502276c24643925cf13377a356c0df80fd33ccfcda8297a86",
+      "inputsSha256": "940512c016ea3f3f4ca97ae0d2ac902cf264566624f7bdb50ef5a9f9e834a075"
+    },
+    {
+      "track": 9,
+      "inputFrames": 7842,
+      "adobeFrames": 7842,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "finishFrame": null,
+          "finished": false,
+          "gate": 5,
+          "lap": 0,
+          "rank": 2
+        },
+        {
+          "finishFrame": null,
+          "finished": false,
+          "gate": 6,
+          "lap": 1,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "ec2d1dfe31258cc899dd834f99b345e172177847b0c3bf056d0ba649d7ede4a8",
+      "inputsSha256": "2e6aefaf0a76de6df9b47c2ce5970c2604a455e8400b8b13334bf0a15db6020c"
+    },
+    {
+      "track": 10,
+      "inputFrames": 6575,
+      "adobeFrames": 6575,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 8,
+          "finished": false,
+          "lap": 3,
+          "finishFrame": null,
+          "rank": 1
+        },
+        {
+          "gate": 5,
+          "finished": false,
+          "lap": 3,
+          "finishFrame": null,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "62dba99a3b13e73b419b0e73ea219e3da7e9ce184b7adc25e8915f378f819ca4",
+      "inputsSha256": "8fcaa6b75a935cae0b381d3e6db1818b517f1cefa0f0b1af91047599f022764a"
+    },
+    {
+      "track": 11,
+      "inputFrames": 13291,
+      "adobeFrames": 13291,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 2,
+          "finished": false,
+          "lap": 2,
+          "finishFrame": null,
+          "rank": 2
+        },
+        {
+          "gate": 3,
+          "finished": false,
+          "lap": 3,
+          "finishFrame": null,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "625ac99fa604ae5431a6f47af9fcfd45d66a4267853f2bf9709a8cbdb5990c50",
+      "inputsSha256": "6aaee5140a583f7c1d092be288a00d3b4a769262a02fe595175d7b4d2ef4e9cf"
+    },
+    {
+      "track": 12,
+      "inputFrames": 5784,
+      "adobeFrames": 5784,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "rank": 1,
+          "gate": 8,
+          "finished": false,
+          "lap": 2,
+          "finishFrame": null
+        },
+        {
+          "rank": 2,
+          "gate": 2,
+          "finished": false,
+          "lap": 2,
+          "finishFrame": null
+        }
+      ],
+      "levelSha256": "c9db07acfeed7a4414b9b02effab1097881d487dd18581539212d3ee92d03938",
+      "inputsSha256": "92be4af804fbd4227f73483d7ded1837c67227b03f9f952d16008082b0d9e743"
+    },
+    {
+      "track": 13,
+      "inputFrames": 4250,
+      "adobeFrames": 4250,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "finished": false,
+          "finishFrame": null,
+          "lap": 1,
+          "rank": 1,
+          "gate": 1
+        },
+        {
+          "finished": false,
+          "finishFrame": null,
+          "lap": 1,
+          "rank": 2,
+          "gate": 3
+        }
+      ],
+      "levelSha256": "cf370563f797f9fb5bbaa80f18399a340a8afcd15713d79a552b06094819c59d",
+      "inputsSha256": "345cd7d4b94f22fd5192557a6eee7c4d0c65cb691250ad394a4c29fa21b65262"
+    },
+    {
+      "track": 14,
+      "inputFrames": 6764,
+      "adobeFrames": 6764,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 3,
+          "finishFrame": null,
+          "finished": false,
+          "lap": 1,
+          "rank": 1
+        },
+        {
+          "gate": 3,
+          "finishFrame": null,
+          "finished": false,
+          "lap": 1,
+          "rank": 2
+        }
+      ],
+      "levelSha256": "97d192ca7872efb0ce8481548034fb09733e687eb16b57bbab7c7250a27201b9",
+      "inputsSha256": "452eb61e720b2f1530814520565a2bf70edb0f6a184f8d80ef0e891922492ebf"
+    },
+    {
+      "track": 15,
+      "inputFrames": 12706,
+      "adobeFrames": 12706,
+      "adobeCompleted": false,
+      "adobeSeats": [
+        {
+          "gate": 15,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 0,
+          "rank": 2
+        },
+        {
+          "gate": 18,
+          "finished": false,
+          "finishFrame": null,
+          "lap": 0,
+          "rank": 1
+        }
+      ],
+      "levelSha256": "0e2bedfbdd9bf457dee1822a6c26934d2a4c98ea1c9288ce69037140f8eeb452",
+      "inputsSha256": "5bb9ad0654f9e0105b1e587c60815819d8ab4e109da9f1c19b810f3035b646d7"
+    }
+  ]
+}

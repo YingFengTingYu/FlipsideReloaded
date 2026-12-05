@@ -1,0 +1,121 @@
+{
+  "package": "flipside",
+  "namespace": "Flipside.Content",
+  "class": "FlipsideResources",
+  "compress": true,
+  "textureFormat": "rgba8888",
+  "resources": [
+    {
+      "id": "AssetIndex",
+      "group": "data",
+      "type": "wind.binary",
+      "source": "asset-index.json"
+    },
+    {
+      "id": "ImageBright",
+      "group": "art",
+      "type": "wind.image",
+      "source": "bright.png"
+    },
+    {
+      "id": "ImageHalf",
+      "group": "art",
+      "type": "wind.image",
+      "source": "half.png"
+    },
+    {
+      "id": "ImageDark",
+      "group": "art",
+      "type": "wind.image",
+      "source": "dark.png"
+    },
+    {
+      "id": "ImageThreshold",
+      "group": "art",
+      "type": "wind.image",
+      "source": "threshold.png"
+    },
+    {
+      "id": "ImageQualified",
+      "group": "art",
+      "type": "wind.image",
+      "source": "qualified.png"
+    },
+    {
+      "id": "ImageLamp",
+      "group": "art",
+      "type": "wind.image",
+      "source": "lamp.png"
+    },
+    {
+      "id": "ImageBase",
+      "group": "art",
+      "type": "wind.image",
+      "source": "base.png"
+    },
+    {
+      "id": "ImageOverlay",
+      "group": "art",
+      "type": "wind.image",
+      "source": "overlay.png"
+    },
+    {
+      "id": "ImageInk",
+      "group": "art",
+      "type": "wind.image",
+      "source": "ink.png"
+    },
+    {
+      "id": "RaceSpriteEffects",
+      "group": "effects",
+      "type": "wind.effect",
+      "source": "../../../assets/effects/RaceSpriteEffects.windfx"
+    }
+  ],
+  "atlases": [
+    {
+      "id": "FixtureAtlas",
+      "group": "art",
+      "maxSize": 256,
+      "padding": 2,
+      "images": [
+        {
+          "id": "AtlasBright",
+          "source": "bright.png"
+        },
+        {
+          "id": "AtlasHalf",
+          "source": "half.png"
+        },
+        {
+          "id": "AtlasDark",
+          "source": "dark.png"
+        },
+        {
+          "id": "AtlasThreshold",
+          "source": "threshold.png"
+        },
+        {
+          "id": "AtlasQualified",
+          "source": "qualified.png"
+        },
+        {
+          "id": "AtlasLamp",
+          "source": "lamp.png"
+        },
+        {
+          "id": "AtlasBase",
+          "source": "base.png"
+        },
+        {
+          "id": "AtlasOverlay",
+          "source": "overlay.png"
+        },
+        {
+          "id": "AtlasInk",
+          "source": "ink.png"
+        }
+      ]
+    }
+  ]
+}

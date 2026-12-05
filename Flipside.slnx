@@ -1,0 +1,48 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Flipside.Client/Flipside.Client.csproj" />
+    <Project Path="src/Flipside.Game/Flipside.Game.csproj" />
+    <Project Path="src/Flipside.Network/Flipside.Network.csproj" />
+  </Folder>
+  <Folder Name="/platforms/">
+    <Project Path="platforms/Flipside.Android/Flipside.Android.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.iOS/Flipside.iOS.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.macOS/Flipside.macOS.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.OpenHarmony/Flipside.OpenHarmony.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.SDL/Flipside.SDL.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.Switch/Flipside.Switch.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.Web/Flipside.Web.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="platforms/Flipside.Windows/Flipside.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Flipside.Checks/Flipside.Checks.csproj" />
+    <Project Path="tests/Flipside.Gpu.Checks/Flipside.Gpu.Checks.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="tests/Flipside.Network.Checks/Flipside.Network.Checks.csproj" />
+    <Project Path="tests/Flipside.Peer.Checks/Flipside.Peer.Checks.csproj" />
+    <Project Path="tests/Flipside.Residency.Checks/Flipside.Residency.Checks.csproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Flipside.Server/Flipside.Server.csproj" />
+    <Project Path="tools/reference_images/Capture.csproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+</Solution>

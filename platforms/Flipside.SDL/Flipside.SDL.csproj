@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>SDL</FlipsidePlatform>
+    <WindEngineAppIconPlatform>linux</WindEngineAppIconPlatform>
+    <WindEngineAppIconPlatform Condition="$(RuntimeIdentifier.StartsWith('win-')) or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT')">windows</WindEngineAppIconPlatform>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Flipside</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and $(RuntimeIdentifier.StartsWith('linux-'))">
+    <!-- The Windows dispatcher enables AOT after selecting its cross-publish SDK. -->
+    <PublishAot Condition="'$(OS)' != 'Windows_NT' or '$(WindPublishRoot)' != ''">true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../DesktopLaunch.cs" Link="DesktopLaunch.cs" />
+  </ItemGroup>
+</Project>

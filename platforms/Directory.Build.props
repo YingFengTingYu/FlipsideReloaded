@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <WindEngineAppIconBackground>$(MSBuildThisFileDirectory)app-icon/background.png</WindEngineAppIconBackground>
+    <WindEngineAppIconDarkBackground>$(MSBuildThisFileDirectory)app-icon/background-dark.png</WindEngineAppIconDarkBackground>
+    <WindEngineAppIconForeground>$(MSBuildThisFileDirectory)app-icon/foreground.png</WindEngineAppIconForeground>
+  </PropertyGroup>
+</Project>

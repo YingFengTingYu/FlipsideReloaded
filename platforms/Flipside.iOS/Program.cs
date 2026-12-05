@@ -1,0 +1,20 @@
+using Flipside.Client;
+using Foundation;
+using UIKit;
+using WindEngine;
+using WindEngine.Platforms.iOS;
+
+namespace Flipside.iOS;
+
+internal static class Program
+{
+    private static void Main(string[] args) => UIApplication.Main(args, null, typeof(GameDelegate));
+}
+
+[Register("GameDelegate")]
+public sealed class GameDelegate : IOSAppDelegate
+{
+    protected override IOSHostOptions HostOptions => new(FlipsideApp.Width, FlipsideApp.Height);
+
+    protected override App CreateApp(AppHostServices services) => new FlipsideApp(services);
+}

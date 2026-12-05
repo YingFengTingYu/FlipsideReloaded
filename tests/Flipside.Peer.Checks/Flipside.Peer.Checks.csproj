@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <WindEnginePublishContentArchive Condition="'$(RuntimeIdentifier)' == '' and ($([MSBuild]::IsOSPlatform('Windows')) or $([MSBuild]::IsOSPlatform('Linux')))">true</WindEnginePublishContentArchive>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Flipside.Game/Flipside.Game.csproj" />
+    <ProjectReference Include="../../src/Flipside.Network/Flipside.Network.csproj" />
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

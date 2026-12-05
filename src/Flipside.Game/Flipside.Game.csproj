@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../Flipside.Network/MatchLimits.cs" Link="MatchLimits.cs" />
+    <PackageReference Include="WindEngine" Version="$(WindEngineVersion)" />
+    <InternalsVisibleTo Include="Flipside.Checks" />
+  </ItemGroup>
+</Project>
