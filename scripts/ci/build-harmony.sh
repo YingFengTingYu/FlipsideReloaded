@@ -106,7 +106,6 @@ node "$publish/wind/native/stage-hap.mjs" --project "$stage" --publish "$publish
 
 (
     cd "$stage"
-    git apply --no-index --ignore-space-change "$repo/scripts/ci/build-harmony-host.patch"
     ohpm install
     hvigorw --no-daemon --mode module -p product=default -p module=entry@default -p buildMode=release assembleHap
 )

@@ -12,8 +12,13 @@ $dist = [IO.Path]::GetFullPath($OutputDirectory)
 $work = Join-Path ([IO.Path]::GetTempPath()) ('flipside-linux-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 
-& "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier -DisableBuildServers
 $player = Join-Path $work "player/Linux/$RuntimeIdentifier"
+if ($env:WINDENGINE_SOURCE -and $env:WINDENGINE_FEED) {
+    & "$env:WINDENGINE_SOURCE/build/publish-nativeaot.ps1" -Project "$PSScriptRoot/../../platforms/Flipside.SDL/Flipside.SDL.csproj" `
+        -Target $RuntimeIdentifier -PackageFeed $env:WINDENGINE_FEED -OutputDirectory $player -ArtifactsPath $work
+} else {
+    & "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier -DisableBuildServers
+}
 if ((Test-Path -LiteralPath (Join-Path $player 'Flipside.dll')) -or
     !(Test-Path -LiteralPath (Join-Path $player 'Game.content') -PathType Leaf)) {
     throw 'Expected a NativeAOT Linux player with Game.content.'

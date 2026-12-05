@@ -121,11 +121,7 @@ jobs:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
           WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
-          # Use the same feed for project restore and SDK resolution.
-          $config = Join-Path $env:GITHUB_WORKSPACE 'NuGet.Config'
-          Copy-Item -LiteralPath $env:RestoreConfigFile -Destination $config
-          $env:RestoreConfigFile = $config
-          ./scripts/ci/pack-windows-publish-sdk.ps1 -EngineSource $env:WINDENGINE_SOURCE `
+          & "$env:WINDENGINE_SOURCE/build/prepare-linux-publish-sdk.ps1" `
             -Feed $env:WINDENGINE_FEED -RuntimeIdentifier $env:LINUX_RID
           ./scripts/ci/build-linux.ps1 -OutputDirectory dist -RuntimeIdentifier $env:LINUX_RID
 
@@ -134,7 +130,7 @@ jobs:
         shell: bash
         env:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
-        run: bash scripts/ci/build-switch.sh "$WINDENGINE_SOURCE" dist
+        run: bash "$WINDENGINE_SOURCE/build/publish-switch-nro.sh" "$GITHUB_WORKSPACE" platforms/Flipside.Switch/Flipside.Switch.csproj dist/Flipside-switch-arm64.nro
 
       - name: Package Apple app
         if: runner.os == 'macOS'
