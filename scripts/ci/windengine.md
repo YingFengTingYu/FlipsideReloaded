@@ -14,12 +14,16 @@ After checkout, install the job's .NET SDK and platform workload. Pass the resol
 | `platform` | Host requirements for the package build |
 | --- | --- |
 | `Windows` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
+| `SDL` | Windows x64, Git, PowerShell 7.2+, .NET 11 SDK and Python |
+| `Switch` | Ubuntu x64, Git, PowerShell 7.2+, .NET 11 SDK and Docker |
 | `Android` | Same tools, plus the Android workload and its Java/Android SDK prerequisites |
 | `iOS` | macOS, compatible Xcode, the iOS workload, Git and PowerShell 7.2+ |
 | `macOS` | macOS, compatible Xcode, the macOS workload, Git and PowerShell 7.2+ |
 | `OpenHarmony` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
 
 Platform publication can need additional tools, such as Windows Native AOT tools or the OpenHarmony compiler and SDK. The action builds the managed host packages without those publication toolchains.
+
+The Linux job uses `pack-windows-publish-sdk.ps1` to add the Windows-to-Linux SDK to its feed with pinned LLVM and Linux libraries. The Switch job checks out the libnx runtime revision selected by WindEngine and builds the ARM64 libraries and patched JIT in its pinned devkitPro container. The same container uses `WindSwitchPackage` to compile Flipside and embed the assets in the NRO.
 
 The action exports `WindEngineVersion`, `RestoreConfigFile` and `NUGET_PACKAGES` to later steps. A normal `dotnet restore`, build or publish uses the job's isolated feed. The `feed` and `nuget-config` action outputs are available for explicit integrations. Apple jobs build the Metal package for their target framework in separate job caches.
 

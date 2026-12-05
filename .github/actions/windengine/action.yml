@@ -2,12 +2,15 @@ name: Build WindEngine dependencies
 description: Build a job-local NuGet feed from the selected upstream WindEngine revision
 inputs:
   platform:
-    description: Windows, Android, iOS, macOS or OpenHarmony
+    description: Windows, SDL, Switch, Android, iOS, macOS or OpenHarmony
     required: true
   revision:
     description: WindEngine commit resolved for this workflow run
     required: true
 outputs:
+  source:
+    description: Path to the checked-out WindEngine source
+    value: ${{ steps.bootstrap.outputs.source }}
   feed:
     description: Path to the job-local WindEngine package source
     value: ${{ steps.bootstrap.outputs.feed }}

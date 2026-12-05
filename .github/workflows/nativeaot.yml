@@ -48,6 +48,8 @@ jobs:
       matrix:
         include:
           - { platform: Windows, rid: win-x64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-x64, runner: windows-2025 }
+          - { platform: Switch, rid: switch-arm64, runner: ubuntu-24.04 }
           - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
           - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
           - { platform: OpenHarmony, rid: openharmony-arm64, runner: ubuntu-24.04 }
@@ -86,6 +88,7 @@ jobs:
           dotnet workload install "$(echo "$WORKLOAD" | tr '[:upper:]' '[:lower:]')" --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
 
       - uses: ./.github/actions/windengine
+        id: windengine
         with:
           platform: ${{ matrix.platform }}
           revision: ${{ needs.resolve-windengine.outputs.revision }}
@@ -102,6 +105,23 @@ jobs:
         if: matrix.platform == 'Windows'
         shell: pwsh
         run: ./scripts/ci/build-windows.ps1 -OutputDirectory dist
+
+      - name: Package Linux on Windows
+        if: matrix.platform == 'SDL'
+        shell: pwsh
+        env:
+          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
+          WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
+        run: |
+          ./scripts/ci/pack-windows-publish-sdk.ps1 -EngineSource $env:WINDENGINE_SOURCE -Feed $env:WINDENGINE_FEED
+          ./scripts/ci/build-linux.ps1 -OutputDirectory dist
+
+      - name: Package Switch NRO
+        if: matrix.platform == 'Switch'
+        shell: bash
+        env:
+          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
+        run: bash scripts/ci/build-switch.sh "$WINDENGINE_SOURCE" dist
 
       - name: Package Apple app
         if: runner.os == 'macOS'
@@ -218,7 +238,7 @@ jobs:
           compression-level: 0
 
   release:
-    name: Publish five packages
+    name: Publish platform packages
     needs: [build, sign-android]
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04

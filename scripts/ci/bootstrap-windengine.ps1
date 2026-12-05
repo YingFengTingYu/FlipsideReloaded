@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'Android', 'iOS', 'macOS', 'OpenHarmony')]
+    [ValidateSet('Windows', 'SDL', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -41,6 +41,8 @@ if ($ResolveRevision) { return $Revision }
 
 $platformProjects = @{
     Windows = @('Direct3D9', 'Direct3D11', 'Direct3D12', 'OpenGL', 'Vulkan')
+    SDL = @('OpenGL', 'Vulkan')
+    Switch = @('OpenGL', 'Deko3d')
     Android = @('OpenGL', 'Vulkan')
     iOS = @('OpenGL', 'Metal')
     macOS = @('OpenGL', 'Metal')
@@ -143,7 +145,7 @@ if ($env:GITHUB_ENV) {
         Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
 }
 if ($env:GITHUB_OUTPUT) {
-    @("feed=$feed", "nuget-config=$nugetConfig") | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+    @("source=$engine", "feed=$feed", "nuget-config=$nugetConfig") | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
 }
 Write-Output "WindEngine $engineVersion ($Revision) for ${Platform}: $feed"
 Write-Output "WindEngineVersion=$engineVersion"

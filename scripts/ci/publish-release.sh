@@ -3,10 +3,12 @@ set -euo pipefail
 
 : "${GH_REPO:?}" "${GITHUB_REF_NAME:?}" "${GITHUB_REF_TYPE:?}"
 [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME == v* ]] || { echo "Expected a v* version tag." >&2; exit 1; }
-cd "${1:?Pass the directory containing the five packages.}"
+cd "${1:?Pass the directory containing the platform packages.}"
 tag=$GITHUB_REF_NAME
 packages=(
   Flipside-win-x64.zip
+  Flipside-linux-x64.tar.gz
+  Flipside-switch-arm64.nro
   Flipside-android-arm64.apk
   Flipside-ios-arm64-unsigned.ipa
   Flipside-osx-arm64-unsigned.zip

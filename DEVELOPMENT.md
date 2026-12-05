@@ -39,7 +39,14 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 
 ## 发布
 
-推送 `v` 开头的标签会在五个平台打包成功后发布 GitHub Release，并附上 `SHA256SUMS`。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。 [构建工作流](.github/workflows/nativeaot.yml)
+在 Windows x64 上，将 `WindEngine.Publish.linux-x64` 和 `WindEngine.Publish.switch-arm64` 放入相邻的 WindEngine 包源，即可从仓库根目录发布两种 NativeAOT 玩家。Switch 默认输出带 RomFS 的 `Flipside.Switch.nro`。
+
+```powershell
+./scripts/publish.ps1 Linux
+./scripts/publish.ps1 Switch
+```
+
+推送 `v` 开头的标签会在七个平台打包成功后发布 GitHub Release，并附上 `SHA256SUMS`。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。 [构建工作流](.github/workflows/nativeaot.yml)
 
 Android 在 `main` 和 `v*` 标签的构建中使用 `android-signing` 环境。签名作业读取 `ANDROID_SIGNING_KEYSTORE_BASE64` 和 `ANDROID_SIGNING_PASSWORD` 两个 Secret，以及 `ANDROID_SIGNING_CERT_SHA256` 变量。密钥库格式为 PKCS#12，别名为 `flipside`。密码同时用于密钥库和密钥，证书摘要为 64 个十六进制字符。后续版本使用同一签名证书才能覆盖安装。
 
