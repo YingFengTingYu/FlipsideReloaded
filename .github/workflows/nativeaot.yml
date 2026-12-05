@@ -49,6 +49,13 @@ jobs:
         include:
           - { platform: Windows, rid: win-x64, runner: windows-2025 }
           - { platform: SDL, rid: linux-x64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-arm64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-riscv64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-loongarch64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-musl-x64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-musl-arm64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-musl-riscv64, runner: windows-2025 }
+          - { platform: SDL, rid: linux-musl-loongarch64, runner: windows-2025 }
           - { platform: Switch, rid: switch-arm64, runner: ubuntu-24.04 }
           - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
           - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
@@ -110,11 +117,13 @@ jobs:
         if: matrix.platform == 'SDL'
         shell: pwsh
         env:
+          LINUX_RID: ${{ matrix.rid }}
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
           WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
-          ./scripts/ci/pack-windows-publish-sdk.ps1 -EngineSource $env:WINDENGINE_SOURCE -Feed $env:WINDENGINE_FEED
-          ./scripts/ci/build-linux.ps1 -OutputDirectory dist
+          ./scripts/ci/pack-windows-publish-sdk.ps1 -EngineSource $env:WINDENGINE_SOURCE `
+            -Feed $env:WINDENGINE_FEED -RuntimeIdentifier $env:LINUX_RID
+          ./scripts/ci/build-linux.ps1 -OutputDirectory dist -RuntimeIdentifier $env:LINUX_RID
 
       - name: Package Switch NRO
         if: matrix.platform == 'Switch'

@@ -8,6 +8,13 @@ tag=$GITHUB_REF_NAME
 packages=(
   Flipside-win-x64.zip
   Flipside-linux-x64.tar.gz
+  Flipside-linux-arm64.tar.gz
+  Flipside-linux-riscv64.tar.gz
+  Flipside-linux-loongarch64.tar.gz
+  Flipside-linux-musl-x64.tar.gz
+  Flipside-linux-musl-arm64.tar.gz
+  Flipside-linux-musl-riscv64.tar.gz
+  Flipside-linux-musl-loongarch64.tar.gz
   Flipside-switch-arm64.nro
   Flipside-android-arm64.apk
   Flipside-ios-arm64-unsigned.ipa

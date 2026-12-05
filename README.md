@@ -9,7 +9,8 @@
 | 设备 | 下载项 | 怎么打开 |
 | --- | --- | --- |
 | Windows（x64） | `package-win-x64` | 解压下载包，再完整解压里面的 `Flipside-win-x64.zip`。双击 `Flipside.exe`，把 `Game.content` 留在同一文件夹。 |
-| Linux（x64） | `package-linux-x64` | 解开 `Flipside-linux-x64.tar.gz`，在解压目录中运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |
+| Linux（glibc） | `package-linux-<架构>` | 选择 x64、ARM64、RISC-V64 或 LoongArch64 的包。解压后运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |
+| Linux（musl） | `package-linux-musl-<架构>` | 选择对应架构的 musl 包。解压后的运行方式相同。 |
 | Nintendo Switch | `package-switch-arm64` | 将 `Flipside-switch-arm64.nro` 放入 SD 卡的 `switch/Flipside/`，从 Homebrew Menu 启动。 |
 | Android（ARM64） | `package-android-arm64` | 从下载包解出 `Flipside-android-arm64.apk`，打开后按系统提示安装。 |
 | Apple 芯片的 Mac | `package-osx-arm64` | 解压后自行签名，再打开 `Flipside.app`。 |
