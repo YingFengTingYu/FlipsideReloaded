@@ -1,23 +1,22 @@
 diff --git a/entry/src/main/ets/wind/WindInteraction.ets b/entry/src/main/ets/wind/WindInteraction.ets
 --- a/entry/src/main/ets/wind/WindInteraction.ets
 +++ b/entry/src/main/ets/wind/WindInteraction.ets
-@@ -14,8 +14,13 @@ export class WindInteraction {
-     private disposed: boolean = false;
+@@ -26,9 +26,13 @@ export class WindInteraction {
+     private readonly context: common.UIAbilityContext;
 +    private readonly ui: UIContext;
 +    private readonly complete: (id: number, value: string, error: string) => void;
 
      constructor(
 -        private readonly ui: UIContext,
 -        private readonly complete: (id: number, value: string, error: string) => void,
--    ) {}
 +        ui: UIContext,
 +        complete: (id: number, value: string, error: string) => void,
-+    ) {
+     ) {
 +        this.ui = ui;
 +        this.complete = complete;
-+    }
+         this.context = ui.getHostContext() as common.UIAbilityContext;
+     }
 
-     dispose(): void {
 diff --git a/entry/src/main/ets/wind/WindMouseCursor.ets b/entry/src/main/ets/wind/WindMouseCursor.ets
 --- a/entry/src/main/ets/wind/WindMouseCursor.ets
 +++ b/entry/src/main/ets/wind/WindMouseCursor.ets

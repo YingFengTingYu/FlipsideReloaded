@@ -6,6 +6,7 @@ param(
     [string]$Platform,
     [string]$RuntimeIdentifier,
     [string[]]$Property = @(),
+    [switch]$DisableBuildServers,
     [string]$ArtifactsPath = $env:FLIPSIDE_ARTIFACTS_PATH,
     [string]$OpenHarmonyRuntime = $env:OpenHarmonyDotNetRuntimePath,
     [string]$OpenHarmonyCross = $env:OpenHarmonyPublishAotCrossPath,
@@ -42,6 +43,7 @@ $output = Join-Path $outputRoot $Platform
 if ($RuntimeIdentifier) { $output = Join-Path $output $RuntimeIdentifier }
 
 $options = @('-c', 'Release')
+if ($DisableBuildServers) { $options += '--disable-build-servers' }
 if ($ArtifactsPath) { $options += "-p:ArtifactsPath=$ArtifactsPath" }
 if ($RuntimeIdentifier) { $options += @('-r', $RuntimeIdentifier) }
 if ($Platform -in 'Windows', 'Linux') { $options += '-p:WindEnginePublishContentArchive=true' }

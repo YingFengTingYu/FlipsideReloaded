@@ -24,7 +24,11 @@ base_image=$(awk '$1 == "FROM" && $2 ~ /^nativeaot-libnx-build:/ { print $2 }' "
 [[ $base_image =~ ^nativeaot-libnx-build:([0-9]+\.[0-9]+\.[0-9]+)$ ]]
 runtime_version=${BASH_REMATCH[1]}
 docker build --tag "$base_image" "$runtime/ports/libnx"
-docker build --tag flipside-libnx --file "$managed_dockerfile" \
+# WindEngine.Pack runs on .NET 10 even when the game is built with the .NET 11 SDK.
+{
+    cat "$managed_dockerfile"
+    printf '\nCOPY --from=mcr.microsoft.com/dotnet/runtime:10.0.15 /usr/share/dotnet/shared/Microsoft.NETCore.App/ /opt/dotnet/shared/Microsoft.NETCore.App/\n'
+} | docker build --tag flipside-libnx --file - \
     --build-arg "DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:$(dotnet --version)" "$runtime/ports/libnx"
 docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp \
     --env WindEngineVersion --env RestoreConfigFile --env NUGET_PACKAGES \

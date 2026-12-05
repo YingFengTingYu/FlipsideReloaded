@@ -121,6 +121,10 @@ jobs:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
           WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
+          # Use the same feed for project restore and SDK resolution.
+          $config = Join-Path $env:GITHUB_WORKSPACE 'NuGet.Config'
+          Copy-Item -LiteralPath $env:RestoreConfigFile -Destination $config
+          $env:RestoreConfigFile = $config
           ./scripts/ci/pack-windows-publish-sdk.ps1 -EngineSource $env:WINDENGINE_SOURCE `
             -Feed $env:WINDENGINE_FEED -RuntimeIdentifier $env:LINUX_RID
           ./scripts/ci/build-linux.ps1 -OutputDirectory dist -RuntimeIdentifier $env:LINUX_RID

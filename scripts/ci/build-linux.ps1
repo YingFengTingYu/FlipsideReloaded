@@ -12,7 +12,7 @@ $dist = [IO.Path]::GetFullPath($OutputDirectory)
 $work = Join-Path ([IO.Path]::GetTempPath()) ('flipside-linux-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 
-& "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier
+& "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier -DisableBuildServers
 $player = Join-Path $work "player/Linux/$RuntimeIdentifier"
 if ((Test-Path -LiteralPath (Join-Path $player 'Flipside.dll')) -or
     !(Test-Path -LiteralPath (Join-Path $player 'Game.content') -PathType Leaf)) {
