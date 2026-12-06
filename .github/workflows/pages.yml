@@ -1,0 +1,84 @@
+name: Deploy Flipside WebAssembly
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+
+      - name: Install the browser workload
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          dotnet workload install wasm-tools-net10
+
+      - name: Resolve WindEngine default branch
+        id: upstream
+        shell: pwsh
+        run: |
+          $revision = & ./scripts/ci/bootstrap-windengine.ps1 -ResolveRevision
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+
+      - uses: ./.github/actions/windengine
+        with:
+          platform: Web
+          revision: ${{ steps.upstream.outputs.revision }}
+
+      - name: Publish the game site
+        shell: pwsh
+        run: ./scripts/publish.ps1 Web -ArtifactsPath "$env:RUNNER_TEMP/flipside"
+
+      - name: Verify the game site
+        shell: bash
+        run: |
+          site="$RUNNER_TEMP/flipside/player/Web"
+          test -s "$site/index.html"
+          test -s "$site/wind/wind-start.mjs"
+          test -s "$site/wind/wind-assets/Flipside.catalog"
+          test -n "$(find "$site/wind/wind-assets" -name '*.bundle' -type f -size +0c -print -quit)"
+          test -n "$(find "$site/runtime" -name '*.wasm' -type f -size +0c -print -quit)"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ runner.temp }}/flipside/player/Web
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

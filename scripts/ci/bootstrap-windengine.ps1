@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'SDL', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony')]
+    [ValidateSet('Windows', 'SDL', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -47,6 +47,7 @@ $platformProjects = @{
     iOS = @('OpenGL', 'Metal')
     macOS = @('OpenGL', 'Metal')
     OpenHarmony = @('OpenGL', 'Vulkan')
+    Web = @('OpenGL', 'WebGPU')
 }
 $Platform = $platformProjects.Keys | Where-Object { $_ -eq $Platform }
 $backends = $platformProjects[$Platform]

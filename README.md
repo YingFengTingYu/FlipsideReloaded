@@ -2,6 +2,10 @@
 
 开着两轮赛车冲上墙壁和天花板，跳过缺口，抢在对手前跑完三圈。游戏有 15 条赛道，可以自己挑战电脑，也可以和朋友在同一台设备上分屏，或者各用一台设备联机。
 
+## 网页版
+
+[在浏览器里玩 Flipside](https://yingfengtingyu.github.io/FlipsideReloaded/)。支持单人和本地双人分屏。网页版联机请填写双方均可访问的 `wss://` 中继地址。
+
 ## 下载并开始玩
 
 登录 GitHub，打开最近一次打绿勾的 `main` 构建，在页面底部的 **Artifacts** 下载对应的包。 [打开 GitHub Actions](https://github.com/YingFengTingYu/FlipsideReloaded/actions/workflows/nativeaot.yml)
