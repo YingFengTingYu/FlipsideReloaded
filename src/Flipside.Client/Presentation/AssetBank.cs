@@ -1,3 +1,4 @@
+using WindEngine.Assets.Catalog;
 using WindEngine.Audio;
 using WindEngine.Graphics.Drawing;
 using WindEngine.Graphics.Imaging;

@@ -1,3 +1,4 @@
+using WindEngine.Resources.Loaders;
 using System.Xml.Linq;
 using WindEngine;
 using WindEngine.Resources;
