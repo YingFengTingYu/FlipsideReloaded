@@ -22,7 +22,8 @@ public sealed partial class FlipsideApp
 
     private void ArrangeTouchControls()
     {
-        float scale = Math.Clamp(1f / Render.ScreenScales.ScaleRatioMin, 1f, 1.5f);
+        var transform = Viewport.Transform;
+        float scale = Math.Clamp(1f / (float)Math.Min(transform.ScaleX, transform.ScaleY), 1f, 1.5f);
         UiRect soloArea = GameViewport.TouchPlayArea(viewport.Safe, viewport.Safe);
         new TouchGeometry(soloArea, scale, touchLayouts[0]).Arrange(soloControls);
         for (int seat = 0; seat < 2; seat++)
@@ -40,8 +41,9 @@ public sealed partial class FlipsideApp
             control.Release();
     }
 
-    private void ReceiveTouch(InputTouch input)
+    private void ReceiveTouch(InputEvent sample)
     {
+        var input = sample.TouchState;
         if (input.State == InputTouchState.Invalid)
         {
             ClearTouchControls();
@@ -49,8 +51,7 @@ public sealed partial class FlipsideApp
         }
         if (!CanDrive)
             return;
-        var point = new UiPoint(Render.ScreenScales.InvMapTouchX(input.Position.X),
-            Render.ScreenScales.InvMapTouchY(input.Position.Y));
+        var point = new UiPoint(sample.LogicalPosition.X, sample.LogicalPosition.Y);
         // A finger stays with its original control, even outside the control or its pane.
         var controls = TouchControls;
         foreach (var control in controls)
@@ -63,7 +64,7 @@ public sealed partial class FlipsideApp
                 control.Move(point);
             return;
         }
-        if (input.State != InputTouchState.Pressed)
+        if (input.State != InputTouchState.Pressed || !sample.IsInsideViewport)
             return;
         for (int index = 0; index < controls.Length; index += 2)
         {

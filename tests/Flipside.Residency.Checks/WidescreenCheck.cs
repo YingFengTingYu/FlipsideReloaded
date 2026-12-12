@@ -185,10 +185,8 @@ internal sealed class WidescreenCheck(WindowsHost host, string output, int heigh
         UiNode button = root.RootNode.Children.Single(node => node.DebugName == action);
         UiRect bounds = button.GetAbsoluteBounds();
         Rect viewport = root.WidgetBounds;
-        ScreenScales scale = app.Render.ScreenScales;
-        var point = new InputPoint(
-            (bounds.Center.X + viewport.X) * scale.ScaleRatioX + scale.TranslationX,
-            (bounds.Center.Y + viewport.Y) * scale.ScaleRatioY + scale.TranslationY);
+        var scale = app.Viewport.Transform;
+        var point = new InputPoint(scale.LogicalToPixels(bounds.Center.X + viewport.X, bounds.Center.Y + viewport.Y));
         input.Enqueue(InputEvent.Mouse(new InputMouseState(point, InputButtonState.Pressed, InputButtonState.Released, 0)));
         mouse = new InputMouseState(point, InputButtonState.Released, InputButtonState.Released, 0);
         input.Enqueue(InputEvent.Mouse(mouse));
@@ -214,10 +212,10 @@ internal sealed class WidescreenCheck(WindowsHost host, string output, int heigh
         WindowCapture image = WindowCapture.Grab(host.WindowHandle);
         Check(image.Width == width && image.Height == height,
             $"Expected a {width}×{height} client, read {image.Width}×{image.Height}. Use a desktop large enough for the test window.");
-        ScreenScales scale = app.Render.ScreenScales;
+        var scale = app.Viewport.Transform;
         float expectedScale = height / (float)FlipsideApp.Height;
-        Check(Math.Abs(scale.ScaleRatioX - expectedScale) < 0.01f && Math.Abs(scale.ScaleRatioY - expectedScale) < 0.01f,
-            $"The app must keep uniform scale {expectedScale:F3}. Actual scale is {scale.ScaleRatioX:F3}×{scale.ScaleRatioY:F3}.");
+        Check(Math.Abs(scale.ScaleX - expectedScale) < 0.01f && Math.Abs(scale.ScaleY - expectedScale) < 0.01f,
+            $"The app must keep uniform scale {expectedScale:F3}. Actual scale is {scale.ScaleX:F3}×{scale.ScaleY:F3}.");
         return image;
     }
 
@@ -257,7 +255,7 @@ internal sealed class WidescreenCheck(WindowsHost host, string output, int heigh
 
     private void CheckExtensions(WindowCapture image, string name, int panes)
     {
-        int wingWidth = (int)MathF.Floor(app.Render.ScreenScales.TranslationX);
+        int wingWidth = (int)Math.Floor(app.Viewport.Transform.OffsetX);
         Check(wingWidth > 32, $"The original stage did not leave measurable side bands for {name}.");
         for (int pane = 0; pane < panes; pane++)
         {

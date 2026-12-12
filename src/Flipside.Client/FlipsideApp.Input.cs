@@ -35,7 +35,7 @@ public sealed partial class FlipsideApp
                 ReceiveKeyboard(input.KeyboardState);
                 break;
             case InputEventKind.Touch:
-                ReceiveTouch(input.TouchState);
+                ReceiveTouch(input);
                 break;
             case InputEventKind.Reset:
                 ResetRaceInput();

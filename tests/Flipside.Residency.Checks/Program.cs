@@ -156,8 +156,8 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
 
     private void Click(int x, int y)
     {
-        ScreenScales scale = app.Render.ScreenScales;
-        var point = new InputPoint(x * scale.ScaleRatioX + scale.TranslationX, y * scale.ScaleRatioY + scale.TranslationY);
+        var scale = app.Viewport.Transform;
+        var point = new InputPoint(scale.LogicalToPixels(x, y));
         input.Enqueue(InputEvent.Mouse(new InputMouseState(point, InputButtonState.Pressed, InputButtonState.Released, 0)));
         input.Enqueue(InputEvent.Mouse(new InputMouseState(point, InputButtonState.Released, InputButtonState.Released, 0)));
     }

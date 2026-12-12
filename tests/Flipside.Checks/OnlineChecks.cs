@@ -219,9 +219,8 @@ internal static partial class OnlineChecks
             var button = handle.Root.RootNode.Children.Single(node => node.DebugName == action);
             UiRect bounds = button.GetAbsoluteBounds();
             Rect root = handle.Root.WidgetBounds;
-            ScreenScales scales = App.Render.ScreenScales;
-            var center = new InputPoint((bounds.Center.X + root.X) * scales.ScaleRatioX + scales.TranslationX,
-                (bounds.Center.Y + root.Y) * scales.ScaleRatioY + scales.TranslationY);
+            var scales = App.Viewport.Transform;
+            var center = new InputPoint(scales.LogicalToPixels(bounds.Center.X + root.X, bounds.Center.Y + root.Y));
             Input.Enqueue(InputEvent.Mouse(new(center, InputButtonState.Pressed, InputButtonState.Released, wheel)));
             Input.Enqueue(InputEvent.Mouse(new(center, InputButtonState.Released, InputButtonState.Released, wheel)));
             Step();
@@ -303,9 +302,8 @@ internal static partial class OnlineChecks
         private InputPoint Center(UiNode node)
         {
             UiRect box = Absolute(node);
-            ScreenScales scales = App.Render.ScreenScales;
-            return new InputPoint((box.X + box.Width / 2) * scales.ScaleRatioX + scales.TranslationX,
-                (box.Y + box.Height / 2) * scales.ScaleRatioY + scales.TranslationY);
+            var scales = App.Viewport.Transform;
+            return new InputPoint(scales.LogicalToPixels(box.X + box.Width / 2, box.Y + box.Height / 2));
         }
 
         private T LobbyField<T>(string name) where T : class
