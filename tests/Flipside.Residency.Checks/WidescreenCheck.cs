@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine.Graphics.Drawing;
 using WindEngine.Graphics.Rendering;
 using System.Diagnostics;
@@ -68,11 +69,9 @@ internal sealed class WidescreenCheck(WindowsHost host, string output, int heigh
 
     public int? MaximumTouchCount => 0;
     public bool SupportsOrderedInput => true;
-    public InputGamePadState GetGamePadState() => default;
     public InputKeyboardState GetKeyboardState() => keyboard;
     public InputMouseState GetMouseState() => mouse;
     public IReadOnlyList<InputTouch> GetTouchState() => [];
-    public void SetTouchDisplaySize(int width, int height) { }
 
     public bool TryDequeueInputEvent(out InputEvent inputEvent)
     {

@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine;
 
 namespace Flipside.Client;
@@ -38,7 +39,9 @@ public sealed partial class FlipsideApp
                 ReceiveTouch(input);
                 break;
             case InputEventKind.Reset:
+                gamepadPauseHeld = false;
                 ResetRaceInput();
+                touchEditor?.CancelDrag();
                 break;
         }
     }

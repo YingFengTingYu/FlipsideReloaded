@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine.Graphics.Drawing;
 using Flipside.Client.Presentation;
 using WindEngine;
@@ -44,7 +45,7 @@ public sealed partial class FlipsideApp
     private void ReceiveTouch(InputEvent sample)
     {
         var input = sample.TouchState;
-        if (input.State == InputTouchState.Invalid)
+        if (input.State == InputTouchState.CanceledAll)
         {
             ClearTouchControls();
             return;
@@ -58,7 +59,7 @@ public sealed partial class FlipsideApp
         {
             if (control.FingerId != input.Id)
                 continue;
-            if (input.State == InputTouchState.Released)
+            if (input.State is InputTouchState.Released or InputTouchState.Invalid)
                 control.Release();
             else
                 control.Move(point);

@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine.App.Storage;
 using WindEngine.Graphics.Direct3D11;
 using WindEngine.Graphics.Drawing;
@@ -126,6 +127,18 @@ internal static class LayoutChecks
             run.Touch(2, right, InputTouchState.Moved);
             run.Tick();
             run.ExpectInput(true, (Left, Right), "new touches can drive after rotation");
+            run.Touch(1, left, InputTouchState.Invalid);
+            run.Tick();
+            run.ExpectInput(true, (0, Right), "canceling one finger preserves the other player");
+            run.Touch(0, left, InputTouchState.CanceledAll);
+            run.Tick();
+            run.ExpectInput(true, (0, 0), "group cancellation releases all players");
+            run.Touch(1, rearranged[(0, false)].Center, InputTouchState.Pressed);
+            run.Touch(2, rearranged[(1, false)].Center, InputTouchState.Pressed);
+            run.Touch(1, left, InputTouchState.Moved);
+            run.Touch(2, right, InputTouchState.Moved);
+            run.Tick();
+            run.ExpectInput(true, (Left, Right), "new contacts can reuse canceled IDs");
             run.SetInsets(new UiThickness(79, 17, 41, 30));
             run.CheckViewport();
             run.ExpectInput(true, (0, 0), "changing only safe-area insets releases both active touches");
@@ -825,9 +838,7 @@ internal static class LayoutChecks
         public bool TryDequeueInputEvent(out InputEvent next) => events.TryDequeue(out next);
         public InputMouseState GetMouseState() => default;
         public InputKeyboardState GetKeyboardState() => InputKeyboardState.Empty;
-        public InputGamePadState GetGamePadState() => default;
         public IReadOnlyList<InputTouch> GetTouchState() => [];
-        public void SetTouchDisplaySize(int width, int height) { }
         public void InvokeOnRenderThread(Action action) => action();
         public T InvokeOnRenderThread<T>(Func<T> action) => action();
         public void SetCursorFromPng(ReadOnlyMemory<byte> png, int width, int height, MouseCursorType type) { }

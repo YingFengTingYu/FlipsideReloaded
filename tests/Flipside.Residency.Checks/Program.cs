@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine.Graphics.Direct3D11;
 using WindEngine.Graphics.Rendering;
 using System.Collections;
@@ -215,11 +216,9 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
             throw new InvalidOperationException("The title menu did not release any intro sprites or atlas pages.");
     }
 
-    public InputGamePadState GetGamePadState() => default;
     public InputKeyboardState GetKeyboardState() => InputKeyboardState.Empty;
     public InputMouseState GetMouseState() => default;
     public IReadOnlyList<InputTouch> GetTouchState() => [];
-    public void SetTouchDisplaySize(int width, int height) { }
 }
 
 internal sealed record ResidencySample(string Stage, DateTimeOffset Utc, double ElapsedSeconds, int SpriteLeases,

@@ -220,15 +220,6 @@ public sealed partial class FlipsideApp : Application
             RequestExit();
     }
 
-    protected override void OnActiveChanged(bool active)
-    {
-        if (!active)
-        {
-            ResetRaceInput();
-            touchEditor?.CancelDrag();
-        }
-    }
-
     protected override void OnResize() => ApplyViewport();
 
     protected override void OnSafeAreaChanged() => ApplyViewport();

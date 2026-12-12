@@ -1,3 +1,4 @@
+using WindEngine.Input;
 using WindEngine.App;
 using WindEngine.App.Storage;
 using WindEngine.Graphics.Rendering;
@@ -185,7 +186,6 @@ internal sealed class TestInput : IInputSource
 
     public bool TryDequeueInputEvent(out InputEvent input) => events.TryDequeue(out input);
 
-    public InputGamePadState GetGamePadState() => default;
 
     public InputKeyboardState GetKeyboardState() => InputKeyboardState.Empty;
 
@@ -193,7 +193,6 @@ internal sealed class TestInput : IInputSource
 
     public IReadOnlyList<InputTouch> GetTouchState() => [];
 
-    public void SetTouchDisplaySize(int width, int height) { }
 }
 
 internal sealed class TestDisplay(int width, int height) : IGraphicsDriverHost
