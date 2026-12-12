@@ -2,7 +2,7 @@ using System.Reflection;
 using Flipside.Client;
 using Flipside.Network;
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Controls;
 
 internal static class LanguageChecks
 {

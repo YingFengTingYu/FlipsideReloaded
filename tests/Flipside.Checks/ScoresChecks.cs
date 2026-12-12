@@ -5,7 +5,8 @@ using Flipside.Client;
 using Flipside.Client.Presentation;
 using Flipside.Game;
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Core;
+using WindEngine.UI.Geometry;
 
 internal static class ScoresChecks
 {

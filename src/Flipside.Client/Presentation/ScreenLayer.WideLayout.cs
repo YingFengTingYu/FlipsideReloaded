@@ -1,5 +1,5 @@
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Geometry;
 
 namespace Flipside.Client.Presentation;
 

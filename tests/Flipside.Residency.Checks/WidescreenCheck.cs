@@ -5,7 +5,8 @@ using Flipside.Client.Presentation;
 using Flipside.Game;
 using WindEngine;
 using WindEngine.Platforms.Windows;
-using WindEngine.UI;
+using WindEngine.UI.Core;
+using WindEngine.UI.Geometry;
 
 internal sealed class WidescreenCheck(WindowsHost host, string output, int height) : IInputSource
 {

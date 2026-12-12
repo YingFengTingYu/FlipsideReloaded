@@ -1,6 +1,6 @@
 using Flipside.Client.Presentation;
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Geometry;
 using Vector2 = System.Numerics.Vector2;
 
 namespace Flipside.Client;

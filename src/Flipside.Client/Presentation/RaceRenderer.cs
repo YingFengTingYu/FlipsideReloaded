@@ -1,7 +1,7 @@
 using System.Globalization;
 using Flipside.Game;
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Geometry;
 
 namespace Flipside.Client.Presentation;
 

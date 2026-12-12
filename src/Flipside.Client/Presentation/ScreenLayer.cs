@@ -2,7 +2,11 @@ using System.Text;
 using System.Text.Json;
 using WindEngine;
 using WindEngine.Fonts;
-using WindEngine.UI;
+using WindEngine.UI.Controls;
+using WindEngine.UI.Core;
+using WindEngine.UI.Geometry;
+using WindEngine.UI.Input;
+using WindEngine.UI.Layout;
 
 namespace Flipside.Client.Presentation;
 

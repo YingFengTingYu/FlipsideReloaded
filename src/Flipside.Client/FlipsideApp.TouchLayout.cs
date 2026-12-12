@@ -3,7 +3,9 @@ using System.Diagnostics;
 using Flipside.Client.Presentation;
 using WindEngine;
 using WindEngine.Fonts;
-using WindEngine.UI;
+using WindEngine.UI.Core;
+using WindEngine.UI.Geometry;
+using WindEngine.UI.Input;
 using Vector2 = System.Numerics.Vector2;
 
 namespace Flipside.Client;

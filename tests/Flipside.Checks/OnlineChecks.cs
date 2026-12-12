@@ -5,7 +5,10 @@ using Flipside.Game;
 using Flipside.Network;
 using Flipside.Server;
 using WindEngine;
-using WindEngine.UI;
+using WindEngine.UI.Controls;
+using WindEngine.UI.Core;
+using WindEngine.UI.Geometry;
+using WindEngine.UI.Scrolling;
 
 internal static partial class OnlineChecks
 {
