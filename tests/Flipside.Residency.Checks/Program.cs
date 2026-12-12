@@ -35,12 +35,6 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
     private static readonly FieldInfo Images = typeof(AssetBank).GetField("images", Fields)!;
     private static readonly FieldInfo OwnedSpritePixels = typeof(AssetBank).GetField("cachedPixelCount", Fields)!;
     private static readonly FieldInfo ReadbackPixels = typeof(AssetBank).GetField("readbackPixelCount", Fields)!;
-    private static readonly FieldInfo Entries = typeof(ResourceManager).GetField("entries", Fields)!;
-    private static readonly Type EntryType = Entries.FieldType.GetGenericArguments()[1];
-    private static readonly PropertyInfo Descriptor = EntryType.GetProperty("Descriptor", Fields)!;
-    private static readonly FieldInfo LeaseCount = EntryType.GetField("Leases", Fields)!;
-    private static readonly FieldInfo LoadOrder = EntryType.GetField("LoadOrder", Fields)!;
-    private static readonly FieldInfo Asset = EntryType.GetField("Asset", Fields)!;
     private readonly Stopwatch timer = Stopwatch.StartNew();
     private readonly Queue<InputEvent> input = new();
     private readonly Dictionary<string, IReadOnlyDictionary<string, long>> pageOrders = new(StringComparer.Ordinal);
@@ -173,21 +167,16 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
         int atlasLeases = 0;
         long atlasBytes = 0;
         var pages = new SortedDictionary<string, long>(StringComparer.Ordinal);
-        foreach (object entry in ((IDictionary)Entries.GetValue(app.Resources)!).Values)
+        foreach (var item in app.Resources.CaptureResidency(AssetBank.PackageName))
         {
-            var descriptor = (ResourceDescriptor)Descriptor.GetValue(entry)!;
-            int leases = (int)LeaseCount.GetValue(entry)!;
-            if (leases == 0 || descriptor.Id.Package != AssetBank.PackageName || descriptor.Type != "wind.image")
-                continue;
-
+            if (item.LeaseCount == 0 || item.Type != "wind.image") continue;
             imageEntries++;
-            imageLeases += leases;
-            if (descriptor.Id.Name.StartsWith("SpriteAtlasPage", StringComparison.Ordinal) &&
-                Asset.GetValue(entry) is Image texture)
+            imageLeases += item.LeaseCount;
+            if (item.Id.Name.StartsWith("SpriteAtlasPage", StringComparison.Ordinal) && item.IsLoaded)
             {
-                pages.Add(descriptor.Id.Name, (long)LoadOrder.GetValue(entry)!);
-                atlasLeases += leases;
-                atlasBytes += (long)texture.TextureWidth * texture.TextureHeight * 4;
+                pages.Add(item.Id.Name, item.LastLoadOrder);
+                atlasLeases += item.LeaseCount;
+                atlasBytes += (long)item.TextureWidth * item.TextureHeight * 4;
             }
         }
         var bank = (AssetBank?)Bank.GetValue(app);

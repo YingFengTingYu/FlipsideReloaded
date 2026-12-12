@@ -4,6 +4,7 @@ using Flipside.Client.Presentation;
 using StbImageSharp;
 using WindEngine;
 using WindEngine.Assets;
+using WindEngine.Resources;
 
 internal static class AtlasChecks
 {

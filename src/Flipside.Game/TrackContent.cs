@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using WindEngine;
+using WindEngine.Resources;
 
 namespace Flipside.Game;
 

@@ -1,5 +1,5 @@
 using WindEngine;
-using WindEngine.Assets;
+using WindEngine.Textures;
 
 internal sealed class ReadbackGuard(IGraphicsDriver inner, bool disableEffects = false) : IGraphicsDriver, IAssetTextureDriver
 {

@@ -3,6 +3,7 @@ using Flipside.Client.Presentation;
 using Flipside.Game;
 using Flipside.Game.Racing;
 using WindEngine;
+using WindEngine.Resources;
 
 internal static class MotionChecks
 {

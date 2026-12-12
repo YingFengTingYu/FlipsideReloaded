@@ -1,7 +1,8 @@
 using System.Numerics;
 using Flipside.Game;
 using WindEngine;
-using WindEngine.Assets;
+using WindEngine.Resources;
+using WindEngine.Textures;
 
 namespace Flipside.Client.Presentation;
 

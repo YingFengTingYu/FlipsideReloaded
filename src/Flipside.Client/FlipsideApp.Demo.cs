@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Flipside.Client.Presentation;
 using Flipside.Game;
 using WindEngine;
+using WindEngine.Resources;
 
 namespace Flipside.Client;
 

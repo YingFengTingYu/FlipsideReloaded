@@ -4,6 +4,7 @@ using Flipside.Client.Presentation;
 using Flipside.Game;
 using StbImageWriteSharp;
 using WindEngine;
+using WindEngine.Resources;
 
 internal static class SceneChecks
 {

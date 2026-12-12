@@ -6,6 +6,7 @@ using Flipside.Client.Presentation;
 using Flipside.Game;
 using StbImageWriteSharp;
 using WindEngine;
+using WindEngine.Resources;
 using WindEngine.Platforms.Windows;
 
 if (args.Length != 1)

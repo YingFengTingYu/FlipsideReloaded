@@ -4,6 +4,8 @@ using System.Numerics;
 using System.Text.Json;
 using WindEngine;
 using WindEngine.Assets;
+using WindEngine.Resources;
+using WindEngine.Textures;
 
 namespace Flipside.Client.Presentation;
 
@@ -384,7 +386,7 @@ public sealed class AssetBank : IDisposable
 
         while (record.Properties?.TryGetValue("atlas", out string? atlas) == true)
         {
-            ResourceId owner = atlas.Contains(':') ? ResourceId.Parse(atlas) : new ResourceId(PackageName, atlas);
+            ResourceId owner = ResourceId.Resolve(PackageName, atlas);
             if (owner.Package != PackageName || !imageRecords.TryGetValue(owner.Name, out record))
                 return false;
         }
