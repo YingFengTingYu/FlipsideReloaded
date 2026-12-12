@@ -1,4 +1,4 @@
-using System.Reflection;
+using WindEngine.Graphics.Direct3D11;
 using System.Runtime.InteropServices;
 using WindEngine;
 
@@ -11,12 +11,7 @@ internal static unsafe class DxgiUsage
     // usage (including non-atlas allocations), not estimates from texture dimensions.
     public static (ulong? Local, ulong? NonLocal) Read(D3D11GraphicsDriver driver)
     {
-        object pointer = driver.NativeGraphicsDevice;
-        object? handle = pointer.GetType().GetField("Handle")?.GetValue(pointer);
-        if (handle is not Pointer address)
-            return default;
-
-        void* device = Pointer.Unbox(address);
+        void* device = (void*)driver.DeviceHandle;
         void* dxgi = null;
         void* adapter = null;
         void* adapter3 = null;

@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Numerics;
 using Flipside.Game;
 using WindEngine;
@@ -36,7 +39,7 @@ internal sealed class RaceGpuEffects : IDisposable
         targets = new RenderTargets(context, RaceRenderer.Width, RaceRenderer.Height);
     }
 
-    public static RaceGpuEffects? TryCreate(AssetBank assets, Graphics destination)
+    public static RaceGpuEffects? TryCreate(AssetBank assets, DrawingContext destination)
     {
         if (!destination.Context.SupportsRenderEffects || !destination.RenderDevice.SupportsRenderEffects)
             return null;
@@ -63,7 +66,7 @@ internal sealed class RaceGpuEffects : IDisposable
         finally
         {
             // Creating the offscreen graphics changes the driver's current target.
-            destination.RenderDevice.SetCurrentContext(destination.RenderContext);
+            destination.RenderDevice.BindTargets(destination.Targets);
         }
 
         lease.Dispose();
@@ -77,7 +80,7 @@ internal sealed class RaceGpuEffects : IDisposable
             effect.PassUsesVertexShader(0) && effect.PassUsesPixelShader(0);
     }
 
-    public bool TryFit(Graphics destination, int width, int height)
+    public bool TryFit(DrawingContext destination, int width, int height)
     {
         if (width <= targets.Scene.Width && height <= targets.Scene.Height)
             return true;
@@ -92,7 +95,7 @@ internal sealed class RaceGpuEffects : IDisposable
             RenderTargets? replacement = TryAllocate(destination.Context, capacityWidth, capacityHeight);
             if (replacement is null && (capacityWidth != width || capacityHeight != minimumHeight))
             {
-                destination.RenderDevice.SetCurrentContext(destination.RenderContext);
+                destination.RenderDevice.BindTargets(destination.Targets);
                 replacement = TryAllocate(destination.Context, width, minimumHeight);
             }
             if (replacement is null)
@@ -108,7 +111,7 @@ internal sealed class RaceGpuEffects : IDisposable
         }
         finally
         {
-            destination.RenderDevice.SetCurrentContext(destination.RenderContext);
+            destination.RenderDevice.BindTargets(destination.Targets);
         }
 
         static int Grow(int requested, int current, int limit) => requested <= current ? current
@@ -127,7 +130,7 @@ internal sealed class RaceGpuEffects : IDisposable
         }
     }
 
-    public Graphics BeginPane(FRect clip, int width, int height)
+    public DrawingContext BeginPane(FRect clip, int width, int height)
     {
         targets.SceneGraphics.SetClipRect(clip);
         targets.SceneGraphics.Clear(Color.Transparent);
@@ -140,7 +143,7 @@ internal sealed class RaceGpuEffects : IDisposable
         return targets.SceneGraphics;
     }
 
-    public void PresentPane(Graphics destination, int height)
+    public void PresentPane(DrawingContext destination, int height)
     {
         var pane = new Rect(0, 0, paneWidth, height);
         DeviceImage scene = targets.Scene;
@@ -155,7 +158,7 @@ internal sealed class RaceGpuEffects : IDisposable
         DrawRegion(destination, scene, pane, 0, 0, DrawMode.Normal, Color.White);
     }
 
-    public void DrawWhite(Graphics graphics, SpriteFrame frame, Transform2D transform, uint opacity, uint white)
+    public void DrawWhite(DrawingContext graphics, SpriteFrame frame, Transform2D transform, uint opacity, uint white)
     {
         effect.SetCurrentTechnique(White);
         effect.SetFloat("WhiteAmount", white / 255f);
@@ -170,7 +173,7 @@ internal sealed class RaceGpuEffects : IDisposable
             return;
 
         CopyBackdrop(region);
-        Graphics atlasGraphics = targets.AtlasGraphics;
+        DrawingContext atlasGraphics = targets.AtlasGraphics;
         var right = new Rect(paneWidth + region.X, region.Y, region.Width, region.Height);
         atlasGraphics.ClearRect(right);
         atlasGraphics.SetClipRect(right);
@@ -190,7 +193,7 @@ internal sealed class RaceGpuEffects : IDisposable
         }
 
         effect.SetCurrentTechnique(Lighten);
-        Graphics sceneGraphics = targets.SceneGraphics;
+        DrawingContext sceneGraphics = targets.SceneGraphics;
         using var pass = new RenderEffectAutoState(sceneGraphics, effect);
         DrawRegion(sceneGraphics, targets.Atlas, region, region.X, region.Y, DrawMode.Normal, Color.White);
     }
@@ -230,7 +233,7 @@ internal sealed class RaceGpuEffects : IDisposable
         CopyBackdrop(new Rect(sampleLeft, sampleTop, sampleRight - sampleLeft, sampleBottom - sampleTop));
 
         var sprite = new Rect(0, 0, frame.Image.Width, frame.Image.Height);
-        Graphics atlasGraphics = targets.AtlasGraphics;
+        DrawingContext atlasGraphics = targets.AtlasGraphics;
         atlasGraphics.ClearRect(new Rect(paneWidth, 0, sprite.Width, sprite.Height));
         DrawRegion(atlasGraphics, frame.Image, sprite, paneWidth, 0, DrawMode.Normal, Color.White);
 
@@ -239,7 +242,7 @@ internal sealed class RaceGpuEffects : IDisposable
         effect.SetVector4("LightInfo", x, y, radius, 0);
         effect.SetVector4("LightSprite", frame.OffsetX, frame.OffsetY, sprite.Width, sprite.Height);
         effect.SetVector4("LightTransform", inverse.M11, inverse.M21, inverse.M12, inverse.M22);
-        Graphics sceneGraphics = targets.SceneGraphics;
+        DrawingContext sceneGraphics = targets.SceneGraphics;
         using var pass = new RenderEffectAutoState(sceneGraphics, effect);
         DrawRegion(sceneGraphics, targets.Atlas, drawBounds, drawBounds.X, drawBounds.Y, DrawMode.Screen,
             new Color(255, 255, 255, (int)opacity));
@@ -248,12 +251,12 @@ internal sealed class RaceGpuEffects : IDisposable
     private void CopyBackdrop(Rect region)
     {
         // A separate texture avoids binding the active render target as a shader input.
-        Graphics atlasGraphics = targets.AtlasGraphics;
+        DrawingContext atlasGraphics = targets.AtlasGraphics;
         atlasGraphics.ClearRect(region);
         DrawRegion(atlasGraphics, targets.Scene, region, region.X, region.Y, DrawMode.Normal, Color.White);
     }
 
-    private static void DrawRegion(Graphics graphics, Image image, Rect source, int x, int y, DrawMode mode, Color tint)
+    private static void DrawRegion(DrawingContext graphics, Image image, Rect source, int x, int y, DrawMode mode, Color tint)
     {
         var transform = Transform2D.Identity;
         transform.M02 = graphics.TransX + x + source.Width * 0.5f;
@@ -298,8 +301,8 @@ internal sealed class RaceGpuEffects : IDisposable
     {
         public DeviceImage Scene { get; }
         public DeviceImage Atlas { get; }
-        public Graphics SceneGraphics { get; }
-        public Graphics AtlasGraphics { get; }
+        public DrawingContext SceneGraphics { get; }
+        public DrawingContext AtlasGraphics { get; }
 
         public RenderTargets(RenderContext context, int width, int height)
         {
@@ -320,7 +323,7 @@ internal sealed class RaceGpuEffects : IDisposable
         {
             var cleanup = new DisposalBatch();
             if (SceneGraphics is not null)
-                cleanup.Run(() => SceneGraphics.Context.EndDrawImageTransformed(SceneGraphics, false));
+                cleanup.Run(() => SceneGraphics.Context.FlushDraws());
             if (AtlasGraphics is not null)
                 cleanup.Run(AtlasGraphics.PrepareForReuse);
             if (SceneGraphics is not null)

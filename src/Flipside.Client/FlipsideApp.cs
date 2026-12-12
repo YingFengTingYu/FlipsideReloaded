@@ -1,3 +1,4 @@
+using WindEngine.Graphics.Drawing;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using Flipside.Client.Presentation;
@@ -201,7 +202,7 @@ public sealed partial class FlipsideApp : App
             FinishRace();
     }
 
-    protected override void OnDraw(Graphics graphics, double interpolation)
+    protected override void OnDraw(DrawingContext graphics, double interpolation)
     {
         assets.BeginSpriteFrame(screen is "mtv" or "nitrome" ? screen : race is null ? "menu" : "race", race?.Track);
         graphics.Clear(new Color(16, 20, 32));

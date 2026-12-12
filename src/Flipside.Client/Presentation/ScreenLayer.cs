@@ -1,3 +1,4 @@
+using WindEngine.Graphics.Drawing;
 using System.Text;
 using System.Text.Json;
 using WindEngine;
@@ -388,11 +389,11 @@ public sealed partial class ScreenLayer : IDisposable
         public UiRect VisibleBounds { get; set; }
         public bool DimBackground { get; set; }
 
-        protected override void DrawChildren(Graphics g)
+        protected override void DrawChildren(DrawingContext g)
         {
             using (var scope = g.Borrow())
             {
-                Graphics clipped = scope.Graphics;
+                DrawingContext clipped = scope.Graphics;
                 UiRect visible = VisibleBounds;
                 clipped.ClipRect(visible.X, visible.Y, visible.Width, visible.Height);
                 Rect bounds = GetAbsoluteBounds().ToRect();
@@ -650,7 +651,7 @@ public sealed partial class ScreenLayer : IDisposable
                 ? value
                 : null;
 
-        public void Draw(Graphics g, bool isHovered, bool isFocusVisible)
+        public void Draw(DrawingContext g, bool isHovered, bool isFocusVisible)
         {
             if (itemClip.Width <= 0 || itemClip.Height <= 0)
                 return;
@@ -667,7 +668,7 @@ public sealed partial class ScreenLayer : IDisposable
             }
         }
 
-        private void DrawItem(Graphics g, bool isHovered, bool isFocusVisible)
+        private void DrawItem(DrawingContext g, bool isHovered, bool isFocusVisible)
         {
             bool active = Node.Enabled && (isHovered || isFocusVisible);
             float opacity = Math.Clamp(Item.Opacity, 0, 1);
@@ -719,12 +720,12 @@ public sealed partial class ScreenLayer : IDisposable
                         : e
                 );
 
-            protected override void DrawSelf(Graphics g) => view.Draw(g, IsHovered, IsFocusVisible);
+            protected override void DrawSelf(DrawingContext g) => view.Draw(g, IsHovered, IsFocusVisible);
         }
 
         private sealed class Decoration(ItemView view) : UiNode
         {
-            protected override void DrawSelf(Graphics g) => view.Draw(g, false, false);
+            protected override void DrawSelf(DrawingContext g) => view.Draw(g, false, false);
         }
     }
 
@@ -847,7 +848,7 @@ public sealed partial class ScreenLayer : IDisposable
         public float Width { get; } = rows.Max(row => row.Width);
         public float Height { get; } = (rows.Length * lineHeight) + ((rows.Length - 1) * lineGap);
 
-        public void Draw(Graphics g, Transform2D transform, float alignment, Color tint)
+        public void Draw(DrawingContext g, Transform2D transform, float alignment, Color tint)
         {
             if (tint.Alpha <= 0)
             {

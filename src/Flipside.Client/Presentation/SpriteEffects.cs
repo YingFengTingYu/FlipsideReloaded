@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Rendering;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using WindEngine;
@@ -7,12 +10,20 @@ namespace Flipside.Client.Presentation;
 /// <summary>A sprite's view into a premultiplied ARGB texture page.</summary>
 internal sealed class SpritePixels
 {
-    private readonly int[] pixels;
+    private readonly int[]? pixels;
+    private readonly MemoryImage? memory;
     private readonly int stride;
     private readonly int origin;
 
     public SpritePixels(int width, int height, int[] pixels, int stride, int x, int y)
+        : this(width, height, stride, x, y, pixels, null) { }
+
+    public SpritePixels(int width, int height, MemoryImage memory, int stride, int x, int y)
+        : this(width, height, stride, x, y, null, memory) { }
+
+    private SpritePixels(int width, int height, int stride, int x, int y, int[]? pixels, MemoryImage? memory)
     {
+        this.memory = memory;
         Width = width;
         Height = height;
         this.pixels = pixels;
@@ -37,7 +48,9 @@ internal sealed class SpritePixels
     public bool IsOpaque { get; }
 
     public ReadOnlySpan<uint> Row(int x, int y, int width) =>
-        MemoryMarshal.Cast<int, uint>(pixels.AsSpan(origin + y * stride + x, width));
+        MemoryMarshal.Cast<int, uint>(Pixels.Slice(origin + y * stride + x, width));
+
+    private ReadOnlySpan<int> Pixels => memory is null ? pixels : memory.Pixels;
 
     public static void ConvertFromUpload(Span<int> page)
     {
@@ -202,7 +215,7 @@ internal sealed class PaneSpriteSampler(AssetBank assets)
             sprites.Add(sprite);
     }
 
-    public bool DrawLighten(Graphics graphics, SpriteFrame frame, Transform2D transform, uint opacity, uint white,
+    public bool DrawLighten(DrawingContext graphics, SpriteFrame frame, Transform2D transform, uint opacity, uint white,
         bool remember)
     {
         if (!CreateDrawnSprite(frame, transform, opacity, white, DrawMode.Normal, lighten: true, out DrawnSprite source) ||

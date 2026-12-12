@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using WindEngine;
 using WindEngine.Textures;
 
@@ -36,8 +39,7 @@ internal sealed class ReadbackGuard(IGraphicsDriver inner, bool disableEffects =
     }
 
     public RenderDevice RenderDevice => inner.RenderDevice;
-    public object NativeSpriteBatch => inner.NativeSpriteBatch;
-    public object NativeGraphicsDevice => inner.NativeGraphicsDevice;
+    public int MaxColorTargets => inner.MaxColorTargets;
     public int BackBufferWidth => inner.BackBufferWidth;
     public int BackBufferHeight => inner.BackBufferHeight;
     public int DisplayWidth => inner.DisplayWidth;
@@ -58,10 +60,7 @@ internal sealed class ReadbackGuard(IGraphicsDriver inner, bool disableEffects =
         RenderTargetsCreated++;
         return result;
     }
-    public Image CreateImage(Image parent, int s, int t, int width, int height) => inner.CreateImage(parent, s, t, width, height);
-    public DeviceImage CreateImageFromNativeTexture(object nativeTexture, int s, int t, int width, int height) =>
-        inner.CreateImageFromNativeTexture(nativeTexture, s, t, width, height);
-    public DeviceImage CreateImageFromNativeRenderTarget(object nativeRenderTarget) => inner.CreateImageFromNativeRenderTarget(nativeRenderTarget);
+    public ImageView CreateImage(Image parent, int s, int t, int width, int height) => inner.CreateImage(parent, s, t, width, height);
     public DeviceImage CreateImageCopy(Image image) => inner.CreateImageCopy(image);
 
     public void GetImageData(Image image, int[] data)
@@ -87,9 +86,7 @@ internal sealed class ReadbackGuard(IGraphicsDriver inner, bool disableEffects =
     public void BeginFrame(int drawMode, RenderSortMode sortMode, RenderRasterizerMode rasterizerMode, Transform2D? transform) =>
         inner.BeginFrame(drawMode, sortMode, rasterizerMode, transform);
     public void EndFrame() => inner.EndFrame();
-    public void SetupPrimitiveMatrices() => inner.SetupPrimitiveMatrices();
-    public void SetupPrimitiveMatrices(int width, int height) => inner.SetupPrimitiveMatrices(width, height);
-    public void EndDrawImageTransformed(Graphics graphics, bool startSpriteBatch) => inner.EndDrawImageTransformed(graphics, startSpriteBatch);
+    public void FlushDraws() => inner.FlushDraws();
 
     public bool ConsumesUploadBeforeReturn => TextureDriver.ConsumesUploadBeforeReturn;
     public int MaxAssetTextureWidth => TextureDriver.MaxAssetTextureWidth;

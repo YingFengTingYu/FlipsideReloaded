@@ -8,7 +8,7 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <ProjectReference Include="../../src/Flipside.Client/Flipside.Client.csproj" />
     <PackageReference Include="WindEngine.Platforms.Windows" Version="$(WindEngineVersion)" />
-    <PackageReference Include="WindEngine.Vulkan" Version="$(WindEngineEffectBackendVersion)" />
+    <PackageReference Include="WindEngine.Graphics.Vulkan" Version="$(WindEngineVersion)" />
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
   </ItemGroup>
 </Project>

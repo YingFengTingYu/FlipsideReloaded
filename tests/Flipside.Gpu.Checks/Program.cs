@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Direct3D11;
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Rendering;
 using System.Diagnostics;
 using WindEngine;
 using WindEngine.Platforms.Windows;
@@ -63,7 +66,7 @@ internal sealed class VisualChecksApp(AppHostServices services, IGraphicsDriver 
         RequestExit();
     }
 
-    protected override void OnDraw(Graphics graphics, double interpolation) { }
+    protected override void OnDraw(DrawingContext graphics, double interpolation) { }
 }
 
 internal sealed class TestDisplay : IGraphicsDriverHost

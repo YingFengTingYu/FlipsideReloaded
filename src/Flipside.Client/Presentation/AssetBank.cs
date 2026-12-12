@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Numerics;
@@ -29,10 +32,10 @@ public readonly record struct SpriteFrame(Image Image, float OffsetX, float Offs
     }
 
     /// <summary>Draw at the registration point. Positive rotation is clockwise, in radians.</summary>
-    public void Draw(Graphics graphics, float x, float y, float rotation = 0, float opacity = 1, float scale = 1) =>
+    public void Draw(DrawingContext graphics, float x, float y, float rotation = 0, float opacity = 1, float scale = 1) =>
         Draw(graphics, x, y, rotation, opacity, scale, scale);
 
-    public void Draw(Graphics graphics, float x, float y, float rotation, float opacity, float scaleX, float scaleY)
+    public void Draw(DrawingContext graphics, float x, float y, float rotation, float opacity, float scaleX, float scaleY)
     {
         if (!(opacity > 0) || scaleX == 0 || scaleY == 0 || !float.IsFinite(scaleX) || !float.IsFinite(scaleY) ||
             !float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(rotation))
@@ -52,7 +55,7 @@ public readonly record struct SpriteFrame(Image Image, float OffsetX, float Offs
     }
 
     /// <summary>Map sprite-local coordinates to the logical viewport and apply an RGBA tint.</summary>
-    public void Draw(Graphics graphics, Transform2D transform, Color tint)
+    public void Draw(DrawingContext graphics, Transform2D transform, Color tint)
     {
         if (tint.Alpha <= 0 || transform.M00 * transform.M11 == transform.M01 * transform.M10)
         {
@@ -289,14 +292,9 @@ public sealed class AssetBank : IDisposable
         Image source = FindPixelPage(texture, out int x, out int y);
         int width = texture.Width;
         int height = texture.Height;
-        // A CPU image already owns premultiplied ARGB. Borrow its backing
-        // array while the image resource lease is active.
-        if (source.GetRenderSource() is MemoryImage { Bits: { } bits } memory)
-        {
-            SpritePixels borrowed = new(width, height, bits, memory.TextureWidth, x, y);
-            sourcePixels.Add(resource, new PixelEntry(borrowed, null));
-            return borrowed;
-        }
+        // Dynamic CPU images can change between draws. Never cache their opacity or a writable array.
+        if (source.GetRenderSource() is MemoryImage memory)
+            return new SpritePixels(width, height, memory, memory.PixelWidth, x, y);
 
         if (ReadPixelPage(resource, source, driver) is not { } page)
             return null;
@@ -321,15 +319,9 @@ public sealed class AssetBank : IDisposable
 
     private static Image FindPixelPage(Image source, out int x, out int y)
     {
-        x = 0;
-        y = 0;
-        // Keep the engine's logical page rather than its driver-specific image.
-        while (source.ParentImage is { } parent && (parent.ParentImage is not null || source.S != 0 || source.T != 0))
-        {
-            x += source.S;
-            y += source.T;
-            source = parent;
-        }
+        x = source.TextureX;
+        y = source.TextureY;
+        while (source is ImageView) source = source.ParentImage;
         return source;
     }
 
@@ -348,8 +340,8 @@ public sealed class AssetBank : IDisposable
             return cached.Value;
         }
 
-        int width = source.ParentImage is null ? source.TextureWidth : source.Width;
-        int height = source.ParentImage is null ? source.TextureHeight : source.Height;
+        int width = source.PixelWidth;
+        int height = source.PixelHeight;
         int count = checked(width * height);
         while (pixelRecency.Last is { } oldest && readbackPixelCount > ReadbackPixelBudget - count)
         {
@@ -419,7 +411,7 @@ public sealed class AssetBank : IDisposable
         return true;
     }
 
-    internal bool TryGetWhiteningFrame(SpriteFrame source, Graphics graphics, uint screenWhite, out SpriteFrame whitening)
+    internal bool TryGetWhiteningFrame(SpriteFrame source, DrawingContext graphics, uint screenWhite, out SpriteFrame whitening)
     {
         whitening = default;
         if (source.ImageResource is not string resource)
@@ -435,7 +427,7 @@ public sealed class AssetBank : IDisposable
             // Screen blending needs the whitened source in a single draw. Bound those variants.
             if (screenWhite > 0 && screenVariants.Count == ScreenVariantLimit)
             {
-                graphics.Context.EndDrawImageTransformed(graphics, false);
+                graphics.Context.FlushDraws();
                 var retired = screenVariants.Dequeue();
                 if (whiteningTextures.Remove(retired, out DeviceImage? oldTexture))
                     oldTexture.Dispose();
@@ -462,10 +454,10 @@ public sealed class AssetBank : IDisposable
 
     internal void BeginCompositeDraw() => nextCompositeTexture = 0;
 
-    internal void DrawCompositeRegion(Graphics graphics, Rect region, int[] paddedPixels)
+    internal void DrawCompositeRegion(DrawingContext graphics, Rect region, int[] paddedPixels)
     {
         if (nextCompositeTexture == 0 && compositeTextures.Count > 0)
-            graphics.Context.EndDrawImageTransformed(graphics, false);
+            graphics.Context.FlushDraws();
 
         int width = region.Width + 2;
         int height = region.Height + 2;
@@ -500,7 +492,7 @@ public sealed class AssetBank : IDisposable
 
     private static int TextureSize(int dimension) => (int)BitOperations.RoundUpToPowerOf2((uint)dimension);
 
-    public void Draw(Graphics graphics, string name, float x, float y, int frame = 0,
+    public void Draw(DrawingContext graphics, string name, float x, float y, int frame = 0,
         float rotation = 0, float opacity = 1, float scale = 1)
     {
         SampleFrame(name, frame).Draw(graphics, x, y, rotation, opacity, scale);

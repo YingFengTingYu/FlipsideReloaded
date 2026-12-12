@@ -2,9 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="$(FlipsideRoot)src/Flipside.Client/Flipside.Client.csproj" />
     <PackageReference Include="WindEngine.Platforms.$(FlipsidePlatform)" Version="$(WindEngineVersion)" />
-    <PackageReference Include="WindEngine.Direct3D12" Version="$(WindEngineEffectBackendVersion)"
+    <PackageReference Include="WindEngine.Graphics.Direct3D12" Version="$(WindEngineVersion)"
                       Condition="'$(FlipsidePlatform)' == 'Windows'" />
-    <PackageReference Include="WindEngine.Vulkan" Version="$(WindEngineEffectBackendVersion)"
+    <PackageReference Include="WindEngine.Graphics.Vulkan" Version="$(WindEngineVersion)"
                       Condition="'$(FlipsidePlatform)' == 'Windows' or '$(FlipsidePlatform)' == 'SDL' or '$(FlipsidePlatform)' == 'Android' or '$(FlipsidePlatform)' == 'OpenHarmony'" />
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
   </ItemGroup>

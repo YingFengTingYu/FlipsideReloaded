@@ -4,14 +4,7 @@ The client loads the `RaceSpriteEffects` WindFX resource. The precompiled binary
 
 The game uses the same WindFX and blend modes across backends. Upstream's D3D12 and Vulkan effect pipelines honor the active draw mode. The Vulkan driver keeps each batch's parameters until the recorded draws finish. [Upstream render-effect changes](https://github.com/YingFengTingYu/WindEngine/commit/cfc014a)
 
-For local builds that explicitly select WindEngine `0.1.0-dev.62`, the fixes are available in the matching `0.1.0-dev.63` driver packages. To recreate those legacy packages, place the WindEngine checkout containing commit `6e7bc0b` next to Flipside. Run these commands from Flipside in PowerShell.
-
-```powershell
-$versions = (Resolve-Path tools/content/EffectDriverPackages.targets).Path
-foreach ($driver in 'Vulkan', 'Direct3D12') {
-    dotnet pack "../WindEngine/src/graphics/WindEngine.$driver/WindEngine.$driver.csproj" -c Release "-p:CustomAfterMicrosoftCommonTargets=$versions" -o ../WindEngine/artifacts/packages
-}
-```
+Use the same WindEngine development version for the platform and its graphics packages, including WindEngine.Graphics.Direct3D12 and WindEngine.Graphics.Vulkan.
 
 Compile the Slang source and WindFX descriptor on a Windows x64 machine with the matching WindPack version.
 

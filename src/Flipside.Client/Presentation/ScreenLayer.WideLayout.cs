@@ -1,3 +1,5 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
 using WindEngine;
 using WindEngine.UI.Geometry;
 
@@ -74,7 +76,7 @@ public sealed partial class ScreenLayer
         OffsetY = menu.OffsetY + (y - item.Y) * menu.ScaleY,
     };
 
-    private static void DrawArtwork(Graphics graphics, SpriteFrame frame, Transform2D transform,
+    private static void DrawArtwork(DrawingContext graphics, SpriteFrame frame, Transform2D transform,
         UiRect clip, Color tint, ArtworkLayout layout, float extension)
     {
         if (layout == ArtworkLayout.Original)
@@ -123,7 +125,7 @@ public sealed partial class ScreenLayer
         frame.Draw(graphics, transform, tint);
     }
 
-    private static void DrawRegion(Graphics graphics, Image image, Rect source,
+    private static void DrawRegion(DrawingContext graphics, Image image, Rect source,
         float x, float y, float width, float height, Color tint)
     {
         if (width <= 0 || height <= 0)

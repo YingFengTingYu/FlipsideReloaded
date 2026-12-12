@@ -1,3 +1,4 @@
+using WindEngine.Graphics.Drawing;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using Flipside.Client.Presentation;
@@ -222,7 +223,7 @@ public sealed partial class FlipsideApp
             Layouts[layoutIndex] = control.IsJump ? layout with { Jump = anchor } : layout with { Stick = anchor };
         }
 
-        protected override void DrawSelf(Graphics g)
+        protected override void DrawSelf(DrawingContext g)
         {
             for (int seat = 0; seat < SeatCount; seat++)
             {

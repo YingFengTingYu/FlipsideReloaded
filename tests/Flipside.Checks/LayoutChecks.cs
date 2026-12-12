@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Direct3D11;
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Rendering;
 using System.Diagnostics;
 using System.Reflection;
 using Flipside.Client;
@@ -757,8 +760,8 @@ internal static class LayoutChecks
         {
             int inRace = GreenAt(point);
             var draw = typeof(FlipsideApp).GetMethod("DrawTouchControls", NonPublic)!
-                .CreateDelegate<Action<Graphics>>(App);
-            Graphics graphics = App.Render.CreateGraphics();
+                .CreateDelegate<Action<DrawingContext>>(App);
+            DrawingContext graphics = App.Render.CreateGraphics();
             try
             {
                 Color onBlack = DrawOn(Color.Black), onWhite = DrawOn(Color.White);

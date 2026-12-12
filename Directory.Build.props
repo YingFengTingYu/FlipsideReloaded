@@ -8,8 +8,6 @@
     <IsPackable>false</IsPackable>
     <WindEngineVersion Condition="'$(WindEngineVersion)' == ''">*-dev.*</WindEngineVersion>
     <RestoreForceEvaluate Condition="'$(RestoreForceEvaluate)' == '' and $(WindEngineVersion.Contains('*'))">true</RestoreForceEvaluate>
-    <WindEngineEffectBackendVersion Condition="'$(WindEngineEffectBackendVersion)' == '' and '$(WindEngineVersion)' == '0.1.0-dev.62'">0.1.0-dev.63</WindEngineEffectBackendVersion>
-    <WindEngineEffectBackendVersion Condition="'$(WindEngineEffectBackendVersion)' == ''">$(WindEngineVersion)</WindEngineEffectBackendVersion>
     <WindEngineBuildVersion Condition="'$(WindEngineBuildVersion)' == ''">$(WindEngineVersion)</WindEngineBuildVersion>
     <FlipsideRoot>$(MSBuildThisFileDirectory)</FlipsideRoot>
     <FlipsideContentRoot Condition="'$(FlipsideContentRoot)' == ''">$(FlipsideRoot)assets</FlipsideContentRoot>

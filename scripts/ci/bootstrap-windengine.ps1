@@ -114,7 +114,7 @@ Pack-EngineProject $coreProject
 Pack-EngineProject 'tools/WindEngine.Build/WindEngine.Build.csproj'
 Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
 foreach ($backend in (@($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique)) {
-    Pack-EngineProject "src/graphics/WindEngine.$backend/WindEngine.$backend.csproj"
+    Pack-EngineProject "src/graphics/WindEngine.Graphics.$backend/WindEngine.Graphics.$backend.csproj"
 }
 Pack-EngineProject "src/platforms/WindEngine.Platforms.$Platform/WindEngine.Platforms.$Platform.csproj"
 

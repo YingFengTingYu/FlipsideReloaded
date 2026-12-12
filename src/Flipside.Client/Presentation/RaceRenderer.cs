@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Globalization;
 using Flipside.Game;
 using WindEngine;
@@ -22,13 +25,13 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     /// <summary>Whether the renderer found the GPU techniques for its render context.</summary>
     public bool UsesGpuEffects => gpuEffects is not null;
 
-    public void Draw(Graphics graphics, RaceSession session)
+    public void Draw(DrawingContext graphics, RaceSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         Draw(graphics, session.DrawList(0), session.PlayerViews == 2 ? session.DrawList(1) : null);
     }
 
-    internal void Draw(Graphics graphics, RaceSession session, GameViewport viewport, float interpolation = 1)
+    internal void Draw(DrawingContext graphics, RaceSession session, GameViewport viewport, float interpolation = 1)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         ArgumentNullException.ThrowIfNull(graphics);
@@ -53,17 +56,17 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     }
 
     /// <summary>Draws ordered commands whose coordinates are relative to their pane.</summary>
-    public void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary = null) =>
+    public void Draw(DrawingContext graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary = null) =>
         Draw(graphics, primary, secondary, 0, Width);
 
     /// <summary>Draws pane-relative commands in a wider viewport positioned in stage coordinates.</summary>
-    public void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary,
+    public void Draw(DrawingContext graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary,
         int left, int width) => Draw(graphics, primary, secondary, new Rect(left, 0, width, Height));
 
-    internal void DrawTitle(Graphics graphics, IReadOnlyList<RaceDraw> commands, Rect bounds) =>
+    internal void DrawTitle(DrawingContext graphics, IReadOnlyList<RaceDraw> commands, Rect bounds) =>
         Draw(graphics, commands, null, bounds);
 
-    private void Draw(Graphics graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary, Rect bounds)
+    private void Draw(DrawingContext graphics, IReadOnlyList<RaceDraw> primary, IReadOnlyList<RaceDraw>? secondary, Rect bounds)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         ArgumentNullException.ThrowIfNull(graphics);
@@ -82,7 +85,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         DrawDivider(graphics, new Rect(bounds.X, SplitHeight, bounds.Width, SecondPaneY - SplitHeight));
     }
 
-    private static void DrawDivider(Graphics graphics, Rect divider)
+    private static void DrawDivider(DrawingContext graphics, Rect divider)
     {
         graphics.PushState();
         try
@@ -97,7 +100,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         }
     }
 
-    private RaceGpuEffects? GetGpuEffects(Graphics graphics)
+    private RaceGpuEffects? GetGpuEffects(DrawingContext graphics)
     {
         if (!graphics.Is3DEnabled)
             return null;
@@ -114,7 +117,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         return gpuEffects;
     }
 
-    private void DrawPane(Graphics graphics, IReadOnlyList<RaceDraw> commands, int count, Rect bounds,
+    private void DrawPane(DrawingContext graphics, IReadOnlyList<RaceDraw> commands, int count, Rect bounds,
         RaceGpuEffects? effects)
     {
         graphics.PushState();
@@ -139,7 +142,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             clip.Offset(-graphics.TransX, -graphics.TransY);
             if (effects is not null && CanStagePane(commands, lastSample, width, height) && effects.TryFit(graphics, width, height))
             {
-                Graphics pane = effects.BeginPane(clip, width, height);
+                DrawingContext pane = effects.BeginPane(clip, width, height);
                 DrawCommands(pane, commands, 0, lastSample + 1, lastSample, effects);
                 effects.PresentPane(graphics, height);
                 DrawCommands(graphics, commands, lastSample + 1, count, -1, effects);
@@ -156,7 +159,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         }
     }
 
-    private void DrawHud(Graphics graphics, IReadOnlyList<RaceDraw> commands, int statisticsStart, int promptStart,
+    private void DrawHud(DrawingContext graphics, IReadOnlyList<RaceDraw> commands, int statisticsStart, int promptStart,
         UiRect safePane, int paneHeight, RaceGpuEffects? effects)
     {
         if (statisticsStart == commands.Count || safePane.Width <= 0 || safePane.Height <= 0)
@@ -205,14 +208,14 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         return true;
     }
 
-    private void DrawCommands(Graphics graphics, IReadOnlyList<RaceDraw> commands, int start, int end,
+    private void DrawCommands(DrawingContext graphics, IReadOnlyList<RaceDraw> commands, int start, int end,
         int lastSample, RaceGpuEffects? effects)
     {
         for (int i = start; i < end; i++)
             DrawCommand(graphics, commands[i], i < lastSample, effects);
     }
 
-    private void DrawCommand(Graphics graphics, RaceDraw command, bool remember, RaceGpuEffects? effects)
+    private void DrawCommand(DrawingContext graphics, RaceDraw command, bool remember, RaceGpuEffects? effects)
     {
         if (!(command.Opacity > 0) || !float.IsFinite(command.X) || !float.IsFinite(command.Y))
             return;
@@ -245,7 +248,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     private static bool IsLight(RaceDraw command) => command.LightRadius > 0 && !command.IsLine && command.Text is null;
     private static bool SamplesPane(RaceDraw command) => IsLight(command) || (command.Lighten && !command.IsLine);
 
-    private void DrawSprite(Graphics graphics, SpriteFrame frame, RaceDraw command, bool remember,
+    private void DrawSprite(DrawingContext graphics, SpriteFrame frame, RaceDraw command, bool remember,
         RaceGpuEffects? effects)
     {
         if (!float.IsFinite(command.Rotation) || command.ScaleX == 0 || command.ScaleY == 0 ||
@@ -330,7 +333,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         return number <= assets.FrameCount(prefix) && assets.TrySampleFrame(prefix, number - 1, out frame);
     }
 
-    private void DrawText(Graphics graphics, RaceDraw command, string text, bool remember, RaceGpuEffects? effects)
+    private void DrawText(DrawingContext graphics, RaceDraw command, string text, bool remember, RaceGpuEffects? effects)
     {
         if (text.Length == 0 || !float.IsFinite(command.Rotation) ||
             !float.IsFinite(command.ScaleX) || !float.IsFinite(command.ScaleY) ||
@@ -419,7 +422,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         return alias is not null && assets.TrySampleFrame(prefix + alias, 0, out glyph);
     }
 
-    private static void DrawLine(Graphics graphics, RaceDraw command)
+    private static void DrawLine(DrawingContext graphics, RaceDraw command)
     {
         if (!(command.LineWidth > 0) || !float.IsFinite(command.LineWidth) ||
             !float.IsFinite(command.EndX) || !float.IsFinite(command.EndY))

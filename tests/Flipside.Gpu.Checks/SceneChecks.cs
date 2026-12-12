@@ -1,3 +1,6 @@
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Flipside.Client.Presentation;
@@ -87,8 +90,8 @@ internal static class SceneChecks
         var driver = (ReadbackGuard)render.GraphicsDriver;
         using DeviceImage source = driver.CreateRenderTarget(4, 4);
         using DeviceImage target = driver.CreateRenderTarget(6, 6);
-        Graphics sourceGraphics = render.CreateGraphics(source);
-        Graphics destination = render.CreateGraphics(target);
+        DrawingContext sourceGraphics = render.CreateGraphics(source);
+        DrawingContext destination = render.CreateGraphics(target);
         try
         {
             Color foreground = new(47, 135, 201);
@@ -130,7 +133,7 @@ internal static class SceneChecks
         {
             destination.PrepareForReuse();
             sourceGraphics.PrepareForReuse();
-            render.RenderDevice.SetCurrentContext(HRenderContext.Screen);
+            render.RenderDevice.BindTargets(RenderTargetBinding.Screen);
         }
     }
 
@@ -353,7 +356,7 @@ internal static class SceneChecks
     {
         var driver = (ReadbackGuard)render.GraphicsDriver;
         DeviceImage? target = null;
-        Graphics? graphics = null;
+        DrawingContext? graphics = null;
         try
         {
             driver.BeginFrame(0, RenderSortMode.Deferred, RenderRasterizerMode.Default, null);
@@ -391,7 +394,7 @@ internal static class SceneChecks
         finally
         {
             graphics?.PrepareForReuse();
-            render.RenderDevice.SetCurrentContext(HRenderContext.Screen);
+            render.RenderDevice.BindTargets(RenderTargetBinding.Screen);
             target?.Dispose();
         }
     }

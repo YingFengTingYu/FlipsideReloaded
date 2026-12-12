@@ -1,3 +1,7 @@
+using WindEngine.Graphics.Direct3D11;
+using WindEngine.Graphics.Drawing;
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -28,7 +32,7 @@ internal sealed class CaptureApp(AppHostServices services, CaptureRequest reques
     private static readonly Type ViewportType = typeof(RaceRenderer).Assembly.GetType("Flipside.Client.Presentation.GameViewport", true)!;
     private static readonly object OriginalViewport = ViewportType.GetProperty("Original")!.GetValue(null)!;
     private static readonly MethodInfo DrawOriginal = typeof(RaceRenderer).GetMethod("Draw",
-        BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(Graphics), typeof(RaceSession), ViewportType, typeof(float)], null)!;
+        BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(DrawingContext), typeof(RaceSession), ViewportType, typeof(float)], null)!;
 
     protected override void OnInitialize()
     {
@@ -90,7 +94,7 @@ internal sealed class CaptureApp(AppHostServices services, CaptureRequest reques
     {
         var driver = Render.GraphicsDriver;
         using DeviceImage target = driver.CreateRenderTarget(Width, Height);
-        Graphics graphics = Render.CreateGraphics(target);
+        DrawingContext graphics = Render.CreateGraphics(target);
         try
         {
             driver.BeginFrame(0, RenderSortMode.Deferred, RenderRasterizerMode.Default, null);
@@ -112,10 +116,10 @@ internal sealed class CaptureApp(AppHostServices services, CaptureRequest reques
         finally
         {
             graphics.PrepareForReuse();
-            Render.RenderDevice.SetCurrentContext(HRenderContext.Screen);
+            Render.RenderDevice.BindTargets(RenderTargetBinding.Screen);
         }
     }
 
     private static string Digest(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
-    protected override void OnDraw(Graphics graphics, double interpolation) { }
+    protected override void OnDraw(DrawingContext graphics, double interpolation) { }
 }

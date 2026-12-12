@@ -1,3 +1,4 @@
+using WindEngine.Graphics.Drawing;
 using Flipside.Client.Presentation;
 using WindEngine;
 using WindEngine.UI.Geometry;
@@ -83,7 +84,7 @@ public sealed partial class FlipsideApp
         }
     }
 
-    private void DrawTouchControls(Graphics graphics)
+    private void DrawTouchControls(DrawingContext graphics)
     {
         (byte first, byte second) = ReadLocalControls(IsLocalSplit);
         var controls = TouchControls;
@@ -254,7 +255,7 @@ public sealed partial class FlipsideApp
             thumb = Vector2.Zero;
         }
 
-        public void Draw(Graphics g, byte commands = 0, bool selected = false)
+        public void Draw(DrawingContext g, byte commands = 0, bool selected = false)
         {
             if (Radius < 2)
                 return;
@@ -290,7 +291,7 @@ public sealed partial class FlipsideApp
             Polygon(g, UnitCircle, knob, Radius * .37f, pressed ? accent : new Color(194, 220, 230, 116));
         }
 
-        private void Polygon(Graphics g, Vector2[] shape, UiPoint center, float size, Color color, bool convex = true)
+        private void Polygon(DrawingContext g, Vector2[] shape, UiPoint center, float size, Color color, bool convex = true)
         {
             for (int i = 0; i < shape.Length; i++)
                 vertices[i] = new((int)MathF.Round(center.X + size * shape[i].X), (int)MathF.Round(center.Y + size * shape[i].Y));

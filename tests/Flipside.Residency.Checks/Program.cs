@@ -1,3 +1,5 @@
+using WindEngine.Graphics.Direct3D11;
+using WindEngine.Graphics.Rendering;
 using System.Collections;
 using System.Diagnostics;
 using System.Reflection;

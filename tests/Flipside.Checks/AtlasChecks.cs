@@ -1,3 +1,5 @@
+using WindEngine.Graphics.Imaging;
+using WindEngine.Graphics.Rendering;
 using System.Globalization;
 using System.Text.Json;
 using Flipside.Client.Presentation;
@@ -95,7 +97,7 @@ internal static class AtlasChecks
                     $"{description} is not a Wind subimage of '{pageId}'.");
                 Require(child.S == Integer("x") && child.T == Integer("y") &&
                         child.Width == Integer("width") && child.Height == Integer("height") &&
-                        child.MaxS == child.S + child.Width && child.MaxT == child.T + child.Height,
+                        child.PixelWidth == child.Width && child.PixelHeight == child.Height,
                     $"{description} does not match its catalog rectangle.");
                 loadedImages.Add(id, child);
                 page.Regions.Add(new Region(expected, child, id));
@@ -161,14 +163,14 @@ internal static class AtlasChecks
             Image child = region.Image;
             Require(child.Width == png.Width && child.Height == png.Height,
                 $"Atlas image '{region.Id}' changed source dimensions of '{region.Source.Path}'.");
-            Require(child.S >= 0 && child.T >= 0 && child.MaxS <= width && child.MaxT <= height,
+            Require(child.S >= 0 && child.T >= 0 && child.S + child.PixelWidth <= width && child.T + child.PixelHeight <= height,
                 $"Atlas image '{region.Id}' lies outside '{id}'.");
 
             int padding = region.Source.Padding;
             int left = Math.Max(0, child.S - padding);
             int top = Math.Max(0, child.T - padding);
-            int right = Math.Min(width, child.MaxS + padding);
-            int bottom = Math.Min(height, child.MaxT + padding);
+            int right = Math.Min(width, child.S + child.PixelWidth + padding);
+            int bottom = Math.Min(height, child.T + child.PixelHeight + padding);
             for (int y = top; y < bottom; y++)
             {
                 int sy = Math.Clamp(y - child.T, 0, png.Height - 1);
@@ -186,7 +188,7 @@ internal static class AtlasChecks
                     if (pixels[at] != expected)
                         throw new InvalidOperationException(
                             $"'{region.Source.Path}' pixel ({sx},{sy}) at {id} ({x},{y}): expected ABGR {expected:X8}, got {pixels[at]:X8}.");
-                    if (x >= child.S && x < child.MaxS && y >= child.T && y < child.MaxT)
+                    if (x >= child.S && x < child.S + child.PixelWidth && y >= child.T && y < child.T + child.PixelHeight)
                     {
                         counts.Source++;
                         if (alpha is > 0 and < 255)
