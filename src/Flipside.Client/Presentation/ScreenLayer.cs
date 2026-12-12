@@ -385,9 +385,9 @@ public sealed partial class ScreenLayer : IDisposable
 
         protected override void DrawChildren(Graphics g)
         {
-            Graphics clipped = Graphics.GetNew(g);
-            try
+            using (var scope = g.Borrow())
             {
+                Graphics clipped = scope.Graphics;
                 UiRect visible = VisibleBounds;
                 clipped.ClipRect(visible.X, visible.Y, visible.Width, visible.Height);
                 Rect bounds = GetAbsoluteBounds().ToRect();
@@ -404,10 +404,6 @@ public sealed partial class ScreenLayer : IDisposable
                     clipped.SetColor(new Color(0, 0, 0, (int)MathF.Round(Fade * 255)));
                     clipped.FillRect(bounds);
                 }
-            }
-            finally
-            {
-                clipped.PrepareForReuse();
             }
         }
     }
