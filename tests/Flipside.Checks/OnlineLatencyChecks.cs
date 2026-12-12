@@ -18,7 +18,7 @@ internal static partial class OnlineChecks
         await service.StartAsync();
         Uri relay = new UriBuilder(service.Urls.Single()) { Scheme = "ws", Path = "/race" }.Uri;
         Console.WriteLine($"25 Hz app ticks, real WebSocket relay, {LinkSeed} jitter seed, uniform ±{LinkJitter} ms per direction on delayed links.");
-        Console.WriteLine("RTT is added by the proxy. Confirm = proxy sends the input's ordered Frame to the local WebSocket. Draw = completion of the first software App.Tick that steps that frame. A stall is a gap >80 ms between draws that advance the race.");
+        Console.WriteLine("RTT is added by the proxy. Confirm = proxy sends the input's ordered Frame to the local WebSocket. Draw = completion of the first software Application.Tick that steps that frame. A stall is a gap >80 ms between draws that advance the race.");
         try
         {
             foreach (int nominalRtt in new[] { 0, 50, 100, 200 })

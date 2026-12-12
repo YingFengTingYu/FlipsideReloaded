@@ -1,3 +1,4 @@
+using WindEngine.App;
 using WindEngine.Graphics.Direct3D11;
 using WindEngine.Graphics.Drawing;
 using WindEngine.Graphics.Rendering;
@@ -33,7 +34,7 @@ host.Run(services =>
 });
 
 internal sealed class VisualChecksApp(AppHostServices services, IGraphicsDriver nativeDriver, GraphicsBackend requested,
-    bool expectSoftwareEffects, string? screenshots) : App(services)
+    bool expectSoftwareEffects, string? screenshots) : Application(services)
 {
     protected override void OnInitialize()
     {

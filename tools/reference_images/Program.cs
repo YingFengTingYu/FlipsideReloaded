@@ -1,3 +1,4 @@
+using WindEngine.App;
 using WindEngine.Graphics.Direct3D11;
 using WindEngine.Graphics.Drawing;
 using WindEngine.Graphics.Imaging;
@@ -25,7 +26,7 @@ host.Run(services => new CaptureApp(services, request));
 internal sealed record CaptureRequest(string Output, string Profile, uint Seed, CaptureTrack[] Tracks);
 internal sealed record CaptureTrack(int Track, string Inputs, int Laps, int[] Frames);
 
-internal sealed class CaptureApp(AppHostServices services, CaptureRequest request) : App(services)
+internal sealed class CaptureApp(AppHostServices services, CaptureRequest request) : Application(services)
 {
     private const int Width = RaceRenderer.Width;
     private const int Height = RaceRenderer.Height;

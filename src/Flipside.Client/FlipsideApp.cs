@@ -1,3 +1,4 @@
+using WindEngine.App;
 using WindEngine.Graphics.Drawing;
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -10,7 +11,7 @@ using WindEngine.Resources;
 
 namespace Flipside.Client;
 
-public sealed partial class FlipsideApp : App
+public sealed partial class FlipsideApp : Application
 {
     public const int Width = 550;
     public const int Height = 400;
@@ -249,7 +250,7 @@ public sealed partial class FlipsideApp : App
         Input.GamepadsPolled -= ReceiveGamepads;
         var cleanup = new DisposalBatch();
         cleanup.Run(StopDemo);
-        cleanup.Run(Disconnect);
+        cleanup.Run(ReleaseConnection);
         cleanup.Dispose(lobby);
         cleanup.Dispose(menus);
         cleanup.Dispose(race);

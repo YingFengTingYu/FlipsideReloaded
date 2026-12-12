@@ -1,3 +1,4 @@
+using WindEngine.App;
 using Android.App;
 using Android.Content.PM;
 using Flipside.Client;
@@ -16,5 +17,5 @@ public sealed class MainActivity : EngineActivity
 {
     protected override AndroidHostOptions HostOptions => new(FlipsideApp.Width, FlipsideApp.Height);
 
-    protected override App CreateApp(AppHostServices services) => new FlipsideApp(services);
+    protected override WindEngine.App.Application CreateApp(AppHostServices services) => new FlipsideApp(services);
 }

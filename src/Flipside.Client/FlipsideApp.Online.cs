@@ -217,6 +217,12 @@ public sealed partial class FlipsideApp
 
     private void Disconnect()
     {
+        RunWhenInactive = FrameLimit > 0;
+        ReleaseConnection();
+    }
+
+    private void ReleaseConnection()
+    {
         LockstepClient? active = connection;
         connection = null;
         CancelRaceLoad();
@@ -227,7 +233,6 @@ public sealed partial class FlipsideApp
         onlineScore = default;
         pendingChecksum = null;
         pendingResult = null;
-        RunWhenInactive = FrameLimit > 0;
         try { active?.Dispose(); }
         finally { prepared?.Dispose(); }
     }
