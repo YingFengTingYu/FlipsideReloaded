@@ -1,3 +1,5 @@
+using WindEngine.Audio;
+using WindEngine.Audio.Playback;
 using WindEngine;
 using WindEngine.Resources;
 
@@ -38,7 +40,7 @@ public sealed class AssetAudio : IDisposable
     public void SetMusicVolume(double volume)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        service?.SetMusicVolume(Normalize(volume));
+        if (service is not null) service.MusicVolume = Normalize(volume);
     }
 
     public bool PlaySound(string cue, double volume = 1)
