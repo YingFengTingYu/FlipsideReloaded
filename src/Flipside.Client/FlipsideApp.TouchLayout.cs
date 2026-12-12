@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using Flipside.Client.Presentation;
 using WindEngine;
+using WindEngine.Fonts;
 using WindEngine.UI;
 using Vector2 = System.Numerics.Vector2;
 
