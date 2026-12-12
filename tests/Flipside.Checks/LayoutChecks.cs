@@ -405,7 +405,7 @@ internal static class LayoutChecks
     {
         private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
         private readonly LayoutHost host;
-        private readonly SoftwareGraphicsDriver driver;
+        private readonly IGraphicsDriver driver;
         private readonly Func<bool, (byte, byte)> readInput;
         private Window window;
 
@@ -417,7 +417,7 @@ internal static class LayoutChecks
         public Player(Window initial, string? storageDirectory = null)
         {
             host = new LayoutHost { BackBufferWidth = initial.Width, BackBufferHeight = initial.Height };
-            driver = new SoftwareGraphicsDriver(host);
+            driver = TestGraphics.Create(host);
             StorageDirectory = storageDirectory ?? Path.Combine(Path.GetTempPath(), "Flipside.LayoutChecks", Guid.NewGuid().ToString("N"));
             var storage = GameStorage.InDirectory(StorageDirectory);
             App = new FlipsideApp(new(driver, host, new UserDataRegistry(storage.UserData), _ => { }, null) { Storage = storage });
@@ -435,7 +435,7 @@ internal static class LayoutChecks
             window = next;
             host.BackBufferWidth = next.Width;
             host.BackBufferHeight = next.Height;
-            driver.OnDrawableSizeChanged();
+            ((D3D11GraphicsDriver)driver).OnClientSizeChanged();
             App.Resize(next.Width, next.Height, FlipsideApp.Width, FlipsideApp.Height, next.Insets);
         }
 
@@ -592,8 +592,8 @@ internal static class LayoutChecks
             int y = (int)center.Y;
             int start = (int)Physical(new UiPoint(230, middle)).X;
             int end = (int)Physical(new UiPoint(320, middle)).X;
-            var pixels = driver.Framebuffer;
-            int width = driver.FramebufferWidth;
+            var pixels = driver.ReadFrame();
+            int width = driver.BackBufferWidth;
             int above = (int)Physical(new UiPoint(275, middle - 3)).Y;
             int below = (int)Physical(new UiPoint(275, middle + 3)).Y;
             const uint black = 0xFF000000;
@@ -612,6 +612,7 @@ internal static class LayoutChecks
 
         public void CheckWorldEdges(bool split)
         {
+            var frame = driver.ReadFrame().ToArray();
             int extra = (int)Physical(new UiPoint(0, 0)).X;
             int extraHeight = (int)Physical(new UiPoint(0, 0)).Y;
             if (extraHeight >= 24)
@@ -630,7 +631,14 @@ internal static class LayoutChecks
                 {
                     var colors = new HashSet<int>();
                     for (int y = y0; y < y1; y++)
-                        colors.Add(driver.Framebuffer[y * driver.FramebufferWidth + x]);
+                        colors.Add(frame[y * driver.BackBufferWidth + x]);
+                    // At a tile seam the centre can have only three shades. Also
+                    // check the entire edge of this pane, without sampling its neighbour.
+                    Require(colors.Count >= 3, $"Flat edge at x={x}, seat {seat + 1} on {Screen} in {window}.");
+                    int start = (int)Physical(new UiPoint(0, top)).Y;
+                    int end = (int)Physical(new UiPoint(0, top + (split ? RaceRenderer.SplitHeight : RaceRenderer.Height))).Y;
+                    for (int y = Math.Max(0, start); y < Math.Min(window.Height, end); y++)
+                        colors.Add(frame[y * driver.BackBufferWidth + x]);
                     Require(colors.Count >= 4, $"Missing track scenery at x={x}, seat {seat + 1} on {Screen} in {window}.");
                 }
             }
@@ -640,7 +648,7 @@ internal static class LayoutChecks
                 var colors = new HashSet<int>();
                 for (int y = firstRow; y < endRow; y++)
                     foreach (int x in new[] { 2, window.Width / 4, window.Width / 2, window.Width - 3 })
-                        colors.Add(driver.Framebuffer[y * driver.FramebufferWidth + x]);
+                        colors.Add(frame[y * driver.BackBufferWidth + x]);
                 Require(colors.Count >= 4, $"Missing track scenery at the {edge} of {Screen} in {window}.");
             }
         }
@@ -792,7 +800,7 @@ internal static class LayoutChecks
         private uint PixelAt(UiPoint point)
         {
             InputPoint physical = Physical(point);
-            return (uint)driver.Framebuffer[(int)physical.Y * driver.FramebufferWidth + (int)physical.X];
+            return (uint)driver.ReadFrame()[(int)physical.Y * driver.BackBufferWidth + (int)physical.X];
         }
     }
 

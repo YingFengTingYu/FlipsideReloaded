@@ -18,7 +18,7 @@ internal static class PlayerChecks
             var destination = Path.Combine(output, $"{width}x{height}");
             Directory.CreateDirectory(destination);
             var input = new TestInput();
-            var driver = new SoftwareGraphicsDriver(new TestDisplay(width, height));
+            var driver = TestGraphics.Create(new TestDisplay(width, height));
             var storage = GameStorage.InDirectory(Path.Combine(destination, "profile"));
             Uri? openedUrl = null;
             bool chinese = width == FlipsideApp.Width;
@@ -157,7 +157,7 @@ internal static class PlayerChecks
             void Capture(string name)
             {
                 byte[] rgba = new byte[width * height * 4];
-                driver.CopyFramebuffer(rgba, width * 4, rgba: true);
+                driver.CopyFrameRgba(rgba);
                 using var stream = File.Create(Path.Combine(destination, name + ".png"));
                 new ImageWriter().WritePng(
                     rgba,

@@ -113,7 +113,7 @@ internal static class ScoresChecks
         const int width = 390, height = 844;
         string temp = Path.Combine(Path.GetTempPath(), "Flipside.ScoresChecks");
         var storage = new GameStorage(data, Path.Combine(temp, "cache"), Path.Combine(temp, "content"));
-        var driver = new SoftwareGraphicsDriver(new TestDisplay(width, height));
+        var driver = new HeadlessGraphicsDriver(new TestDisplay(width, height));
         var app = new FlipsideApp(new AppHostServices(
             driver, new TestInput(), new UserDataRegistry(data), _ => { }, null)
         {

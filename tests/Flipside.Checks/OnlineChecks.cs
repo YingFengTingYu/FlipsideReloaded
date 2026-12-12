@@ -129,7 +129,7 @@ internal static partial class OnlineChecks
                     Guid.NewGuid().ToString("N")
                 )
             );
-            var driver = new SoftwareGraphicsDriver(new TestDisplay(width, height));
+            var driver = new HeadlessGraphicsDriver(new TestDisplay(width, height));
             App = new FlipsideApp(
                 new(driver, Input, new UserDataRegistry(storage.UserData), _ => { }, null)
                 {

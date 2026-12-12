@@ -289,7 +289,7 @@ public sealed class AssetBank : IDisposable
         Image source = FindPixelPage(texture, out int x, out int y);
         int width = texture.Width;
         int height = texture.Height;
-        // A software texture already owns premultiplied ARGB. Borrow its backing
+        // A CPU image already owns premultiplied ARGB. Borrow its backing
         // array while the image resource lease is active.
         if (source.GetRenderSource() is MemoryImage { Bits: { } bits } memory)
         {

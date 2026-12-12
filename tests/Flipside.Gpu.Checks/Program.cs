@@ -48,12 +48,12 @@ internal sealed class VisualChecksApp(AppHostServices services, IGraphicsDriver 
         string effectImplementation = expectSoftwareEffects ? "software effects" : "GPU effects";
         Console.WriteLine($"Testing WindowsHost {requested}{featureLevel} with {effectImplementation}.");
 
-        using var software = new RenderContext(new ReadbackGuard(new SoftwareGraphicsDriver(new TestDisplay())));
-        using var softwareAssets = SceneChecks.Open(software, allowPackageReads: false);
+        using var referenceRender = new RenderContext(new ReadbackGuard(TestGraphics.Create(new TestDisplay()), disableEffects: true));
+        using var referenceAssets = SceneChecks.Open(referenceRender, allowPackageReads: true);
         using var gpuAssets = SceneChecks.Open(Render, allowPackageReads: expectSoftwareEffects);
         try
         {
-            SceneChecks.Run(software, softwareAssets, Render, gpuAssets, expectSoftwareEffects, screenshots);
+            SceneChecks.Run(referenceRender, referenceAssets, Render, gpuAssets, expectSoftwareEffects, screenshots);
         }
         catch (Exception error)
         {

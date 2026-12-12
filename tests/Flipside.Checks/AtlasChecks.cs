@@ -21,7 +21,7 @@ internal static class AtlasChecks
             .Select(path => PortablePath(Path.GetRelativePath(root, path)))
             .ToHashSet(StringComparer.Ordinal);
 
-        using var render = new RenderContext(new SoftwareGraphicsDriver(new TestDisplay(1, 1)));
+        using var render = new RenderContext(new HeadlessGraphicsDriver(new TestDisplay(1, 1)));
         using var resources = new ResourceManager();
         resources.Register(new BinaryResourceLoader());
         resources.Register(new ImageResourceLoader(render));

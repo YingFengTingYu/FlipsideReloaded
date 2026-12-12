@@ -16,7 +16,7 @@ internal static class LanguageChecks
         })
         {
             var storage = GameStorage.InDirectory(Path.Combine(Path.GetTempPath(), "Flipside-language-check"));
-            using var app = new FlipsideApp(new(new SoftwareGraphicsDriver(new TestDisplay(550, 400)),
+            using var app = new FlipsideApp(new(new HeadlessGraphicsDriver(new TestDisplay(550, 400)),
                 new TestInput(), new UserDataRegistry(storage.UserData), _ => { }, null)
                 { SystemLanguageProvider = () => language, Storage = storage });
             app.Resize(550, 400, 550, 400);

@@ -52,18 +52,18 @@ internal static class SceneChecks
         }
     }
 
-    internal static void Run(RenderContext software, SceneAssets softwareAssets, RenderContext gpu, SceneAssets gpuAssets,
+    internal static void Run(RenderContext referenceRender, SceneAssets referenceAssets, RenderContext gpu, SceneAssets gpuAssets,
         bool expectSoftwareEffects, string? screenshots)
     {
-        var softwareReads = (ReadbackGuard)software.GraphicsDriver;
+        var referenceReads = (ReadbackGuard)referenceRender.GraphicsDriver;
         var gpuReads = (ReadbackGuard)gpu.GraphicsDriver;
-        var gpuStandalone = CheckMode("standalone", software, softwareAssets, gpu, gpuAssets, expectSoftwareEffects, screenshots);
+        var gpuStandalone = CheckMode("standalone", referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects, screenshots);
         var standaloneReads = gpuAssets.Content.FrameReads;
-        var gpuAtlas = CheckMode("atlas", software, softwareAssets, gpu, gpuAssets, expectSoftwareEffects, screenshots);
+        var gpuAtlas = CheckMode("atlas", referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects, screenshots);
         Compare("standalone/atlas effect result", gpuStandalone, gpuAtlas, tolerance: 2);
         Require(gpuReads.Measurements == 6, "The inspection did not read all six result targets.");
-        Require(softwareReads.SourceReads == 0 && softwareAssets.Content.FrameReads == 0,
-            "The software reference did not reuse its in-memory sources.");
+        Require(referenceReads.SourceReads == 0 && referenceReads.Measurements == 6 && referenceAssets.Content.FrameReads == 9,
+            "The WARP reference must measure six frames and load each of eight standalone pages and the atlas only once.");
         Require(gpuReads.SourceReads == 0, "The renderer read back a source image from the graphics driver.");
         if (expectSoftwareEffects)
         {
@@ -76,8 +76,8 @@ internal static class SceneChecks
             Require(gpuAssets.Content.FrameReads == 0, "The GPU renderer reopened content during a frame.");
             Console.WriteLine($"GPU inspected {gpuReads.Measurements} result targets with 0 source readbacks and 0 content opens during rendering.");
         }
-        CheckWidePanes(software, softwareAssets, gpu, gpuAssets, expectSoftwareEffects);
-        CheckTallPanes(software, softwareAssets, gpu, gpuAssets, expectSoftwareEffects);
+        CheckWidePanes(referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects);
+        CheckTallPanes(referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects);
         if (!expectSoftwareEffects)
             CheckScaledPaneEdges(gpu, gpuAssets.Effect);
     }
@@ -134,7 +134,7 @@ internal static class SceneChecks
         }
     }
 
-    private static void CheckWidePanes(RenderContext software, SceneAssets softwareAssets, RenderContext gpu,
+    private static void CheckWidePanes(RenderContext referenceRender, SceneAssets referenceAssets, RenderContext gpu,
         SceneAssets gpuAssets, bool expectSoftwareEffects)
     {
         var guard = (ReadbackGuard)gpu.GraphicsDriver;
@@ -160,7 +160,7 @@ internal static class SceneChecks
                 new("atlas-overlay", width - 3, Lighten.Y, Lighten: true),
             ];
             int targetWidth = width + 2 * margin;
-            var reference = Draw(software, softwareAssets.Renderer, primary, secondary, width, margin);
+            var reference = Draw(referenceRender, referenceAssets.Renderer, primary, secondary, width, margin);
             var hardware = Draw(gpu, gpuAssets.Renderer, primary, secondary, width, margin);
             Rgba CheckPixel(int x, int y)
             {
@@ -201,7 +201,7 @@ internal static class SceneChecks
         Console.WriteLine($"Wide split panes: {widths.Length} width changes, {effectTargets} new effect targets, no source reads.");
     }
 
-    private static void CheckTallPanes(RenderContext software, SceneAssets softwareAssets, RenderContext gpu,
+    private static void CheckTallPanes(RenderContext referenceRender, SceneAssets referenceAssets, RenderContext gpu,
         SceneAssets gpuAssets, bool expectSoftwareEffects)
     {
         var guard = (ReadbackGuard)gpu.GraphicsDriver;
@@ -218,7 +218,7 @@ internal static class SceneChecks
                 new("atlas-base", Lighten.X + 50, bottom - 22),
                 new("atlas-overlay", Lighten.X + 50, bottom - 22, Lighten: true),
             ];
-            var reference = Draw(software, softwareAssets.Renderer, commands, height: height);
+            var reference = Draw(referenceRender, referenceAssets.Renderer, commands, height: height);
             var hardware = Draw(gpu, gpuAssets.Renderer, commands, height: height);
             int edge = bottom * Width + Full.X;
             Require(Rgba.Read(hardware[edge]).G > 180, $"Tall pane {height}: the lamp did not reach the bottom row.");
@@ -234,25 +234,25 @@ internal static class SceneChecks
             $"Height changes allocated {effectTargets} effect targets.");
         Require(guard.SourceReads == 0 && gpuAssets.Content.FrameReads == initialReads,
             "The tall pane reopened an effect source after preparing its initial panes.");
-        Console.WriteLine("Tall panes: coverage and Lighten match software at the lower edge after vertical resizing.");
+        Console.WriteLine("Tall panes: coverage and Lighten match the WARP reference at the lower edge after vertical resizing.");
     }
 
-    private static int[] CheckMode(string mode, RenderContext software, SceneAssets softwareAssets, RenderContext gpu,
+    private static int[] CheckMode(string mode, RenderContext referenceRender, SceneAssets referenceAssets, RenderContext gpu,
         SceneAssets gpuAssets, bool expectSoftwareEffects, string? screenshots)
     {
-        VerifyTextureType(mode, softwareAssets.Bank);
+        VerifyTextureType(mode, referenceAssets.Bank);
         VerifyTextureType(mode, gpuAssets.Bank);
 
-        var referenceControl = Draw(software, softwareAssets.Renderer, Commands(mode, enableEffects: false));
-        var referenceEffect = Draw(software, softwareAssets.Renderer, Commands(mode, enableEffects: true));
+        var referenceControl = Draw(referenceRender, referenceAssets.Renderer, Commands(mode, enableEffects: false));
+        var referenceEffect = Draw(referenceRender, referenceAssets.Renderer, Commands(mode, enableEffects: true));
         var gpuControl = Draw(gpu, gpuAssets.Renderer, Commands(mode, enableEffects: false));
         var gpuEffect = Draw(gpu, gpuAssets.Renderer, Commands(mode, enableEffects: true));
-        Require(!softwareAssets.Renderer.UsesGpuEffects && gpuAssets.Renderer.UsesGpuEffects == !expectSoftwareEffects,
+        Require(!referenceAssets.Renderer.UsesGpuEffects && gpuAssets.Renderer.UsesGpuEffects == !expectSoftwareEffects,
             "The renderers did not select the expected effect implementations.");
         string backend = gpu.RenderDevice.RenderEffectBackend;
         try
         {
-            ValidateScene($"{mode}/software", referenceControl, referenceEffect);
+            ValidateScene($"{mode}/warp", referenceControl, referenceEffect);
             Compare($"{mode} baseline", referenceControl, gpuControl, tolerance: 2);
             ValidateScene($"{mode}/{backend}", gpuControl, gpuEffect);
             Compare($"{mode} effects", referenceEffect, gpuEffect, tolerance: 4);
@@ -261,7 +261,7 @@ internal static class SceneChecks
         {
             if (screenshots is not null)
             {
-                Save(Path.Combine(screenshots, $"{mode}-software-failure-reference.png"), referenceEffect);
+                Save(Path.Combine(screenshots, $"{mode}-warp-failure-reference.png"), referenceEffect);
                 Save(Path.Combine(screenshots, $"{mode}-{backend}-failure.png"), gpuEffect);
             }
             throw;
@@ -272,7 +272,7 @@ internal static class SceneChecks
             new(mode + "-lamp", Full.X, Full.Y, LightRadius: 4),
             new(mode + "-overlay", Lighten.X, Lighten.Y, Lighten: true),
         ];
-        var referenceSplit = Draw(software, softwareAssets.Renderer, Commands(mode, enableEffects: true), lower);
+        var referenceSplit = Draw(referenceRender, referenceAssets.Renderer, Commands(mode, enableEffects: true), lower);
         var gpuSplit = Draw(gpu, gpuAssets.Renderer, Commands(mode, enableEffects: true), lower);
         foreach (int[] image in new[] { referenceSplit, gpuSplit })
         {
@@ -285,7 +285,7 @@ internal static class SceneChecks
         Compare($"{mode} split panes", referenceSplit, gpuSplit, tolerance: 4, includeLower: true);
         if (screenshots is not null)
         {
-            Save(Path.Combine(screenshots, $"{mode}-software.png"), referenceSplit);
+            Save(Path.Combine(screenshots, $"{mode}-warp.png"), referenceSplit);
             Save(Path.Combine(screenshots, $"{mode}-{backend}.png"), gpuSplit);
         }
         return gpuEffect;
