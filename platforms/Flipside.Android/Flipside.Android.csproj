@@ -9,8 +9,8 @@
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <ApplicationId>org.windengine.flipside</ApplicationId>
     <ApplicationTitle>Flipside</ApplicationTitle>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.1</ApplicationDisplayVersion>
     <PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
   </PropertyGroup>
 </Project>

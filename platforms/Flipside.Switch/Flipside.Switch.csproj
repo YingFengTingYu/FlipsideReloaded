@@ -5,7 +5,7 @@
     <OutputType>Library</OutputType>
     <WindSwitchTitle>Flipside</WindSwitchTitle>
     <WindSwitchAuthor>WindEngine contributors</WindSwitchAuthor>
-    <WindSwitchPackageVersion>0.1.0</WindSwitchPackageVersion>
+    <WindSwitchPackageVersion>0.1.1</WindSwitchPackageVersion>
     <WindSwitchPackageFormat Condition="'$(WindSwitchPackageFormat)' == ''">Nro</WindSwitchPackageFormat>
   </PropertyGroup>
 </Project>
