@@ -104,7 +104,8 @@ public sealed partial class FlipsideApp : Application
         RaceSession? previous = race;
         int previousFrame = previous?.Frame ?? -1;
         UpdateGame();
-        interpolateLastTick = race is not null && race == previous && race.Frame > previousFrame;
+        // Online races keep advancing behind menus. A local pause or a missing network tick holds the pose.
+        interpolateLastTick = race is { Finished: false } && race == previous && race.Frame > previousFrame;
     }
 
     private void UpdateGame()
@@ -215,7 +216,7 @@ public sealed partial class FlipsideApp : Application
             renderer.DrawTitle(graphics, titleDemo.CommandsFor(bounds.Width, bounds.Height, alpha), bounds);
         }
         else if (screen != "touch-layout" && race is not null)
-            renderer.Draw(graphics, race, viewport, screen == "race" && interpolateLastTick ? (float)interpolation : 1);
+            renderer.Draw(graphics, race, viewport, interpolateLastTick ? (float)interpolation : 1);
         if (screen == "race")
             DrawTouchControls(graphics);
         if (FrameLimit > 0 && ++drawnFrames >= FrameLimit)

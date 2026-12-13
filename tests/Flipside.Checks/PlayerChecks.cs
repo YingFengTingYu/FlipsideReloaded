@@ -79,6 +79,17 @@ internal static class PlayerChecks
             Console.WriteLine(
                 $"PASS {width}x{height} racing, frames {race.Frame}, cameras {race.View(0).ScrollX}/{race.View(1).ScrollX}"
             );
+            // Present an advancing tick behind each online menu without needing a relay.
+            var show = typeof(FlipsideApp).GetMethod("ShowScreen", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .CreateDelegate<Action<string>>(app);
+            foreach (string menu in new[] { "onlinepause", "settings" })
+            {
+                show(menu);
+                app.Tick(TimeSpan.Zero);
+                CheckBetweenUpdates(menu, moving: true);
+                show("race");
+                app.Tick(step / 2);
+            }
             input.Enqueue(InputEvent.Keyboard(new InputKeyboardState([(KeyCode)'P'])));
             app.Tick(step);
             int pausedAt = race.Frame;
@@ -87,6 +98,8 @@ internal static class PlayerChecks
             if (race.Frame != pausedAt)
                 throw new InvalidOperationException("Local pause advanced the race.");
             Capture("pause");
+            CheckBetweenUpdates("paused", moving: false);
+            app.Tick(step / 2);
             Click(275, 186, "race", "resume");
             input.Enqueue(InputEvent.Keyboard(InputKeyboardState.Empty));
             app.Tick(step);
@@ -110,6 +123,16 @@ internal static class PlayerChecks
             Click(275, 268, "scores", "scores");
             Capture("scores");
             Click(275, 322, "title", "back");
+
+            void CheckBetweenUpdates(string menu, bool moving)
+            {
+                int frame = race.Frame;
+                var before = driver.ReadFrame();
+                app.Tick(step / 2);
+                bool changed = !before.SequenceEqual(driver.ReadFrame());
+                if (race.Frame != frame || changed != moving)
+                    throw new InvalidOperationException($"Unexpected motion between updates behind {menu}.");
+            }
 
             void Click(float x, float y, string screen, string? action = null)
             {
