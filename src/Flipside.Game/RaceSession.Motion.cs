@@ -150,6 +150,18 @@ public sealed partial class RaceSession
         drawing.Interpolated.RemoveRange(drawing.TrailsStart, oldTrailCount);
         drawing.Interpolated.InsertRange(drawing.TrailsStart, trails);
         int offset = trails.Count - oldTrailCount;
+
+        // The single-player start arrow is the last car part and disappears at zero opacity.
+        // Keep it attached to the chassis for the last fraction of its fade.
+        var player = drawing.Cars[0].Parts;
+        var prior = snapshot.Cars[0].Parts;
+        if (player.Count > 0 && prior.Count > player.Count && previous[prior.Range][^1] is { Sprite: "bikeArrows" } arrow)
+        {
+            int end = player.Start + player.Count;
+            var chassis = drawing.Interpolated[end - 1];
+            drawing.Interpolated.Insert(end, arrow with { X = chassis.X, Y = chassis.Y, Opacity = arrow.Opacity * weight });
+            offset++;
+        }
         return (drawing.Interpolated, drawing.StatisticsStart + offset, drawing.PromptStart + offset);
     }
 
@@ -169,6 +181,8 @@ public sealed partial class RaceSession
                 Rotation = b.Rotation + MathF.IEEERemainder(a.Rotation - b.Rotation, MathF.Tau) * weight,
                 ScaleX = b.ScaleX + (a.ScaleX - b.ScaleX) * weight,
                 ScaleY = b.ScaleY + (a.ScaleY - b.ScaleY) * weight,
+                Opacity = b.Opacity + (a.Opacity - b.Opacity) * weight,
+                White = b.White + (a.White - b.White) * weight,
             };
             output[i] = b.IsLine ? blended with
             {

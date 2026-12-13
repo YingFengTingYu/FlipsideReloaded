@@ -103,12 +103,59 @@ internal static class MotionChecks
         smooth.SmoothMotion = false;
         Require(smooth.DrawList(0).SequenceEqual(original.DrawList(0)), "Turning smoothing off did not restore original draws.");
         Console.WriteLine($"225 split-screen ticks with matching hashes. Verified {turningRiders} rotating rider changes, midpoint poses, wheel angles, parallax, fixed statistics and sliding prompts.");
+        CheckCarEffects();
         CheckMovingTrackObjects(5, "slidingPlatform", rotate: false);
         CheckMovingTrackObjects(8, "drawbridge1", rotate: true);
         CheckTrailHead();
         CheckWidePanes();
         CheckTallPanes();
         CheckTitleFrames();
+    }
+
+    private static void CheckCarEffects()
+    {
+        using var race = new RaceSession(1, false, 37) { SmoothMotion = true };
+        var car = race.Driver(0);
+        bool arrowGone = false, flash = false, fadeOut = false, fadeIn = false, recovered = false;
+        while (race.Frame < 110)
+            race.Tick(2, 0);
+        while (race.Frame < 165)
+        {
+            if (race.Frame == 139)
+                car.hitLaser();
+            int respawns = car.RespawnCount;
+            var previous = Chassis(race.DrawList(0), 0);
+            var arrow = race.DrawList(0).FirstOrDefault(x => x.Sprite == "bikeArrows");
+            race.Tick(2, 0);
+            var (current, hud, _) = race.DrawLayers(0);
+            var (middle, midHud, _) = race.DrawLayers(0, .5f);
+            var next = Chassis(current, 0);
+            var shown = Chassis(middle, 0);
+            if (arrow.Sprite is not null)
+            {
+                var after = current.FirstOrDefault(x => x.Sprite == "bikeArrows");
+                var visible = middle.Single(x => x.Sprite == "bikeArrows");
+                Equal(visible.X, shown.X);
+                Equal(visible.Y, shown.Y);
+                Equal(visible.Opacity, (arrow.Opacity + after.Opacity) / 2);
+                Require(current[hud] == middle[midHud], "Arrow fade shifted the statistics boundary.");
+                arrowGone |= after.Sprite is null;
+            }
+            if (respawns != car.RespawnCount)
+            {
+                Require(shown == next, "Respawn interpolated across the teleport.");
+                continue;
+            }
+            Equal(shown.White, (previous.White + next.White) / 2);
+            Equal(shown.Opacity, (previous.Opacity + next.Opacity) / 2);
+            flash |= next.White > previous.White;
+            fadeOut |= next.Opacity < previous.Opacity;
+            fadeIn |= next.Opacity > previous.Opacity;
+            recovered |= next.White < previous.White;
+        }
+        Require(arrowGone && flash && fadeOut && fadeIn && recovered && car.RespawnCount == 1,
+            "Missing start arrow, laser flash or recovery coverage.");
+        Console.WriteLine("Verified start arrow fade, laser flash, destruction and respawn opacity.");
     }
 
     private static void CheckMovingTrackObjects(int track, string sprite, bool rotate)
