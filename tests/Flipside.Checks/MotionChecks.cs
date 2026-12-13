@@ -106,6 +106,7 @@ internal static class MotionChecks
         CheckCarEffects();
         CheckMovingTrackObjects(5, "slidingPlatform", rotate: false);
         CheckMovingTrackObjects(8, "drawbridge1", rotate: true);
+        CheckTrapdoorLight();
         CheckTrailHead();
         CheckWidePanes();
         CheckTallPanes();
@@ -183,6 +184,37 @@ internal static class MotionChecks
         }
         Require(moving > 0, $"Track {track} never moved {sprite}.");
         Console.WriteLine($"Verified {sprite} moves between logic ticks on track {track}.");
+    }
+
+    private static void CheckTrapdoorLight()
+    {
+        const int width = 934;
+        var inputs = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "track10-dual.inputs"));
+        using var race = new RaceSession(10, true, 37) { SmoothMotion = true };
+        RaceDraw Light(float alpha) => race.DrawLayers(0, alpha, width).Commands
+            .First(x => x.Sprite is "smallGreenLight" or "smallPurpleLight");
+
+        bool green = false, purple = false, visible = false;
+        var previous = Light(1);
+        for (int tick = 0; tick < 440; tick++)
+        {
+            race.Tick(inputs[2 * tick], inputs[2 * tick + 1]);
+            var current = Light(1);
+            if (current.Sprite != previous.Sprite)
+            {
+                var shown = Light(.5f);
+                Require(shown.Sprite == current.Sprite, "The trapdoor light showed the wrong switch state.");
+                float dx = shown.X - (previous.X + current.X) / 2;
+                float dy = shown.Y - (previous.Y + current.Y) / 2;
+                Require(float.Hypot(dx, dy) < .001f, $"The trapdoor light jumped at tick {race.Frame}.");
+                green |= shown.Sprite == "smallGreenLight";
+                purple |= shown.Sprite == "smallPurpleLight";
+                visible |= shown.X is > 0 and < width && shown.Y is > 0 and < 199;
+            }
+            previous = current;
+        }
+        Require(green && purple && visible, "Missing a trapdoor light transition or an on-screen sample.");
+        Console.WriteLine("Verified moving trapdoor lights across both color changes on track 10.");
     }
 
     private static void CheckTrailHead()

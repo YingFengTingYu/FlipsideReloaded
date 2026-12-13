@@ -119,9 +119,10 @@ public sealed partial class RaceSession
             if (before.Back.Count == after.Back.Count)
                 BlendParts(previous[before.Back.Range], latest[after.Back.Range], output[after.Back.Range],
                     previousX, previousY, weight);
+            // A trapdoor's indicator keeps its slot when the switch changes its color.
             if (before.Front.Count == after.Front.Count)
                 BlendParts(previous[before.Front.Range], latest[after.Front.Range], output[after.Front.Range],
-                    previousX, previousY, weight);
+                    previousX, previousY, weight, matchBySlot: game.level.activeList[i] is Trapdoor);
         }
 
         var trails = drawing.InterpolatedTrails;
