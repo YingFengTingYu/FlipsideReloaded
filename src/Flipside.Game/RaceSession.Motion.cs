@@ -130,10 +130,10 @@ public sealed partial class RaceSession
             CarSpan now = drawing.Cars[id];
             var before = snapshot.Cars[id];
             bool respawned = now.Respawns != before.Respawns;
-            // Wheels, chassis and rider have a fixed order, followed by an optional arrow.
+            // Car parts keep their slots even when the rider changes animation frame.
             if (!respawned && Car.InRenderBounds(before.X - previousX, before.Y - previousY, camera))
                 BlendParts(previous[before.Parts.Range], latest[now.Parts.Range], output[now.Parts.Range],
-                    previousX, previousY, weight);
+                    previousX, previousY, weight, matchBySlot: true);
             for (int i = 2 * id; i < 2 * id + 2; i++)
             {
                 var trail = output[drawing.Trails[i].Range];
@@ -152,13 +152,13 @@ public sealed partial class RaceSession
     }
 
     private static void BlendParts(ReadOnlySpan<RaceDraw> before, ReadOnlySpan<RaceDraw> after,
-        Span<RaceDraw> output, int scrollX, int scrollY, float weight)
+        Span<RaceDraw> output, int scrollX, int scrollY, float weight, bool matchBySlot = false)
     {
         int count = Math.Min(before.Length, after.Length);
         for (int i = 0; i < count; i++)
         {
             RaceDraw a = before[i], b = after[i];
-            if (a.Sprite != b.Sprite || a.IsLine != b.IsLine)
+            if ((!matchBySlot && a.Sprite != b.Sprite) || a.IsLine != b.IsLine)
                 continue;
             RaceDraw blended = b with
             {

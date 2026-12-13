@@ -13,6 +13,7 @@ internal static class MotionChecks
         using var original = new RaceSession(1, true, 37);
         using var smooth = new RaceSession(1, true, 37) { SmoothMotion = true };
         int[] moving = new int[2], spinning = new int[2], scrolling = new int[2];
+        int turningRiders = 0;
         for (int frame = 0; frame < 225; frame++)
         {
             byte a = 2, b = (byte)(frame % 73 < 45 ? 2 : 1);
@@ -34,6 +35,22 @@ internal static class MotionChecks
                 Equal(middle[1].Y, (current[1].Y + before[seat][1].Y) / 2);
                 Equal(middle[1].X, current[1].X + MathF.IEEERemainder(before[seat][1].X - current[1].X, 1781) / 2);
                 string bike = "bike" + seat;
+                string riderPrefix = bike + "Rider-";
+                bool Rider(RaceDraw part) => part.Sprite.StartsWith(riderPrefix, StringComparison.Ordinal);
+                var oldRider = before[seat].FirstOrDefault(Rider);
+                var rider = current.FirstOrDefault(Rider);
+                if (oldRider.Sprite is not null && rider.Sprite is not null && oldRider.Sprite != rider.Sprite)
+                {
+                    var shown = middle.Single(Rider);
+                    var body = Chassis(middle, seat);
+                    Require(shown.Sprite == rider.Sprite, "The rider changed to the wrong animation frame.");
+                    Equal(shown.X, body.X);
+                    Equal(shown.Y, body.Y);
+                    float angle = MathF.IEEERemainder(oldRider.Rotation - rider.Rotation, MathF.Tau);
+                    Equal(shown.Rotation, rider.Rotation + angle / 2);
+                    if (MathF.Abs(angle) > .001f)
+                        turningRiders++;
+                }
                 // The Flash axle has asymmetric wheel registrations, +31 and -32 source pixels.
                 var chassis = current.FirstOrDefault(x => x.Sprite == bike + "ChassisNumbers");
                 if (chassis.Sprite is not null)
@@ -69,9 +86,10 @@ internal static class MotionChecks
         }
         Require(moving.Concat(spinning).Concat(scrolling).All(n => n > 0),
             $"Split viewport coverage: chassis {string.Join('/', moving)}, wheels {string.Join('/', spinning)}, camera {string.Join('/', scrolling)}.");
+        Require(turningRiders > 0, "No rider changed animation frame while rotating.");
         smooth.SmoothMotion = false;
         Require(smooth.DrawList(0).SequenceEqual(original.DrawList(0)), "Turning smoothing off did not restore original draws.");
-        Console.WriteLine("225 split-screen ticks with matching hashes. Verified midpoint poses, wheel angles, parallax and fixed HUD in both views.");
+        Console.WriteLine($"225 split-screen ticks with matching hashes. Verified {turningRiders} rotating rider changes, midpoint poses, wheel angles, parallax and fixed HUD.");
         CheckMovingTrackObjects(5, "slidingPlatform", rotate: false);
         CheckMovingTrackObjects(8, "drawbridge1", rotate: true);
         CheckTrailHead();
