@@ -211,7 +211,8 @@ public sealed partial class FlipsideApp : Application
         if (screen != "touch-layout" && demo && titleDemo is not null)
         {
             Rect bounds = viewport.RaceBounds;
-            renderer.DrawTitle(graphics, titleDemo.CommandsFor(bounds.Width, bounds.Height), bounds);
+            float alpha = smoothRendering ? (float)interpolation : 1;
+            renderer.DrawTitle(graphics, titleDemo.CommandsFor(bounds.Width, bounds.Height, alpha), bounds);
         }
         else if (screen != "touch-layout" && race is not null)
             renderer.Draw(graphics, race, viewport, screen == "race" && interpolateLastTick ? (float)interpolation : 1);

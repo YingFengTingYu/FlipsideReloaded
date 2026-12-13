@@ -351,6 +351,54 @@ internal static class MotionChecks
             && demo.DrawList(0).SequenceEqual(demo.CaptureTitleFrame().Original),
             "A later simulation tick invalidated the retained demo frame.");
         Console.WriteLine("Verified installed title opening, 16:9 and 21:9 terrain, and resize of an immutable running demo frame.");
+        CheckTitleMotion(demo, opening);
+    }
+
+    private static void CheckTitleMotion(RaceSession demo, TitleRaceFrame opening)
+    {
+        var buffer = new List<RaceDraw>();
+        var frame = demo.CaptureTitleFrame();
+        Require(ReferenceEquals(RaceSession.DrawTitleFrame(frame, 550, buffer, previous: opening, interpolation: 0), frame.Original),
+            "The demo panned from the uninitialized opening camera.");
+        demo.SmoothMotion = true;
+        int horizontal = 0, vertical = 0, trails = 0;
+        for (int tick = 0; tick < 120; tick++)
+        {
+            var previous = frame;
+            demo.Tick(0, 0);
+            frame = demo.CaptureTitleFrame();
+            if (frame.OriginalX != previous.OriginalX) horizontal++;
+            if (frame.OriginalY != previous.OriginalY) vertical++;
+            foreach (var (width, height) in new[] { (550, 400), (934, 400), (550, 945) })
+            foreach (float alpha in new[] { .25f, .75f })
+            {
+                var expected = demo.DrawLayers(0, alpha, width, height).Commands;
+                var shown = RaceSession.DrawTitleFrame(frame, width, buffer, height, previous, alpha);
+                CheckBackdrop(shown, width);
+                var sky = shown.First(x => x.Sprite == "midlayer");
+                var reference = expected.First(x => x.Sprite == "midlayer");
+                Equal(MathF.IEEERemainder(sky.X - reference.X, 1781), 0);
+                Equal(sky.Y, reference.Y);
+                bool TrackOrCar(RaceDraw part) => part.Sprite.StartsWith("bike0", StringComparison.Ordinal) ||
+                    (part.Sprite.StartsWith("tile_", StringComparison.Ordinal) &&
+                     part.X >= 0 && part.X < width && part.Y >= 0 && part.Y < height);
+                Require(shown.Where(TrackOrCar).SequenceEqual(expected.Where(TrackOrCar)),
+                    $"Demo track or car differed from live rendering at tick {demo.Frame}, {width}x{height}, alpha {alpha}.");
+                bool Trail(RaceDraw part) => part.IsLine && part.Rgb == 0x00ffff && part.Opacity > 0;
+                if (expected.LastOrDefault(Trail) is { IsLine: true } head &&
+                    head.EndX > 0 && head.EndX < width && head.EndY > 0 && head.EndY < height)
+                {
+                    var actual = shown.Last(Trail);
+                    Equal(actual.EndX, head.EndX);
+                    Equal(actual.EndY, head.EndY);
+                    trails++;
+                }
+            }
+            Require(ReferenceEquals(RaceSession.DrawTitleFrame(frame, 550, buffer, previous: previous), frame.Original),
+                "Disabling demo smoothing changed the original commands.");
+        }
+        Require(horizontal > 0 && vertical > 0 && trails > 0, "Missing moving camera or trail coverage in the demo.");
+        Console.WriteLine($"Verified title interpolation against live race rendering across both axes and {trails} trail heads.");
     }
 
     private static void CheckBackdrop(IReadOnlyList<RaceDraw> commands, int width)

@@ -34,7 +34,7 @@ public sealed partial class RaceSession
         public int SkylineStart, SkylineEnd, TrailsStart, TrailsEnd, WorldEnd, StatisticsStart, PromptStart;
     }
 
-    private readonly record struct Skyline(int FirstCommand, long Start, long End, int Y, float ShiftX, float ShiftY);
+    private readonly record struct Skyline(int FirstCommand, double Start, double End, float Y, float ShiftX, float ShiftY);
 
     /// <summary>
     /// Returns pane-local world commands followed by statistics and prompts in 550-wide HUD coordinates.
@@ -98,7 +98,7 @@ public sealed partial class RaceSession
         (int)Math.Floor((levelHeight - RaceCamera.OriginalHeight - (long)scrollY) / 10.0)
         + height - RaceCamera.OriginalHeight + (split ? 100 : 0);
 
-    private static Skyline DrawBackdrops(List<RaceDraw> result, int width, int height, bool split, int x, int y,
+    private static Skyline DrawBackdrops(List<RaceDraw> result, int width, int height, bool split, float x, float y,
         float shiftX = 0, float shiftY = 0)
     {
         float scaleY = height / (split ? RaceCamera.OriginalHeight / 2f : RaceCamera.OriginalHeight);
@@ -113,22 +113,22 @@ public sealed partial class RaceSession
 
         bool original = width == RaceCamera.OriginalWidth;
         // A repeat just outside the pane can enter it while the camera interpolates.
-        long start = original || x + Math.Max(0, shiftX) <= -10 ? x : x - SkylineWidth;
-        long end = original ? x + 2L * SkylineWidth : width + 10L - (int)Math.Min(0, shiftX);
+        double start = original || x + Math.Max(0, shiftX) <= -10 ? x : x - SkylineWidth;
+        double end = original ? x + 2.0 * SkylineWidth : width + 10L - (int)Math.Min(0, shiftX);
         int first = result.Count;
-        for (long tile = start; tile < end; tile += SkylineWidth)
-            result.Add(new("midlayer", tile, y));
+        for (double tile = start; tile < end; tile += SkylineWidth)
+            result.Add(new("midlayer", (float)tile, y));
         return new(first, start, end, y, shiftX, shiftY);
     }
 
     private static void DrawSkylineLights(List<RaceDraw> result, Skyline skyline, int width, int height, bool split)
     {
         int lightBottom = height + (split ? 9 : 10);
-        for (long copy = skyline.Start; copy < skyline.End; copy += SkylineWidth)
+        for (double copy = skyline.Start; copy < skyline.End; copy += SkylineWidth)
         foreach (var (x, y, sprite, radius) in Lights)
         {
-            long lx = x + copy;
-            int ly = y + skyline.Y;
+            float lx = (float)(x + copy);
+            float ly = y + skyline.Y;
             if (lx + Math.Max(0, skyline.ShiftX) >= -10 && lx + Math.Min(0, skyline.ShiftX) <= width + 10L
                 && ly + Math.Max(0, skyline.ShiftY) >= -10 && ly + Math.Min(0, skyline.ShiftY) <= lightBottom)
                 result.Add(new(sprite, lx, ly, LightRadius: radius, Screen: true));

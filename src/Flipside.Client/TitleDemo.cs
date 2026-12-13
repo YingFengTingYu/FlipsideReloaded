@@ -11,10 +11,12 @@ internal sealed class TitleDemo : IDisposable
     private readonly object gate = new();
     private readonly List<RaceDraw> worldCommands = [];
     private TitleRaceFrame current;
+    private TitleRaceFrame? previous;
     private TitleRaceFrame? projectedFrame;
     private IReadOnlyList<RaceDraw> projectedCommands = [];
     private int projectedWidth;
     private int projectedHeight;
+    private float projectedAlpha;
     private RaceSession? browserRace;
     private bool browserStarted;
     private bool stopped;
@@ -26,20 +28,25 @@ internal sealed class TitleDemo : IDisposable
             new Thread(Produce) { Name = "Flipside title demo", IsBackground = true }.Start();
     }
 
-    public IReadOnlyList<RaceDraw> CommandsFor(int width, int height)
+    public IReadOnlyList<RaceDraw> CommandsFor(int width, int height, float alpha)
     {
-        if (projectedFrame != current || projectedWidth != width || projectedHeight != height)
+        if (previous is null)
+            alpha = 1;
+        if (projectedFrame != current || projectedWidth != width || projectedHeight != height || projectedAlpha != alpha)
         {
-            projectedCommands = RaceSession.DrawTitleFrame(current, width, worldCommands, height);
+            projectedCommands = RaceSession.DrawTitleFrame(current, width, worldCommands, height, previous, alpha);
             projectedFrame = current;
             projectedWidth = width;
             projectedHeight = height;
+            projectedAlpha = alpha;
         }
         return projectedCommands;
     }
 
     public bool TryAdvance()
     {
+        // A missed tick must hold the current pose, not replay the last interval.
+        previous = null;
         if (OperatingSystem.IsBrowser())
         {
             if (stopped)
@@ -51,6 +58,7 @@ internal sealed class TitleDemo : IDisposable
                 return false;
             }
             browserRace ??= new RaceSession(0, false, demo: true);
+            previous = current;
             current = Advance(browserRace);
             return true;
         }
@@ -59,6 +67,7 @@ internal sealed class TitleDemo : IDisposable
         {
             if (!pending.TryDequeue(out var frame))
                 return false;
+            previous = current;
             current = frame;
             Monitor.Pulse(gate);
             return true;
