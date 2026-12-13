@@ -121,6 +121,15 @@ jobs:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
           WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
+          if ($env:LINUX_RID -eq 'linux-loongarch64') {
+            # Debian rotated this package out of the live mirror. Keep WindEngine's SHA-256 pin.
+            $manifest = Join-Path $env:WINDENGINE_SOURCE 'tools/WindEngine.Publish/syslibs.json'
+            $package = 'pool/main/o/openssl/libssl3t64_3.6.5-1_loong64.deb'
+            $source = Get-Content -LiteralPath $manifest -Raw
+            $source.Replace("https://deb.debian.org/debian/$package",
+              "https://snapshot.debian.org/archive/debian/20260930T023522Z/$package") |
+              Set-Content -LiteralPath $manifest -Encoding utf8NoBOM -NoNewline
+          }
           & "$env:WINDENGINE_SOURCE/build/prepare-linux-publish-sdk.ps1" `
             -Feed $env:WINDENGINE_FEED -RuntimeIdentifier $env:LINUX_RID
           ./scripts/ci/build-linux.ps1 -OutputDirectory dist -RuntimeIdentifier $env:LINUX_RID
