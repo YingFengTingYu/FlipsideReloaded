@@ -13,7 +13,7 @@ internal static class MotionChecks
         using var original = new RaceSession(1, true, 37);
         using var smooth = new RaceSession(1, true, 37) { SmoothMotion = true };
         int[] moving = new int[2], spinning = new int[2], scrolling = new int[2];
-        int turningRiders = 0;
+        int turningRiders = 0, slidingPrompts = 0;
         for (int frame = 0; frame < 225; frame++)
         {
             byte a = 2, b = (byte)(frame % 73 < 45 ? 2 : 1);
@@ -24,9 +24,21 @@ internal static class MotionChecks
             smooth.Tick(a, b);
             for (int seat = 0; seat < 2; seat++)
             {
-                var (current, hud, _) = smooth.DrawLayers(seat);
-                var (middle, midHud, _) = smooth.DrawLayers(seat, 0.5f);
-                Require(current.Skip(hud).SequenceEqual(middle.Skip(midHud)), "HUD changed between ticks.");
+                var (current, hud, prompt) = smooth.DrawLayers(seat);
+                var (middle, midHud, midPrompt) = smooth.DrawLayers(seat, 0.5f);
+                Require(current.Skip(hud).Take(prompt - hud).SequenceEqual(middle.Skip(midHud).Take(midPrompt - midHud)),
+                    "Statistics changed between ticks.");
+                if (prompt < current.Count)
+                {
+                    float x = current[prompt].X;
+                    float prior = smooth.View(seat).OverlayAge == 0 ? x : before[seat][^1].X;
+                    Require(current.Count - prompt == 2 && middle.Count - midPrompt == 2,
+                        "Missing prompt artwork or text.");
+                    for (int i = 0; i < 2; i++)
+                        Require(middle[midPrompt + i] == (current[prompt + i] with { X = (prior + x) / 2 }),
+                            "Prompt artwork and text must slide together.");
+                    if (prior != x) slidingPrompts++;
+                }
                 Require(current[0] == middle[0], "Backdrop moved with camera.");
                 Require(ReferenceEquals(original.DrawList(seat), original.DrawLayers(seat, 0.5f).Commands),
                     "Smoothing was active by default.");
@@ -87,9 +99,10 @@ internal static class MotionChecks
         Require(moving.Concat(spinning).Concat(scrolling).All(n => n > 0),
             $"Split viewport coverage: chassis {string.Join('/', moving)}, wheels {string.Join('/', spinning)}, camera {string.Join('/', scrolling)}.");
         Require(turningRiders > 0, "No rider changed animation frame while rotating.");
+        Require(slidingPrompts == 2 * 4 * 8, "Expected four ticks each way for every countdown prompt in both panes.");
         smooth.SmoothMotion = false;
         Require(smooth.DrawList(0).SequenceEqual(original.DrawList(0)), "Turning smoothing off did not restore original draws.");
-        Console.WriteLine($"225 split-screen ticks with matching hashes. Verified {turningRiders} rotating rider changes, midpoint poses, wheel angles, parallax and fixed HUD.");
+        Console.WriteLine($"225 split-screen ticks with matching hashes. Verified {turningRiders} rotating rider changes, midpoint poses, wheel angles, parallax, fixed statistics and sliding prompts.");
         CheckMovingTrackObjects(5, "slidingPlatform", rotate: false);
         CheckMovingTrackObjects(8, "drawbridge1", rotate: true);
         CheckTrailHead();
@@ -188,9 +201,11 @@ internal static class MotionChecks
                 var (current, statistics, prompts) = wide.DrawLayers(seat, width: width);
                 var (middle, midStatistics, midPrompts) = wide.DrawLayers(seat, 0.5f, width);
                 var originalHud = wide.DrawLayers(seat);
+                var originalMiddle = wide.DrawLayers(seat, 0.5f);
                 Require(prompts - statistics == midPrompts - midStatistics, "Interpolation changed the statistics layer.");
                 Require(current.Skip(statistics).SequenceEqual(legacy.Skip(originalHud.StatisticsStart))
-                    && middle.Skip(midStatistics).SequenceEqual(current.Skip(statistics)), "A wide pane moved the HUD.");
+                    && middle.Skip(midStatistics).SequenceEqual(originalMiddle.Commands.Skip(originalMiddle.StatisticsStart)),
+                    "A wide pane moved the HUD.");
                 CheckBackdrop(current, width);
                 CheckBackdrop(middle, width);
 

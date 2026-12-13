@@ -32,6 +32,7 @@ public sealed partial class RaceSession
         public int Frame = -1;
         public bool HasTrails;
         public int SkylineStart, SkylineEnd, TrailsStart, TrailsEnd, WorldEnd, StatisticsStart, PromptStart;
+        public float PreviousPromptX;
     }
 
     private readonly record struct Skyline(int FirstCommand, double Start, double End, float Y, float ShiftX, float ShiftY);
@@ -248,12 +249,10 @@ public sealed partial class RaceSession
                     _ => (60, "Finish"),
                 };
                 int yc = PlayerViews == 2 ? (player == 0 ? 100 : 99) : 200;
-                float slide =
-                    view.OverlayAge < 4 ? (4 - view.OverlayAge) * 87.5f
-                    : view.OverlayAge > 24 ? (24 - view.OverlayAge) * 87.5f
-                    : 0;
-                result.Add(new($"Flipside_fla.overlaycontent_14-{index + 1}", 275 + slide, yc));
-                Label(title, 275 + slide, yc);
+                float x = PromptX(view.OverlayAge);
+                drawing.PreviousPromptX = PromptX(Math.Max(0, view.OverlayAge - 1));
+                result.Add(new($"Flipside_fla.overlaycontent_14-{index + 1}", x, yc));
+                Label(title, x, yc);
             }
         }
         drawing.StatisticsStart = statisticsStart;
@@ -262,6 +261,9 @@ public sealed partial class RaceSession
         drawing.Frame = Frame;
         return drawing;
     }
+
+    private static float PromptX(int age) =>
+        275 + (Math.Clamp(age, 4, 24) - age) * 87.5f;
 
     private void DrawTrails(RaceCamera camera, DrawSpan[] spans)
     {

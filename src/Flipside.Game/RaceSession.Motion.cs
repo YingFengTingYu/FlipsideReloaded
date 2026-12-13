@@ -98,7 +98,9 @@ public sealed partial class RaceSession
         for (int i = 0; i < current.Count; i++)
         {
             RaceDraw part = current[i];
-            if (i < drawing.SkylineStart || i >= drawing.StatisticsStart)
+            if (i >= drawing.PromptStart)
+                output[i] = part with { X = part.X + (drawing.PreviousPromptX - part.X) * weight };
+            else if (i < drawing.SkylineStart || i >= drawing.StatisticsStart)
                 output[i] = part;
             else if (i < drawing.SkylineEnd || part.LightRadius > 0)
                 output[i] = part with { X = part.X + bx, Y = part.Y + by };
