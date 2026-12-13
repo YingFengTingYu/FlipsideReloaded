@@ -108,6 +108,7 @@ internal static class MotionChecks
         CheckMovingTrackObjects(8, "drawbridge1", rotate: true);
         CheckTrapdoorLight();
         CheckTrailHead();
+        CheckSkylineWrap();
         CheckWidePanes();
         CheckTallPanes();
         CheckTitleFrames();
@@ -254,6 +255,34 @@ internal static class MotionChecks
             return;
         }
         throw new InvalidOperationException("No moving trail head was available to test.");
+    }
+
+    private static void CheckSkylineWrap()
+    {
+        var inputs = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "track1-dual.inputs"));
+        using var race = new RaceSession(1, true, 37) { SmoothMotion = true };
+        bool left = false, right = false;
+        for (int tick = 0; tick < 400; tick++)
+        {
+            int previous = race.View(0).ScrollX;
+            race.Tick(inputs[2 * tick], inputs[2 * tick + 1]);
+            int current = race.View(0).ScrollX;
+            // On track 1 the city wraps when the camera crosses x = 400.
+            if (tick == 0 || (previous < 400) == (current < 400))
+                continue;
+            left |= current < previous;
+            right |= current > previous;
+            foreach (int height in new[] { 200, 589 })
+            foreach (float alpha in new[] { 0f, .25f, .5f, .75f, 1f })
+            {
+                var commands = race.DrawLayers(0, alpha, 550, height).Commands;
+                CheckBackdrop(commands, 550);
+                float x = 100 - (previous / 4 * (1 - alpha) + current / 4 * alpha);
+                Equal(MathF.IEEERemainder(commands[1].X - x, 1781), 0);
+            }
+        }
+        Require(left && right, "The replay did not cross the skyline seam in both directions.");
+        Console.WriteLine("Verified full skyline coverage and continuous parallax across both wrap directions.");
     }
 
     private static void CheckWidePanes()

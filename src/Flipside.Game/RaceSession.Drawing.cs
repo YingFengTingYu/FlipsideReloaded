@@ -113,9 +113,10 @@ public sealed partial class RaceSession
         }
 
         bool original = width == RaceCamera.OriginalWidth;
-        // A repeat just outside the pane can enter it while the camera interpolates.
-        double start = original || x + Math.Max(0, shiftX) <= -10 ? x : x - SkylineWidth;
-        double end = original ? x + 2.0 * SkylineWidth : width + 10L - (int)Math.Min(0, shiftX);
+        // Even the original pair of repeats must cover the left edge at both ends of the tick.
+        int leftEdge = original ? 0 : -10;
+        double start = x + Math.Max(0, shiftX) <= leftEdge ? x : x - SkylineWidth;
+        double end = original ? start + 2.0 * SkylineWidth : width + 10L - (int)Math.Min(0, shiftX);
         int first = result.Count;
         for (double tile = start; tile < end; tile += SkylineWidth)
             result.Add(new("midlayer", (float)tile, y));
@@ -162,7 +163,7 @@ public sealed partial class RaceSession
         int sx = camera.scrollX, sy = camera.scrollY;
         int bx = SkylineX(Track, sx), by = SkylineY(sy, paneHeight);
         int previousX = sx, previousY = sy;
-        if (!originalSize && motion is { HasPrevious: true })
+        if (motion is { HasPrevious: true })
             (previousX, previousY) = PreviousScroll(player, camera);
 
         var skyline = DrawBackdrops(result, width, paneHeight, PlayerViews == 2, bx, by,
@@ -172,8 +173,8 @@ public sealed partial class RaceSession
 
         void Tiles(Tile[,] grid, int margin)
         {
-            int firstX = Math.Max(0, Math.Min(sx, previousX) / 64 - margin);
-            int firstY = Math.Max(0, Math.Min(sy, previousY) / 64 - margin);
+            int firstX = Math.Max(0, (originalSize ? sx : Math.Min(sx, previousX)) / 64 - margin);
+            int firstY = Math.Max(0, (originalSize ? sy : Math.Min(sy, previousY)) / 64 - margin);
             int lastX = originalWidth ? sx / 64 + 10 : (int)(((long)Math.Max(sx, previousX) + width + 63) / 64);
             int lastY = originalSize ? sy / 64 + 8 : (int)(((long)Math.Max(sy, previousY) + paneHeight + 63) / 64);
             lastX = Math.Min(grid.GetLength(0), lastX + margin);
