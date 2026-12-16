@@ -25,13 +25,19 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./run.ps1 -Legacy
 ```
 
-默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。运行时需要 Direct3D 9 设备和音频输出。支持鼠标、键盘和已提交的文本，暂未接入手柄与触摸。
+默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。运行时需要 Direct3D 9 设备和音频输出。支持键鼠、IMM32 文本输入、XInput 手柄和 Windows 多点触摸。输入法候选窗和实体设备的行为需在相应硬件上检查。
 
-用 `dotnet build platforms/Flipside.Windows.Legacy -c Release` 生成 AnyCPU 版本。部署时复制整个 `platforms/Flipside.Windows.Legacy/bin/Release/net35` 目录，包括 `Flipside.exe.config`、DLL、`wind-assets` 和许可证。在已启用 .NET Framework 3.5 的 Windows 上直接运行 `Flipside.exe`。可用 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
+开发构建从 `wind-assets` 加载资源。发布时用以下命令生成 AnyCPU 版本，可加 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
+
+```powershell
+dotnet publish platforms/Flipside.Windows.Legacy -c Release -o artifacts/Flipside.Legacy
+```
+
+在已启用 .NET Framework 3.5 的 Windows 上复制整个发布目录并运行 `Flipside.exe`。保留 `Flipside.exe.config`、DLL、`Game.content` 和许可证。图标与现代 Windows 版共用 `platforms/app-icon` 下的图层，由 WindPack 生成并嵌入 EXE，WinForms 自动加载。
 
 入口和 WinForms 宿主直接面向 net35。现代构建使用原版 WindPack 和游戏项目。NuGet 的 `ILBackport.Build 0.1.0-preview.22` 在单独的构建目录转换 Core、Direct3D9、Game、Network、Client 及其依赖。CLR 2 版本保留原生指针和 D3D9 调用。游戏入口直接创建 `FlipsideApp`。
 
-运行 `pwsh ./tests/Test-WindowsLegacy.ps1` 分别构建 x86 和 x64，核对三个转换报告、程序集和资源，再通过临时存档启动各自的 EXE 并检查 CLR 版本。此测试只跑启动帧。手动检查比赛时，点 **Play → 1 Player → 1**，按 Esc 暂停，修改平滑显示后重启检查存档。
+运行 `pwsh ./tests/Test-WindowsLegacy.ps1` 分别发布 x86 和 x64，核对转换报告、程序集、图标和资源，再从独立存档目录启动仅带 `Game.content` 的各自版本并检查 CLR。此测试只跑启动帧。手动检查比赛时，点 **Play → 1 Player → 1**，按 Esc 暂停，修改平滑显示后重启检查存档。
 
 ## Windows Phone 7.1 客户端
 

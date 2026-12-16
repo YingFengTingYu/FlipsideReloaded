@@ -5,9 +5,18 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $project = 'Flipside.Windows.Legacy'
 foreach ($arch in 'x86','x64') {
     $stage = "$root/artifacts/windows-legacy/$arch"
-    dotnet build "$root/platforms/$project" -c Release "-p:PlatformTarget=$arch" --artifacts-path $stage
-    if ($LASTEXITCODE) { throw "Build failed for $arch" }
+    $package = "$stage/package"
+    dotnet publish "$root/platforms/$project" -c Release "-p:PlatformTarget=$arch" --artifacts-path $stage -o $package
+    if ($LASTEXITCODE) { throw "Publish failed for $arch" }
     $bin = "$stage/bin/$project/release"
+    if (!(Test-Path "$package/Game.content") -or (Test-Path "$package/wind-assets")) {
+        throw 'Expected the desktop Game.content archive without loose assets.'
+    }
+    foreach ($file in Get-ChildItem "$bin/*" -File -Include *.dll,*.exe,*.exe.config) {
+        if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$package/$($file.Name)").Hash) {
+            throw "Published binary mismatch for $($file.Name)"
+        }
+    }
     # The compiler embeds the individual images as Win32 RT_ICON entries.
     # Latin1 is a reversible byte-to-char mapping for the ordinal search.
     $ico = @(Get-ChildItem "$stage/obj/$project/app-icon" -Recurse -Filter app_icon.ico)
@@ -46,8 +55,8 @@ foreach ($arch in 'x86','x64') {
     }
 
     $save = (New-Item -ItemType Directory "$stage/data-$(New-Guid)").FullName
-    $app = Start-Process -FilePath "$bin/Flipside.exe" -ArgumentList "--frames 65 --data-root `"$save`"" `
-        -WindowStyle Hidden -PassThru
+    $app = Start-Process -FilePath "$package/Flipside.exe" -ArgumentList "--frames 65 --data-root `"$save`"" `
+        -WorkingDirectory $save -WindowStyle Hidden -PassThru
     try {
         $runtime = $null
         $timeout = [Diagnostics.Stopwatch]::StartNew()
@@ -62,7 +71,7 @@ foreach ($arch in 'x86','x64') {
         if ($app.ExitCode -ne 0 -or !$runtime -or $runtime.FileName -notlike "*\$framework\v2.0.50727\mscorwks.dll") {
             throw "Expected a clean exit on $arch CLR 2, got exit code $($app.ExitCode)"
         }
-        Write-Output "PASS $arch $($runtime.FileName), original client, DLLs and assets"
+        Write-Output "PASS $arch $($runtime.FileName), original client, DLLs and Game.content"
     } finally {
         if (!$app.HasExited) { $app.Kill() }
         $app.Dispose()
