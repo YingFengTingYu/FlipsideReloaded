@@ -25,8 +25,7 @@ internal static class Program
             }
         }
 
-        using var icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath);
-        using var host = new WindowsLegacyHost("Flipside", FlipsideApp.Width, FlipsideApp.Height) { Icon = icon };
+        using var host = new WindowsLegacyHost("Flipside", FlipsideApp.Width, FlipsideApp.Height);
         host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
         host.Run(services => new FlipsideApp(services) { FrameLimit = frames }, GameStorage.InDirectory(root));
         return 0;

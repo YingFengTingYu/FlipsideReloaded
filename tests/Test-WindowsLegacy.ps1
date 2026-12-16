@@ -8,6 +8,22 @@ foreach ($arch in 'x86','x64') {
     dotnet build "$root/platforms/$project" -c Release "-p:PlatformTarget=$arch" --artifacts-path $stage
     if ($LASTEXITCODE) { throw "Build failed for $arch" }
     $bin = "$stage/bin/$project/release"
+    # The compiler embeds the individual images as Win32 RT_ICON entries.
+    # Latin1 is a reversible byte-to-char mapping for the ordinal search.
+    $ico = @(Get-ChildItem "$stage/obj/$project/app-icon" -Recurse -Filter app_icon.ico)
+    if ($ico.Count -ne 1) { throw 'Expected a single WindPack icon output.' }
+    $bytes = [IO.File]::ReadAllBytes($ico[0].FullName)
+    $images = [BitConverter]::ToUInt16($bytes, 4)
+    $pe = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$bin/Flipside.exe"))
+    if ($images -lt 2) { throw 'Expected multiple icon sizes.' }
+    for ($i = 0; $i -lt $images; $i++) {
+        $size = [BitConverter]::ToInt32($bytes, 14 + 16 * $i)
+        $start = [BitConverter]::ToInt32($bytes, 18 + 16 * $i)
+        $image = [Text.Encoding]::Latin1.GetString($bytes, $start, $size)
+        if (!$size -or !$pe.Contains($image, [StringComparison]::Ordinal)) { throw "Missing icon image $i" }
+    }
+    Write-Output "PASS $arch embedded $images WindPack icon images"
+
     $modern = "$stage/obj/$project/release/client/bin"
     foreach ($name in 'Flipside.Game','Flipside.Network','Flipside.Client') {
         $converted = "$modern/$name/ilbackport/release/net35/$name"
