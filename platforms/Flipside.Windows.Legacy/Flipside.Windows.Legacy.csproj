@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Flipside</AssemblyName>
+    <WindEngineAppIconPlatform>windows</WindEngineAppIconPlatform>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)../WindEngine</WindEngineRoot>
+  </PropertyGroup>
+  <Import Project="$(WindEngineRoot)/src/platforms/WindEngine.Platforms.Windows.Legacy/Windows.Legacy.targets" />
+  <ItemGroup>
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="BuildLegacyClient" BeforeTargets="ResolveAssemblyReferences"
+          DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_Stage>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)client', '$(MSBuildProjectDirectory)'))</_Stage>
+      <_Client>$(_Stage)/bin/Flipside.Client/ilbackport/release/net35/Flipside.Client</_Client>
+      <_Assets>$(_Stage)/bin/Flipside.Game/release/wind-assets</_Assets>
+      <_Conversion>$(MSBuildThisFileDirectory)Convert.targets</_Conversion>
+    </PropertyGroup>
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8"
+          Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c Release -t:Build,CheckLegacyConversion --artifacts-path &quot;$(_Stage)&quot; &quot;-p:CustomAfterMicrosoftCommonTargets=$(_Conversion)&quot; &quot;-p:WindEngineLegacyLibraries=$(WindEngineLegacyLibraries)&quot; &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
+    <Error Condition="!Exists('$(_Client)/build.json')" Text="Missing ILBackport client output." />
+    <ReadLinesFromFile File="$(_Stage)/obj/Flipside.Game/release/wind/assets/Flipside.catalog.files">
+      <Output TaskParameter="Lines" ItemName="_CurrentBundle" />
+    </ReadLinesFromFile>
+    <Error Condition="'@(_CurrentBundle)' == ''" Text="Missing Flipside resource bundles." />
+    <ItemGroup>
+      <_GameLibrary Include="Flipside.Game;Flipside.Network;Flipside.Client;ILBackport.WebSockets" />
+      <Reference Include="@(_GameLibrary->'$(_Client)/%(Identity).dll')" Private="true" />
+      <None Include="$(_Assets)/Flipside.catalog" Link="wind-assets/Flipside.catalog" CopyToOutputDirectory="PreserveNewest" />
+      <None Include="$(_Assets)/%(_CurrentBundle.Identity)" Link="wind-assets/%(_CurrentBundle.Identity)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

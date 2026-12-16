@@ -17,6 +17,22 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./scripts/package-windows.ps1 -Component Client -ClientProject platforms/Flipside.Windows/Flipside.Windows.csproj -OutputDirectory outputs
 ```
 
+## Windows.Legacy 客户端
+
+在 64 位 Windows 上按上面的步骤准备 .NET 10 SDK、相邻的 WindEngine 源码和开发包。另需 PowerShell 7、.NET Framework 3.5 及其引用程序集。确认引擎目录中有 `src/platforms/WindEngine.Platforms.Windows.Legacy`。在 Flipside 根目录运行以下命令。
+
+```powershell
+./run.ps1 -Legacy
+```
+
+默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。运行时需要 Direct3D 9 设备和音频输出。支持鼠标、键盘和已提交的文本，暂未接入手柄与触摸。
+
+用 `dotnet build platforms/Flipside.Windows.Legacy -c Release` 生成 AnyCPU 版本。部署时复制整个 `platforms/Flipside.Windows.Legacy/bin/Release/net35` 目录，包括 `Flipside.exe.config`、DLL、`wind-assets` 和许可证。在已启用 .NET Framework 3.5 的 Windows 上直接运行 `Flipside.exe`。可用 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
+
+入口和 WinForms 宿主直接面向 net35。现代构建使用原版 WindPack 和游戏项目。NuGet 的 `ILBackport.Build 0.1.0-preview.22` 在单独的构建目录转换 Core、Direct3D9、Game、Network、Client 及其依赖。CLR 2 版本保留原生指针和 D3D9 调用。游戏入口直接创建 `FlipsideApp`。
+
+运行 `pwsh ./tests/Test-WindowsLegacy.ps1` 分别构建 x86 和 x64，核对三个转换报告、程序集和资源，再通过临时存档启动各自的 EXE 并检查 CLR 版本。此测试只跑启动帧。手动检查比赛时，点 **Play → 1 Player → 1**，按 Esc 暂停，修改平滑显示后重启检查存档。
+
 ## Windows Phone 7.1 客户端
 
 在 Windows 上按上面的步骤准备 .NET 10 SDK 和 WindEngine 开发包。相邻的 WindEngine 源码需要包含 `WindEngine.Platforms.WP7` 的 `XnaApplicationGame`。安装 PowerShell 7，将 Windows Phone 7.1 SDK 和手机端 XNA 4 的引用程序集放在同一个目录，所需文件见引擎的 `src/platforms/WindEngine.Platforms.WP7/Phone.props`。

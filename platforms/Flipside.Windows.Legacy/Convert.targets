@@ -1,0 +1,22 @@
+<Project>
+  <!-- Imported only by the private Release build of the three .NET 10 projects.
+       The package validates the converted ProjectReferences before converting Client. -->
+  <PropertyGroup>
+    <ILBackportTarget>net35</ILBackportTarget>
+    <ILBackportAllowUnsafe>true</ILBackportAllowUnsafe>
+    <ILBackportProfile>$(MSBuildThisFileDirectory)$(MSBuildProjectName).json</ILBackportProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ILBackport.Build" Version="[0.1.0-preview.22]" GeneratePathProperty="true" PrivateAssets="all" />
+    <ILBackportSupport Include="$(WindEngineLegacyLibraries)/WindEngine.dll"
+                       Condition="'$(MSBuildProjectName)' == 'Flipside.Game'" />
+    <ILBackportSupport Include="$(PkgILBackport_Build)/tools/net35/ILBackport.WebSockets.dll"
+                       Condition="'$(MSBuildProjectName)' == 'Flipside.Network'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Flipside.Client'">
+    <_FrameworkPort Include="System.Text.Json;System.Memory;System.IO.Pipelines;Microsoft.Bcl.AsyncInterfaces;System.Text.Encodings.Web" />
+    <ILBackportSupport Include="@(_FrameworkPort->'$(WindEngineLegacyLibraries)/%(Identity).dll')" />
+  </ItemGroup>
+  <Target Name="CheckLegacyConversion" AfterTargets="Build" DependsOnTargets="ILBackportConvert"
+          Condition="'$(DesignTimeBuild)' != 'true'" />
+</Project>

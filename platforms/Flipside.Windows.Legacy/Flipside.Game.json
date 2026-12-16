@@ -1,0 +1,10 @@
+{
+  "Target": "net35",
+  "References": [
+    "WindEngine"
+  ],
+  "Types": {
+    "System.Numerics.BigInteger": "System.Numerics.Wide",
+    "System.Collections.Generic.IReadOnlyList`1": "System.Collections.Generic.IList`1"
+  }
+}

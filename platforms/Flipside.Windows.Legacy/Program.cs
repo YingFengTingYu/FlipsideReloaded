@@ -1,0 +1,34 @@
+using System;
+using System.IO;
+using Flipside.Client;
+using WindEngine.App.Storage;
+using WindEngine.Platforms.Windows.Legacy;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        int frames = 0;
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flipside.Legacy");
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--frames" when i + 1 < args.Length && int.TryParse(args[++i], out frames) && frames > 0:
+                    break;
+                case "--data-root" when i + 1 < args.Length && args[i + 1].Trim().Length > 0:
+                    root = Path.GetFullPath(args[++i]);
+                    break;
+                default:
+                    return 2;
+            }
+        }
+
+        using var icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath);
+        using var host = new WindowsLegacyHost("Flipside", FlipsideApp.Width, FlipsideApp.Height) { Icon = icon };
+        host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
+        host.Run(services => new FlipsideApp(services) { FrameLimit = frames }, GameStorage.InDirectory(root));
+        return 0;
+    }
+}

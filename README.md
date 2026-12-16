@@ -23,6 +23,8 @@
 
 点一下画面或按空格跳过片头，然后点主菜单的 **Play**。自己玩选单人，两个人共用一台设备就选双人分屏。单人赛拿第一就能解锁下一关，选关时可以看到自己的最快夺冠时间。
 
+Windows 上启用 .NET Framework 3.5 后，可[从源码构建 Windows.Legacy 版](DEVELOPMENT.md#windowslegacy-客户端)，使用 WinForms 和 Direct3D 9。
+
 Windows Phone 7.1 实验版需[从源码构建 XAP](DEVELOPMENT.md#windows-phone-71-客户端)，目前已在 WPR 兼容层验证启动和菜单操作。
 
 ## 怎么开车
