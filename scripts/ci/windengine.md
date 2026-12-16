@@ -15,7 +15,7 @@ After checkout, install the job's .NET SDK and platform workload. Pass the resol
 | --- | --- |
 | `Windows` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
 | `SDL` | Windows x64, Git, PowerShell 7.2+, .NET 11 SDK and Python |
-| `Switch` | Ubuntu x64, Git, PowerShell 7.2+, .NET 11 SDK and Docker |
+| `Switch` | Windows x64, PowerShell 7.2+, .NET 11.0.101 and the local libnx workload |
 | `Android` | Same tools, plus the Android workload and its Java/Android SDK prerequisites |
 | `iOS` | macOS, compatible Xcode, the iOS workload, Git and PowerShell 7.2+ |
 | `macOS` | macOS, compatible Xcode, the macOS workload, Git and PowerShell 7.2+ |
@@ -23,7 +23,7 @@ After checkout, install the job's .NET SDK and platform workload. Pass the resol
 
 Platform publication can need additional tools, such as Windows Native AOT tools or the OpenHarmony compiler and SDK. The action builds the managed host packages without those publication toolchains.
 
-The Linux jobs call WindEngine’s `build/prepare-linux-publish-sdk.ps1` and `build/publish-nativeaot.ps1` for each glibc and musl target. The Switch job uses WindEngine’s `build/publish-switch-nro.sh` to build and validate the NRO with embedded game assets.
+The Linux jobs call WindEngine’s `build/prepare-linux-publish-sdk.ps1` and `build/publish-nativeaot.ps1` for each glibc and musl target. The Switch job installs the private CLI before building the engine and calls `dotnet publish platforms/Flipside.Switch -c Release`. The job downloads [the prebuilt .NET 11 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/download/v11.0.1-preview.3/NativeAOT.Libnx.Workload.win-x64.zip) and checks the SHA-256 pinned in the workflow.
 
 The action exports `WindEngineVersion`, `RestoreConfigFile` and `NUGET_PACKAGES` to later steps. A normal `dotnet restore`, build or publish uses the job's isolated feed. The `feed` and `nuget-config` action outputs are available for explicit integrations. Apple jobs build the Metal package for their target framework in separate job caches.
 

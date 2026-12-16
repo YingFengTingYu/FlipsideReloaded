@@ -56,7 +56,7 @@ jobs:
           - { platform: SDL, rid: linux-musl-arm64, runner: windows-2025 }
           - { platform: SDL, rid: linux-musl-riscv64, runner: windows-2025 }
           - { platform: SDL, rid: linux-musl-loongarch64, runner: windows-2025 }
-          - { platform: Switch, rid: switch-arm64, runner: ubuntu-24.04 }
+          - { platform: Switch, rid: switch-arm64, runner: windows-2025 }
           - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
           - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
           - { platform: OpenHarmony, rid: openharmony-arm64, runner: ubuntu-24.04 }
@@ -69,13 +69,31 @@ jobs:
         with:
           dotnet-version: |
             10.0.x
-            11.0.100
+            ${{ matrix.platform == 'Switch' && '11.0.101' || '11.0.100' }}
 
       - name: Select the SDK used by the platform workloads
         shell: pwsh
         run: |
-          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          dotnet new globaljson --sdk-version ${{ matrix.platform == 'Switch' && '11.0.101' || '11.0.100' }} --roll-forward ${{ matrix.platform == 'Switch' && 'latestPatch' || 'disable' }}
           dotnet --version
+
+      - name: Install the private .NET 11 libnx workload
+        if: matrix.platform == 'Switch'
+        shell: pwsh
+        run: |
+          $release = 'https://github.com/YingFengTingYu/NativeAOT_libnx/releases/download/v11.0.1-preview.3'
+          $kit = Join-Path $env:RUNNER_TEMP libnx-kit
+          Invoke-WebRequest "$release/NativeAOT.Libnx.Workload.win-x64.zip" -OutFile "$kit.zip" -MaximumRetryCount 3
+          if ((Get-FileHash "$kit.zip").Hash -ne 'a1566a8582c919d5a12be3d7d88d219ff31e2e4b8ab4e2e99cf315d4c174e056') {
+            throw 'Unexpected libnx workload digest.'
+          }
+          Expand-Archive "$kit.zip" -DestinationPath $kit
+          & "$kit/install-workload.ps1" -Root "$kit/dotnet"
+          "$kit/dotnet" >> $env:GITHUB_PATH
+          "DOTNET_ROOT=$kit/dotnet" >> $env:GITHUB_ENV
+          "DOTNET_ROOT_X64=$kit/dotnet" >> $env:GITHUB_ENV
+          "DOTNET_CLI_HOME=$kit/dotnet/.cli-home" >> $env:GITHUB_ENV
+          "DOTNET_ROLL_FORWARD=Major" >> $env:GITHUB_ENV
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: matrix.platform == 'OpenHarmony'
@@ -136,10 +154,12 @@ jobs:
 
       - name: Package Switch NRO
         if: matrix.platform == 'Switch'
-        shell: bash
-        env:
-          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
-        run: bash "$WINDENGINE_SOURCE/build/publish-switch-nro.sh" "$GITHUB_WORKSPACE" platforms/Flipside.Switch/Flipside.Switch.csproj dist/Flipside-switch-arm64.nro
+        shell: pwsh
+        run: |
+          dotnet publish platforms/Flipside.Switch -c Release -o artifacts/switch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item artifacts/switch/Flipside.Switch.nro dist/Flipside-switch-arm64.nro
 
       - name: Package Apple app
         if: runner.os == 'macOS'
@@ -188,7 +208,7 @@ jobs:
       - name: Prepare Android SDK and workload
         shell: bash
         run: |
-          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward ${{ matrix.platform == 'Switch' && 'latestPatch' || 'disable' }}
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
           dotnet workload install android --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
 
