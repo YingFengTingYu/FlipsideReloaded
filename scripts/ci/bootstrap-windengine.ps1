@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'SDL', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
+    [ValidateSet('Windows', 'Linux', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -41,7 +41,7 @@ if ($ResolveRevision) { return $Revision }
 
 $platformProjects = @{
     Windows = @('Direct3D9', 'Direct3D11', 'Direct3D12', 'OpenGL', 'Vulkan')
-    SDL = @('OpenGL', 'Vulkan')
+    Linux = @('OpenGL', 'Vulkan')
     Switch = @('OpenGL', 'Deko3d')
     Android = @('OpenGL', 'Vulkan')
     iOS = @('OpenGL', 'Metal')

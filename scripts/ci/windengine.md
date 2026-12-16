@@ -14,7 +14,7 @@ After checkout, install the job's .NET SDK and platform workload. Pass the resol
 | `platform` | Host requirements for the package build |
 | --- | --- |
 | `Windows` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
-| `SDL` | Windows x64, Git, PowerShell 7.2+, .NET 11 SDK and Python |
+| `Linux` | Windows x64, Git, PowerShell 7.2+, .NET 11 SDK and Python |
 | `Switch` | Windows x64, PowerShell 7.2+, .NET 11.0.101 and the local libnx workload |
 | `Android` | Same tools, plus the Android workload and its Java/Android SDK prerequisites |
 | `iOS` | macOS, compatible Xcode, the iOS workload, Git and PowerShell 7.2+ |

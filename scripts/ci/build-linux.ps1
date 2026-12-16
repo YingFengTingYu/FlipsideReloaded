@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Path $dist -Force | Out-Null
 
 $player = Join-Path $work "player/Linux/$RuntimeIdentifier"
 if ($env:WINDENGINE_SOURCE -and $env:WINDENGINE_FEED) {
-    & "$env:WINDENGINE_SOURCE/build/publish-nativeaot.ps1" -Project "$PSScriptRoot/../../platforms/Flipside.SDL/Flipside.SDL.csproj" `
+    & "$env:WINDENGINE_SOURCE/build/publish-nativeaot.ps1" -Project "$PSScriptRoot/../../platforms/Flipside.Linux/Flipside.Linux.csproj" `
         -Target $RuntimeIdentifier -PackageFeed $env:WINDENGINE_FEED -OutputDirectory $player -ArtifactsPath $work
 } else {
     & "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier -DisableBuildServers

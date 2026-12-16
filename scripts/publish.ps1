@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('Windows', 'Linux', 'SDL', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web', 'Switch')]
+    [ValidateSet('Windows', 'Linux', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web', 'Switch')]
     [string]$Platform,
     [string]$RuntimeIdentifier,
     [string[]]$Property = @(),
@@ -17,7 +17,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if ($Platform -eq 'SDL') { $Platform = 'Linux' }
 $defaultRids = @{
     Windows = 'win-x64'
     Linux = 'linux-x64'
@@ -31,9 +30,8 @@ if ($RuntimeIdentifier -and $RuntimeIdentifier -notmatch '^[a-zA-Z0-9]+([.-][a-z
     throw "Invalid runtime identifier: $RuntimeIdentifier"
 }
 
-$hostName = if ($Platform -eq 'Linux') { 'SDL' } else { $Platform }
-$projectDir = Join-Path $root "platforms/Flipside.$hostName"
-$project = Join-Path $projectDir "Flipside.$hostName.csproj"
+$projectDir = Join-Path $root "platforms/Flipside.$Platform"
+$project = Join-Path $projectDir "Flipside.$Platform.csproj"
 $outputRoot = [IO.Path]::GetFullPath((Join-Path $root 'artifacts/player'))
 if ($ArtifactsPath) {
     $ArtifactsPath = [IO.Path]::GetFullPath($ArtifactsPath)

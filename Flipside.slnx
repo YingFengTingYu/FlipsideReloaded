@@ -17,7 +17,7 @@
     <Project Path="platforms/Flipside.OpenHarmony/Flipside.OpenHarmony.csproj">
       <Build Project="false" />
     </Project>
-    <Project Path="platforms/Flipside.SDL/Flipside.SDL.csproj">
+    <Project Path="platforms/Flipside.Linux/Flipside.Linux.csproj">
       <Build Project="false" />
     </Project>
     <Project Path="platforms/Flipside.Switch/Flipside.Switch.csproj">

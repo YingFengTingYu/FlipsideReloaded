@@ -17,6 +17,10 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./scripts/package-windows.ps1 -Component Client -ClientProject platforms/Flipside.Windows/Flipside.Windows.csproj -OutputDirectory outputs
 ```
 
+## Linux 客户端
+
+在 X11 或 Wayland 桌面上运行 `dotnet run --project platforms/Flipside.Linux`。窗口系统由当前会话决定。可以用 `--backend=OpenGLES`、`--backend=OpenGL` 或 `--backend=Vulkan` 指定图形后端。
+
 ## 启动联机中继
 
 中继可以独立运行。在一台双方都能访问的电脑上安装 .NET 10 SDK，然后在项目源码目录用 PowerShell 运行以下命令。打包后的中继也可以通过 `Relay-Windows-x64/Start-Relay.cmd` 启动。

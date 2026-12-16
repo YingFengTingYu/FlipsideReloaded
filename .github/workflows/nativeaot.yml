@@ -48,14 +48,14 @@ jobs:
       matrix:
         include:
           - { platform: Windows, rid: win-x64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-x64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-arm64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-riscv64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-loongarch64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-musl-x64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-musl-arm64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-musl-riscv64, runner: windows-2025 }
-          - { platform: SDL, rid: linux-musl-loongarch64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-x64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-arm64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-riscv64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-loongarch64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-musl-x64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-musl-arm64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-musl-riscv64, runner: windows-2025 }
+          - { platform: Linux, rid: linux-musl-loongarch64, runner: windows-2025 }
           - { platform: Switch, rid: switch-arm64, runner: windows-2025 }
           - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
           - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
@@ -132,7 +132,7 @@ jobs:
         run: ./scripts/ci/build-windows.ps1 -OutputDirectory dist
 
       - name: Package Linux on Windows
-        if: matrix.platform == 'SDL'
+        if: matrix.platform == 'Linux'
         shell: pwsh
         env:
           LINUX_RID: ${{ matrix.rid }}
