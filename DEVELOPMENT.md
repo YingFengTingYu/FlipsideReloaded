@@ -17,6 +17,21 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./scripts/package-windows.ps1 -Component Client -ClientProject platforms/Flipside.Windows/Flipside.Windows.csproj -OutputDirectory outputs
 ```
 
+## Windows Phone 7.1 客户端
+
+在 Windows 上按上面的步骤准备 .NET 10 SDK 和 WindEngine 开发包。相邻的 WindEngine 源码需要包含 `WindEngine.Platforms.WP7` 的 `XnaApplicationGame`。安装 PowerShell 7，将 Windows Phone 7.1 SDK 和手机端 XNA 4 的引用程序集放在同一个目录，所需文件见引擎的 `src/platforms/WindEngine.Platforms.WP7/Phone.props`。
+
+在 Flipside 根目录运行以下命令。若引擎位于其他目录，可在脚本后加 `-WindEngine <引擎根目录>`。
+
+```powershell
+$env:WP71ReferenceAssemblies = 'C:\sdk\wp71\refs'
+pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
+```
+
+脚本在独立的中间目录构建原版 .NET 10 客户端，使用 NuGet 的 `ILBackport.Build 0.1.0-preview.22` 分别转换 Game、Network 和 Client。手机入口直接创建 `FlipsideApp`。脚本检查转换报告、SDK 引用和资源包哈希，把原版资源目录和对应的 bundle 打进 `artifacts/wp7/Flipside-Full.xap`。
+
+可用 WPR 0.2.21 在隔离的离线环境中安装 XAP，点 **Play**，从主菜单进入设置并返回。WPR 会改写程序集以适配 Windows。此检查只覆盖本地启动和菜单交互，尚未验证联机、微软官方模拟器或真机。
+
 ## Linux 客户端
 
 在 X11 或 Wayland 桌面上运行 `dotnet run --project platforms/Flipside.Linux`。窗口系统由当前会话决定。可以用 `--backend=OpenGLES`、`--backend=OpenGL` 或 `--backend=Vulkan` 指定图形后端。

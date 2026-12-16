@@ -1,0 +1,9 @@
+{
+  "Target": "wp7",
+  "Types": {
+    "System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1": "System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1"
+  },
+  "DropAttributes": [
+    "System.Runtime.CompilerServices.AsyncMethodBuilderAttribute"
+  ]
+}

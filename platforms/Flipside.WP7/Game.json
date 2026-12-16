@@ -1,0 +1,6 @@
+{
+  "Target": "wp7",
+  "Types": {
+    "System.Numerics.BigInteger": "System.Numerics.Wide"
+  }
+}

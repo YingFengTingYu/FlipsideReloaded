@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The shared platform targets reference net10.0 directly. The phone needs the converted DLLs. -->
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)../WindEngine/</WindEngineRoot>
+    <PhonePlatform>$(WindEngineRoot)/src/platforms/WindEngine.Platforms.WP7</PhonePlatform>
+  </PropertyGroup>
+  <Import Project="$(PhonePlatform)/Phone.props" />
+  <ItemGroup>
+    <ProjectReference Include="$(PhonePlatform)/WindEngine.Platforms.WP7.csproj" />
+  </ItemGroup>
+
+  <!-- Each input needs a different conversion profile. Build the desktop graph once,
+       then pass the same lowered Core and libraries to the client and the XNA shell. -->
+  <Target Name="BuildPhoneClient" BeforeTargets="ResolveAssemblyReferences"
+          DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_Stage>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)ilbackport', '$(MSBuildProjectDirectory)'))</_Stage>
+      <_Modern>$(_Stage)/modern</_Modern>
+      <_Config>$(Configuration.ToLowerInvariant())</_Config>
+      <_Convert>dotnet &quot;$(PkgILBackport_Build)/tools/net10.0/ILBackport.dll&quot; buildwp7</_Convert>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PlatformLibrary Include="@(_ResolvedProjectReferencePaths)"
+                        Condition="'%(_ResolvedProjectReferencePaths.Filename)' == 'WindEngine' or
+                                   '%(_ResolvedProjectReferencePaths.Filename)' == 'Markdig' or
+                                   '%(_ResolvedProjectReferencePaths.Filename)' == 'NLayer'" />
+    </ItemGroup>
+    <Error Condition="'@(_PlatformLibrary->Count())' != '3'" Text="Missing converted WindEngine, Markdig or NLayer from the WP7 platform." />
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c $(Configuration) --artifacts-path &quot;$(_Modern)&quot; &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
+    <PropertyGroup>
+      <_PlatformArgs>@(_PlatformLibrary->'&quot;--support=%(FullPath)&quot;', ' ')</_PlatformArgs>
+    </PropertyGroup>
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="$(_Convert) &quot;$(_Modern)/bin/Flipside.Game/$(_Config)/Flipside.Game.dll&quot; &quot;$(_Modern)/obj/Flipside.Game/project.assets.json&quot; net10.0 &quot;$(PhoneRefs)&quot; &quot;$(_Stage)/Game&quot; Game.json $(_PlatformArgs)" />
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="$(_Convert) &quot;$(_Modern)/bin/Flipside.Network/$(_Config)/Flipside.Network.dll&quot; &quot;$(_Modern)/obj/Flipside.Network/project.assets.json&quot; net10.0 &quot;$(PhoneRefs)&quot; &quot;$(_Stage)/Network&quot; Network.json" />
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="$(_Convert) &quot;$(_Modern)/bin/Flipside.Client/$(_Config)/Flipside.Client.dll&quot; &quot;$(_Modern)/obj/Flipside.Client/project.assets.json&quot; net10.0 &quot;$(PhoneRefs)&quot; &quot;$(_Stage)/Client&quot; Client.json $(_PlatformArgs) &quot;--support=$(_Stage)/Game/Flipside.Game.dll&quot; &quot;--support=$(_Stage)/Network/Flipside.Network.dll&quot;" />
+    <ReadLinesFromFile File="$(_Stage)/Client/references.txt">
+      <Output TaskParameter="Lines" ItemName="_PhoneLibrary" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <Reference Include="@(_PhoneLibrary->'$(_Stage)/Client/%(Identity)')" Private="true" />
+    </ItemGroup>
+  </Target>
+</Project>

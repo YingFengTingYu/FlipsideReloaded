@@ -1,0 +1,14 @@
+{
+  "SnapshotDictionaries": [
+    "System.Void Flipside.Client.Presentation.AssetBank::BeginSpriteFrame(System.String,System.Nullable`1<System.Int32>)",
+    "System.Void Flipside.Client.Presentation.AssetBank::RetireSprite(System.String,Flipside.Client.Presentation.AssetBank/ImageLease,WindEngine.DisposalBatch)"
+  ],
+  "Target": "wp7",
+  "ManagedPrimitiveViews": [
+    "Flipside.Client.Presentation.SpritePixels::Row",
+    "Flipside.Client.Presentation.SpritePixels::.ctor",
+    "Flipside.Client.Presentation.SpritePixels::CreateWhiteningUpload",
+    "Flipside.Client.Presentation.SpritePixels::Sample",
+    "Flipside.Client.Presentation.PaneSpriteSampler::ComposeShiftedRows"
+  ]
+}
