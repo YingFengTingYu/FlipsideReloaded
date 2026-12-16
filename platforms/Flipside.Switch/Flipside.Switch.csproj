@@ -1,11 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFramework>net11.0-libnx</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Keep the existing Eden replay compatible. Hardware builds use the original GPU effects. -->
+    <FlipsideSwitchGpuEffects Condition="'$(FlipsideSwitchGpuEffects)' == '' And ('$(FlipsideSwitchReplay)' != 'true' Or '$(FlipsideSwitchDeviceTest)' == 'true')">true</FlipsideSwitchGpuEffects>
+    <DefineConstants Condition="'$(FlipsideSwitchGpuEffects)' == 'true'">$(DefineConstants);FLIPSIDE_SWITCH_GPU_EFFECTS</DefineConstants>
+    <FlipsideSwitchBackend Condition="'$(FlipsideSwitchBackend)' == ''">OpenGL</FlipsideSwitchBackend>
+    <DefineConstants Condition="'$(FlipsideSwitchBackend)' == 'Deko3d'">$(DefineConstants);FLIPSIDE_SWITCH_DEKO3D</DefineConstants>
+    <DefineConstants Condition="'$(FlipsideSwitchDeviceTest)' == 'true'">$(DefineConstants);FLIPSIDE_SWITCH_DEVICE_TEST</DefineConstants>
     <FlipsidePlatform>Switch</FlipsidePlatform>
     <WindEngineAppIconPlatform>switch</WindEngineAppIconPlatform>
-    <OutputType>Library</OutputType>
-    <WindSwitchTitle>Flipside</WindSwitchTitle>
-    <WindSwitchAuthor>WindEngine contributors</WindSwitchAuthor>
-    <WindSwitchPackageVersion>0.1.1</WindSwitchPackageVersion>
-    <WindSwitchPackageFormat Condition="'$(WindSwitchPackageFormat)' == ''">Nro</WindSwitchPackageFormat>
+    <LibnxTitle>Flipside</LibnxTitle>
+    <LibnxAuthor>WindEngine contributors</LibnxAuthor>
+    <LibnxVersion>0.1.1</LibnxVersion>
   </PropertyGroup>
+  <Target Name="ValidateSwitchGraphicsTest" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(FlipsideSwitchBackend)' != 'OpenGL' And '$(FlipsideSwitchBackend)' != 'Deko3d'"
+           Text="FlipsideSwitchBackend must be OpenGL or Deko3d." />
+    <Error Condition="'$(FlipsideSwitchDeviceTest)' == 'true' And ('$(FlipsideSwitchReplay)' != 'true' Or '$(FlipsideSwitchGpuEffects)' != 'true')"
+           Text="The hardware comparison needs FlipsideSwitchReplay and FlipsideSwitchGpuEffects." />
+  </Target>
 </Project>

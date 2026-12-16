@@ -22,6 +22,15 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     private RaceGpuEffects? gpuEffects;
     private bool disposed;
 
+#if FLIPSIDE_SWITCH_REPLAY
+    internal int ReplayPanes { get; private set; }
+    internal int ReplayFallback { get; private set; }
+    internal int ReplayGlow => gpuEffects?.ReplayGlow ?? 0;
+    internal int ReplayLighten => gpuEffects?.ReplayLighten ?? 0;
+#endif
+
+    internal bool EnableGpuEffects { get; init; } = true;
+
     /// <summary>Whether the renderer found the GPU techniques for its render context.</summary>
     public bool UsesGpuEffects => gpuEffects is not null;
 
@@ -102,7 +111,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
     private RaceGpuEffects? GetGpuEffects(DrawingContext graphics)
     {
-        if (!graphics.Is3DEnabled)
+        if (!EnableGpuEffects || !graphics.Is3DEnabled)
             return null;
 
         if (!ReferenceEquals(effectContext, graphics.Context))
@@ -145,10 +154,16 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
                 DrawingContext pane = effects.BeginPane(clip, width, height);
                 DrawCommands(pane, commands, 0, lastSample + 1, lastSample, effects);
                 effects.PresentPane(graphics, height);
+#if FLIPSIDE_SWITCH_REPLAY
+                ReplayPanes++;
+#endif
                 DrawCommands(graphics, commands, lastSample + 1, count, -1, effects);
             }
             else
             {
+#if FLIPSIDE_SWITCH_REPLAY
+                ReplayFallback++;
+#endif
                 lighting.Begin(graphics.Context.GraphicsDriver, clip, width, height);
                 DrawCommands(graphics, commands, 0, count, lastSample, null);
             }

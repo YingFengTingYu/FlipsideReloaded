@@ -20,6 +20,9 @@ public sealed partial class FlipsideApp
     )
     {
         CancelRaceLoad();
+#if FLIPSIDE_SWITCH_REPLAY
+        seed = 37; // Track 1 two-player fixture
+#endif
         pendingRaceLoad = new RaceLoad(selected, multiplayer, seed, laps, resetScore);
     }
 

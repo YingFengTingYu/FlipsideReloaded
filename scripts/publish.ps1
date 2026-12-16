@@ -75,15 +75,8 @@ if ($Platform -eq 'macOS') {
     $options += "-p:AppBundleDir=$appBundle"
 }
 
-if ($Platform -eq 'Switch' -and !$IsWindows) {
-    if (!$IsLinux) { throw 'Switch publishing requires the Windows or Linux libnx toolchain.' }
-    if ($RuntimeIdentifier) { throw 'The Switch toolchain selects linux-arm64 automatically.' }
-    $switchProperties = @($options | Where-Object { $_ -like '-p:*' })
-    dotnet msbuild $project -restore -t:WindSwitchPackage -p:Configuration=Release `
-        -p:WindSwitchPublish=true "-p:WindSwitchOutput=$output" @switchProperties
-    if ($LASTEXITCODE) { throw 'Could not publish the Switch application.' }
-    Write-Output $output
-    return
+if ($Platform -eq 'Switch' -and (!$IsWindows -or $RuntimeIdentifier)) {
+    throw 'Publish Switch on Windows x64 with the .NET 11 libnx workload and no explicit RID.'
 }
 
 $originalPath = $env:PATH

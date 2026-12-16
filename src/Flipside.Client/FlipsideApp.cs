@@ -68,6 +68,7 @@ public sealed partial class FlipsideApp : Application
     }
 
     public int FrameLimit { get; init; }
+    public bool EnableRaceGpuEffects { get; init; } = true;
 
     protected override void OnInitialize()
     {
@@ -79,7 +80,7 @@ public sealed partial class FlipsideApp : Application
         titleFont = Fonts.Create(27);
         uiFont = Fonts.Create(14);
         TrackContent.Load(Resources);
-        renderer = new RaceRenderer(assets);
+        renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects };
         using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
         using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
         menus = new ScreenLayer(UI, assets, layouts, QueueAction, uiFont);
@@ -197,7 +198,11 @@ public sealed partial class FlipsideApp : Application
 
         if (race is null || screen != "race")
             return;
+#if FLIPSIDE_SWITCH_REPLAY
+        (byte first, byte second) = ReplayInput(race.Frame);
+#else
         (byte first, byte second) = ReadLocalControls(localMultiplayer);
+#endif
         race.Tick(first, second);
         ClearJumpEdges();
         race.DrainAudio(playRaceAudio);
@@ -219,6 +224,9 @@ public sealed partial class FlipsideApp : Application
             renderer.Draw(graphics, race, viewport, interpolateLastTick ? (float)interpolation : 1);
         if (screen == "race")
             DrawTouchControls(graphics);
+#if FLIPSIDE_SWITCH_REPLAY
+        ReplayAfterDraw(graphics);
+#endif
         if (FrameLimit > 0 && ++drawnFrames >= FrameLimit)
             RequestExit();
     }

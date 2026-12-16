@@ -39,7 +39,7 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 
 ## 发布
 
-在 Windows x64 上，将 `WindEngine.Publish.<Linux RID>` 和 `WindEngine.Publish.switch-arm64` 放入相邻的 WindEngine 包源，即可从仓库根目录发布 NativeAOT 玩家。Switch 默认输出带 RomFS 的 `Flipside.Switch.nro`。
+在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.3) 后，在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活独立 CLI。
 
 ```powershell
 ./scripts/publish.ps1 Linux -RuntimeIdentifier linux-musl-riscv64

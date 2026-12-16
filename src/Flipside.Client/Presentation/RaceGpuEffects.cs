@@ -12,6 +12,10 @@ namespace Flipside.Client.Presentation;
 /// <summary>Composites race effects from a logical-resolution pane without reading GPU pixels back.</summary>
 internal sealed class RaceGpuEffects : IDisposable
 {
+#if FLIPSIDE_SWITCH_REPLAY
+    internal int ReplayGlow { get; private set; }
+    internal int ReplayLighten { get; private set; }
+#endif
     private const string White = "White";
     private const string Lighten = "Lighten";
     private const string Coverage = "Coverage";
@@ -196,6 +200,9 @@ internal sealed class RaceGpuEffects : IDisposable
         DrawingContext sceneGraphics = targets.SceneGraphics;
         using var pass = new RenderEffectAutoState(sceneGraphics, effect);
         DrawRegion(sceneGraphics, targets.Atlas, region, region.X, region.Y, DrawMode.Normal, Color.White);
+#if FLIPSIDE_SWITCH_REPLAY
+        ReplayLighten++;
+#endif
     }
 
     public static bool CanStageGlow(SpriteFrame frame, int width, int height) =>
@@ -246,6 +253,9 @@ internal sealed class RaceGpuEffects : IDisposable
         using var pass = new RenderEffectAutoState(sceneGraphics, effect);
         DrawRegion(sceneGraphics, targets.Atlas, drawBounds, drawBounds.X, drawBounds.Y, DrawMode.Screen,
             new Color(255, 255, 255, (int)opacity));
+#if FLIPSIDE_SWITCH_REPLAY
+        ReplayGlow++;
+#endif
     }
 
     private void CopyBackdrop(Rect region)

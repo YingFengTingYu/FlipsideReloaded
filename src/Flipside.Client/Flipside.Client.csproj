@@ -4,4 +4,11 @@
     <ProjectReference Include="../Flipside.Network/Flipside.Network.csproj" />
     <PackageReference Include="WindEngine" Version="$(WindEngineVersion)" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(FlipsideSwitchReplay)' == 'true'">
+    <DefineConstants>$(DefineConstants);FLIPSIDE_SWITCH_REPLAY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FlipsideSwitchReplay)' == 'true'">
+    <Compile Include="../../tests/SwitchReplay/Replay.cs" Link="SwitchReplay.cs" />
+    <EmbeddedResource Include="../../tests/Flipside.Checks/Fixtures/track1-dual.inputs" LogicalName="track1-dual.inputs" />
+  </ItemGroup>
 </Project>
