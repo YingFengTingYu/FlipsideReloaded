@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <WindEngineAppPlatform>windows</WindEngineAppPlatform>
     <TargetFramework>net35</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>Flipside</AssemblyName>

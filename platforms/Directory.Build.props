@@ -5,4 +5,17 @@
     <WindEngineAppIconDarkBackground>$(MSBuildThisFileDirectory)app-icon/background-dark.png</WindEngineAppIconDarkBackground>
     <WindEngineAppIconForeground>$(MSBuildThisFileDirectory)app-icon/foreground.png</WindEngineAppIconForeground>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Flipside.OpenHarmony'">
+    <ApplicationTitle>Flipside</ApplicationTitle>
+    <ApplicationId>org.windengine.flipside</ApplicationId>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.1</ApplicationDisplayVersion>
+    <!-- Preserve existing desktop save locations. -->
+    <ApplicationId Condition="'$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.Windows'">Flipside</ApplicationId>
+    <WindEngineGenerateAppInfo Condition="'$(MSBuildProjectName)' == 'Flipside.Windows' or '$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.macOS' or '$(MSBuildProjectName)' == 'Flipside.Windows.Legacy'">true</WindEngineGenerateAppInfo>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Flipside.OpenHarmony'">
+    <WindEngineAppTitle Include="zh" Text="Flipside · 双人旋转赛车" />
+    <WindEngineAppTitle Include="en" Text="Flipside" />
+  </ItemGroup>
 </Project>

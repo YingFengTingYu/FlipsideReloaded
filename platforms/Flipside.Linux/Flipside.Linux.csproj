@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <WindEngineAppPlatform>linux</WindEngineAppPlatform>
     <FlipsidePlatform>Linux</FlipsidePlatform>
-    <WindEngineAppIconPlatform>linux</WindEngineAppIconPlatform>
     <OutputType>Exe</OutputType>
     <AssemblyName>Flipside</AssemblyName>
   </PropertyGroup>

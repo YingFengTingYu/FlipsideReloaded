@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <WindEngineAppPlatform>windows</WindEngineAppPlatform>
     <FlipsidePlatform>Windows</FlipsidePlatform>
-    <WindEngineAppIconPlatform>windows</WindEngineAppIconPlatform>
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>Flipside</AssemblyName>

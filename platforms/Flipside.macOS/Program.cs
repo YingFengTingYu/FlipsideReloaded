@@ -20,7 +20,7 @@ internal static class Program
 [Register("GameDelegate")]
 public sealed class GameDelegate : MacOSAppDelegate
 {
-    protected override MacOSHostOptions HostOptions => new("Flipside", FlipsideApp.Width, FlipsideApp.Height);
+    protected override MacOSHostOptions HostOptions => new(WindEngine.Generated.AppInfo.Title, FlipsideApp.Width, FlipsideApp.Height);
 
     protected override Application CreateApp(AppHostServices services) => new FlipsideApp(services);
 }

@@ -9,8 +9,8 @@ var launch = DesktopLaunch.Parse(args, GraphicsBackend.Direct3D11, GraphicsBacke
 if (launch is null) return 2;
 
 var options = new WindowOptions(
-    "Flipside",
-    launch.DataRoot ?? WindowsHost.GetGameDataRoot("Flipside"),
+    WindEngine.Generated.AppInfo.Title,
+    launch.DataRoot ?? WindowsHost.GetGameDataRoot(WindEngine.Generated.AppInfo.Id),
     FlipsideApp.Width,
     FlipsideApp.Height,
     launch.Backend ?? GraphicsBackend.Direct3D11,

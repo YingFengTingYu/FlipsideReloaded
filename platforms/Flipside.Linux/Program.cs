@@ -12,8 +12,8 @@ bool wayland = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND
 var host = new LinuxHost(new()
 {
     WindowSystem = wayland ? LinuxWindowSystem.Wayland : LinuxWindowSystem.X11,
-    Title = "Flipside",
-    ApplicationId = "Flipside",
+    Title = WindEngine.Generated.AppInfo.Title,
+    ApplicationId = WindEngine.Generated.AppInfo.Id,
     Width = FlipsideApp.Width,
     Height = FlipsideApp.Height,
     Backend = launch.Backend ?? GraphicsBackend.Auto,

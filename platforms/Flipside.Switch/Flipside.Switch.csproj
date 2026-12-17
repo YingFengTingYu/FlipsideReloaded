@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <WindEngineAppPlatform>switch</WindEngineAppPlatform>
     <TargetFramework>net11.0-libnx</TargetFramework>
     <OutputType>Exe</OutputType>
     <!-- Keep the existing Eden replay compatible. Hardware builds use the original GPU effects. -->
@@ -9,10 +10,7 @@
     <DefineConstants Condition="'$(FlipsideSwitchBackend)' == 'Deko3d'">$(DefineConstants);FLIPSIDE_SWITCH_DEKO3D</DefineConstants>
     <DefineConstants Condition="'$(FlipsideSwitchDeviceTest)' == 'true'">$(DefineConstants);FLIPSIDE_SWITCH_DEVICE_TEST</DefineConstants>
     <FlipsidePlatform>Switch</FlipsidePlatform>
-    <WindEngineAppIconPlatform>switch</WindEngineAppIconPlatform>
-    <LibnxTitle>Flipside</LibnxTitle>
     <LibnxAuthor>WindEngine contributors</LibnxAuthor>
-    <LibnxVersion>0.1.1</LibnxVersion>
   </PropertyGroup>
   <Target Name="ValidateSwitchGraphicsTest" BeforeTargets="PrepareForBuild">
     <Error Condition="'$(FlipsideSwitchBackend)' != 'OpenGL' And '$(FlipsideSwitchBackend)' != 'Deko3d'"

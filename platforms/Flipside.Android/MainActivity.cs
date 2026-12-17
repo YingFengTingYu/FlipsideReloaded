@@ -7,7 +7,7 @@ using WindEngine.Platforms.Android;
 
 namespace Flipside.Android;
 
-[Activity(Label = "Flipside", MainLauncher = true, Exported = true,
+[Activity(MainLauncher = true, Exported = true,
     Theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen",
     ScreenOrientation = ScreenOrientation.FullUser,
     ConfigurationChanges = ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation |

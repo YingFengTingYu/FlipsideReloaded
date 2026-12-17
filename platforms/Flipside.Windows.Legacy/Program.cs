@@ -25,7 +25,7 @@ internal static class Program
             }
         }
 
-        using var host = new WindowsLegacyHost("Flipside", FlipsideApp.Width, FlipsideApp.Height);
+        using var host = new WindowsLegacyHost(WindEngine.Generated.AppInfo.Title, FlipsideApp.Width, FlipsideApp.Height);
         host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
         host.Run(services => new FlipsideApp(services) { FrameLimit = frames }, GameStorage.InDirectory(root));
         return 0;
