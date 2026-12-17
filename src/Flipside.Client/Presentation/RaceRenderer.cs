@@ -29,6 +29,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     internal int ReplayLighten => gpuEffects?.ReplayLighten ?? 0;
 #endif
 
+    internal bool RequireGpuEffects { get; init; }
     internal bool EnableGpuEffects { get; init; } = true;
 
     /// <summary>Whether the renderer found the GPU techniques for its render context.</summary>
@@ -112,14 +113,19 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     private RaceGpuEffects? GetGpuEffects(DrawingContext graphics)
     {
         if (!EnableGpuEffects || !graphics.Is3DEnabled)
+        {
+            if (RequireGpuEffects) throw new NotSupportedException("Race rendering requires GPU effects.");
             return null;
+        }
 
         if (!ReferenceEquals(effectContext, graphics.Context))
         {
             gpuEffects?.Dispose();
             gpuEffects = null;
             effectContext = null;
-            gpuEffects = RaceGpuEffects.TryCreate(assets, graphics);
+            gpuEffects = RaceGpuEffects.TryCreate(assets, graphics, RequireGpuEffects);
+            if (RequireGpuEffects && gpuEffects is null)
+                throw new NotSupportedException("RaceSpriteEffects requires White, Lighten, Coverage and Present on this backend.");
             effectContext = graphics.Context;
         }
 
@@ -153,7 +159,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             {
                 DrawingContext pane = effects.BeginPane(clip, width, height);
                 DrawCommands(pane, commands, 0, lastSample + 1, lastSample, effects);
-                effects.PresentPane(graphics, height);
+                effects.PresentPane(graphics, height, RequireGpuEffects);
 #if FLIPSIDE_SWITCH_REPLAY
                 ReplayPanes++;
 #endif
@@ -161,6 +167,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             }
             else
             {
+                if (RequireGpuEffects)
+                    throw new NotSupportedException($"Unable to stage GPU race pane {width}x{height}.");
 #if FLIPSIDE_SWITCH_REPLAY
                 ReplayFallback++;
 #endif

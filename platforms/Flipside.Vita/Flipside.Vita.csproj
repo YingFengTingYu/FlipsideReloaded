@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-vita</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <FlipsidePlatform>Vita</FlipsidePlatform>
+    <!-- Avoid a second, unqualified build of the game asset project via implicit references. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <VitaTitleId>FLIP00001</VitaTitleId>
+    <WindEngineAppIconPlatform>vita</WindEngineAppIconPlatform>
+    <VitaTitle>Flipside</VitaTitle>
+    <VitaNativeHeapMiB>64</VitaNativeHeapMiB>
+  </PropertyGroup>
+</Project>

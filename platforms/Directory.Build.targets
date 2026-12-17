@@ -1,6 +1,9 @@
 <Project>
   <ItemGroup>
-    <ProjectReference Include="$(FlipsideRoot)src/Flipside.Client/Flipside.Client.csproj" />
+    <ProjectReference Include="$(FlipsideRoot)src/Flipside.Client/Flipside.Client.csproj">
+      <!-- Flipside.Game owns the asset manifest but targets plain net10.0. -->
+      <AdditionalProperties Condition="'$(FlipsidePlatform)' == 'Vita'">WindEngineEffectTarget=gxm</AdditionalProperties>
+    </ProjectReference>
     <PackageReference Include="WindEngine.Platforms.$(FlipsidePlatform)" Version="$(WindEngineVersion)" />
     <PackageReference Include="WindEngine.Graphics.Direct3D12" Version="$(WindEngineVersion)"
                       Condition="'$(FlipsidePlatform)' == 'Windows'" />

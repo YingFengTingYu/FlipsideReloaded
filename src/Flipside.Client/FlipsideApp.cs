@@ -69,6 +69,7 @@ public sealed partial class FlipsideApp : Application
 
     public int FrameLimit { get; init; }
     public bool EnableRaceGpuEffects { get; init; } = true;
+    public bool RequireRaceGpuEffects { get; init; }
 
     protected override void OnInitialize()
     {
@@ -80,7 +81,7 @@ public sealed partial class FlipsideApp : Application
         titleFont = Fonts.Create(27);
         uiFont = Fonts.Create(14);
         TrackContent.Load(Resources);
-        renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects };
+        renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects, RequireGpuEffects = RequireRaceGpuEffects };
         using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
         using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
         menus = new ScreenLayer(UI, assets, layouts, QueueAction, uiFont);

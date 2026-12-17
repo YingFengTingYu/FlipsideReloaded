@@ -43,7 +43,7 @@ internal sealed class RaceGpuEffects : IDisposable
         targets = new RenderTargets(context, RaceRenderer.Width, RaceRenderer.Height);
     }
 
-    public static RaceGpuEffects? TryCreate(AssetBank assets, DrawingContext destination)
+    public static RaceGpuEffects? TryCreate(AssetBank assets, DrawingContext destination, bool required = false)
     {
         if (!destination.Context.SupportsRenderEffects || !destination.RenderDevice.SupportsRenderEffects)
             return null;
@@ -59,7 +59,7 @@ internal sealed class RaceGpuEffects : IDisposable
                 HasTechnique(effect, Present))
                 return new RaceGpuEffects(destination.Context, lease, effect);
         }
-        catch (NotSupportedException)
+        catch (NotSupportedException) when (!required)
         {
             // A backend can support effects but lack render targets.
         }
@@ -147,11 +147,11 @@ internal sealed class RaceGpuEffects : IDisposable
         return targets.SceneGraphics;
     }
 
-    public void PresentPane(DrawingContext destination, int height)
+    public void PresentPane(DrawingContext destination, int height, bool requirePass = false)
     {
         var pane = new Rect(0, 0, paneWidth, height);
         DeviceImage scene = targets.Scene;
-        if (paneWidth == scene.TextureWidth && height == scene.TextureHeight)
+        if (!requirePass && paneWidth == scene.TextureWidth && height == scene.TextureHeight)
         {
             DrawRegion(destination, scene, pane, 0, 0, DrawMode.Normal, Color.White);
             return;

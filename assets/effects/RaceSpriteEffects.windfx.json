@@ -105,6 +105,12 @@
       "CodeKind": "Source"
     },
     {
+      "Backend": "gxm",
+      "Format": "gxp",
+      "Compiler": "slang-gxp",
+      "CodeKind": "Binary"
+    },
+    {
       "Backend": "deko3d",
       "Format": "dksh",
       "Compiler": "slang-uam",

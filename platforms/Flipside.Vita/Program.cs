@@ -1,0 +1,29 @@
+using System;
+using Flipside.Client;
+using WindEngine.Platforms.Vita;
+
+internal static class Program
+{
+    private static int Main()
+    {
+        try
+        {
+            var options = new VitaHostOptions
+            {
+                LogicalWidth = FlipsideApp.Width,
+                LogicalHeight = FlipsideApp.Height
+            };
+            using var host = new VitaHost(services => new FlipsideApp(services)
+            {
+                RequireRaceGpuEffects = true
+            }, options);
+            host.Run();
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+    }
+}
