@@ -5,8 +5,8 @@
 从 WindEngine 根目录执行以下 PowerShell 命令。
 
 ```powershell
-$v = '0.1.0-dev.95.vita.16'
-./build/pack-local.ps1 -Platforms Vita -Version $v
+$v = ([xml](Get-Content ./Directory.Build.props -Raw)).Project.PropertyGroup.Version
+./build/pack-local.ps1 -Platforms Vita
 Set-Location ../Flipside
 dotnet publish platforms/Flipside.Vita -c Release "-p:WindEngineVersion=$v"
 ```

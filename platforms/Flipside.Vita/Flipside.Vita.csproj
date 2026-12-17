@@ -6,8 +6,9 @@
     <!-- Avoid a second, unqualified build of the game asset project via implicit references. -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <VitaTitleId>FLIP00001</VitaTitleId>
-    <WindEngineAppIconPlatform>vita</WindEngineAppIconPlatform>
-    <VitaTitle>Flipside</VitaTitle>
+    <WindEngineAppPlatform>vita</WindEngineAppPlatform>
+    <!-- Keep the workload's original release version for existing FLIP00001 installs. -->
+    <VitaVersion Condition="'$(VitaVersion)' == ''">01.00</VitaVersion>
     <VitaNativeHeapMiB>64</VitaNativeHeapMiB>
   </PropertyGroup>
 </Project>
