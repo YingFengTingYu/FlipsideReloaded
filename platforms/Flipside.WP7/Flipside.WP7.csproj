@@ -16,7 +16,12 @@
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="StagePhoneShell" AfterTargets="Build" DependsOnTargets="WindEngineApplicationMetadata;WindEngineIncludeAppIcon">
-    <Copy SourceFiles="$(_WindAppDir)WMAppManifest.xml;@(_WindIconFile)" DestinationFolder="$(TargetDir)phone-shell" />
+    <ItemGroup>
+      <_PhoneShellFile Include="$(_WindAppDir)WMAppManifest.xml;@(_WindIconFile);@(WindEnginePhoneTitleFile)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PhoneShellFile)" DestinationFolder="$(TargetDir)phone-shell" />
+    <WriteLinesToFile File="$(TargetDir)phone-shell/files.list" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_PhoneShellFile->'%(Filename)%(Extension)')" />
   </Target>
   <ItemGroup>
     <ProjectReference Include="$(PhonePlatform)/WindEngine.Platforms.WP7.csproj" />

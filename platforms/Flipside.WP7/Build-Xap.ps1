@@ -54,7 +54,11 @@ $($parts -join [Environment]::NewLine)
   </Deployment.Parts>
 </Deployment>
 "@ | Set-Content "$stage/AppManifest.xaml"
-Copy-Item "$bin/phone-shell/WMAppManifest.xml","$bin/phone-shell/Icon.png","$bin/phone-shell/Background.png","$build/Client/LICENSE","$build/Client/*.txt" $stage -Exclude references.txt
+# Resource-only shell files are XAP content. Keep them out of the managed assembly graph.
+foreach ($file in Get-Content -LiteralPath "$bin/phone-shell/files.list") {
+    Copy-Item -LiteralPath "$bin/phone-shell/$file" -Destination $stage
+}
+Copy-Item "$build/Client/LICENSE","$build/Client/*.txt" $stage -Exclude references.txt
 Copy-Item "$WindEngine/licenses/components/Markdig/license.txt" "$stage/LICENSE.Markdig.txt"
 Copy-Item "$WindEngine/licenses/components/NLayer/LICENSE.NLayer.txt" $stage
 
