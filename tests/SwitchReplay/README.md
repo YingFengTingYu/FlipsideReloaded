@@ -1,11 +1,11 @@
 # Flipside 的 Switch 回放测试
 
-在仓库根目录用 PowerShell 7 运行。示例使用相邻的 NativeAOT_libnx 仓库及已安装的专用 .NET 11 CLI。也可以把激活脚本换成自行指定的安装路径。WindEngine 版本为本次实测的本地包版本。
+在仓库根目录用 PowerShell 7 运行。示例使用相邻的 NativeAOT_libnx 仓库及已安装的专用 .NET 11 CLI。也可以把激活脚本换成自行指定的安装路径。请先在相邻的 WindEngine 仓库运行 `./build/pack-local.ps1 -Platforms Switch`，准备 dev.99 的 Homebrew 包。
 
 ```powershell
 . ../NativeAOT_libnx/artifacts/libnx/dotnet/activate.ps1
-dotnet publish platforms/Flipside.Switch -c Release -p:WindEngineVersion=0.1.0-dev.93 -o artifacts/libnx
-dotnet publish platforms/Flipside.Switch -c Release -p:WindEngineVersion=0.1.0-dev.93 -p:FlipsideSwitchReplay=true -o artifacts/libnx/replay
+dotnet publish platforms/Flipside.Switch.Homebrew -c Release -p:WindEngineVersion=0.1.0-dev.99 -o artifacts/libnx
+dotnet publish platforms/Flipside.Switch.Homebrew -c Release -p:WindEngineVersion=0.1.0-dev.99 -p:FlipsideSwitchReplay=true -o artifacts/libnx/replay
 ```
 
 第一个 NRO 使用普通手柄输入。仅第二次构建会包含 `Replay.cs` 和 `track1-dual.inputs`。这两个项目配置都使用已激活的 .NET 11 libnx 工作负载。
@@ -24,7 +24,7 @@ $markers = @(
     '[REPLAY] finish=2660 winner=0 score=1331 checksum=239D3D68',
     '[REPLAY] PASS returned to title'
 )
-../NativeAOT_libnx/ports/libnx/tests/run-eden.ps1 -EdenCli D:/Eden/eden-cli.exe -Nro artifacts/libnx/replay/Flipside.Switch.nro -Output artifacts/libnx/verified -Expect $markers
+../NativeAOT_libnx/ports/libnx/tests/run-eden.ps1 -EdenCli D:/Eden/eden-cli.exe -Nro artifacts/libnx/replay/Flipside.Switch.Homebrew.nro -Output artifacts/libnx/verified -Expect $markers
 ```
 
 回放正常绘制片头，随后把选择操作排入应用菜单队列，进入本地双人赛的第一条赛道。种子为 37，逐帧读入两名玩家的操作并调用正常比赛逻辑。抵达结算时检查帧数、获胜方、得分和校验值，回到标题后发出通过标记。它不能代替物理手柄输入、画面逐像素比对或设备测试。

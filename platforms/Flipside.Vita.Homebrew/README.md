@@ -8,7 +8,7 @@
 $v = ([xml](Get-Content ./Directory.Build.props -Raw)).Project.PropertyGroup.Version
 ./build/pack-local.ps1 -Platforms Vita
 Set-Location ../Flipside
-dotnet publish platforms/Flipside.Vita -c Release "-p:WindEngineVersion=$v"
+dotnet publish platforms/Flipside.Vita.Homebrew -c Release "-p:WindEngineVersion=$v"
 ```
 
-输出文件为 `platforms/Flipside.Vita/bin/Release/net11.0-vita/publish/Flipside.Vita.vpk`，应用 ID 为 `FLIP00001`。发布时 WindPack 从共享的 `RaceSpriteEffects.slang` 编译 GXP，比赛使用 GXM 渲染。
+输出文件为 `platforms/Flipside.Vita.Homebrew/bin/Release/net11.0-vita/publish/Flipside.Vita.Homebrew.vpk`，应用 ID 为 `FLIP00001`。发布时 WindPack 从共享的 `RaceSpriteEffects.slang` 编译 GXP，比赛使用 GXM 渲染。

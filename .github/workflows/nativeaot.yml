@@ -156,10 +156,10 @@ jobs:
         if: matrix.platform == 'Switch'
         shell: pwsh
         run: |
-          dotnet publish platforms/Flipside.Switch -c Release -o artifacts/switch
+          dotnet publish platforms/Flipside.Switch.Homebrew -c Release -o artifacts/switch
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item artifacts/switch/Flipside.Switch.nro dist/Flipside-switch-arm64.nro
+          Copy-Item artifacts/switch/Flipside.Switch.Homebrew.nro dist/Flipside-switch-arm64.nro
 
       - name: Package Apple app
         if: runner.os == 'macOS'

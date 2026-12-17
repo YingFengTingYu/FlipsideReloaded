@@ -9,7 +9,7 @@
     <FlipsideSwitchBackend Condition="'$(FlipsideSwitchBackend)' == ''">OpenGL</FlipsideSwitchBackend>
     <DefineConstants Condition="'$(FlipsideSwitchBackend)' == 'Deko3d'">$(DefineConstants);FLIPSIDE_SWITCH_DEKO3D</DefineConstants>
     <DefineConstants Condition="'$(FlipsideSwitchDeviceTest)' == 'true'">$(DefineConstants);FLIPSIDE_SWITCH_DEVICE_TEST</DefineConstants>
-    <FlipsidePlatform>Switch</FlipsidePlatform>
+    <FlipsidePlatform>Switch.Homebrew</FlipsidePlatform>
     <LibnxAuthor>WindEngine contributors</LibnxAuthor>
   </PropertyGroup>
   <Target Name="ValidateSwitchGraphicsTest" BeforeTargets="PrepareForBuild">

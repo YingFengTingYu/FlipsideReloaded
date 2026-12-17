@@ -20,10 +20,10 @@
     <Project Path="platforms/Flipside.Linux/Flipside.Linux.csproj">
       <Build Project="false" />
     </Project>
-    <Project Path="platforms/Flipside.Vita/Flipside.Vita.csproj">
+    <Project Path="platforms/Flipside.Vita.Homebrew/Flipside.Vita.Homebrew.csproj">
       <Build Project="false" />
     </Project>
-    <Project Path="platforms/Flipside.Switch/Flipside.Switch.csproj">
+    <Project Path="platforms/Flipside.Switch.Homebrew/Flipside.Switch.Homebrew.csproj">
       <Build Project="false" />
     </Project>
     <Project Path="platforms/Flipside.Web/Flipside.Web.csproj">

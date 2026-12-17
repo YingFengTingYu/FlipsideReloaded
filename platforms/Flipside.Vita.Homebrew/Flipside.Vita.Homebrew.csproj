@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0-vita</TargetFramework>
     <OutputType>Exe</OutputType>
-    <FlipsidePlatform>Vita</FlipsidePlatform>
+    <FlipsidePlatform>Vita.Homebrew</FlipsidePlatform>
     <!-- Avoid a second, unqualified build of the game asset project via implicit references. -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <VitaTitleId>FLIP00001</VitaTitleId>

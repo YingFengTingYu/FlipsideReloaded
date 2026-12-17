@@ -116,7 +116,8 @@ Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
 foreach ($backend in (@($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique)) {
     Pack-EngineProject "src/graphics/WindEngine.Graphics.$backend/WindEngine.Graphics.$backend.csproj"
 }
-Pack-EngineProject "src/platforms/WindEngine.Platforms.$Platform/WindEngine.Platforms.$Platform.csproj"
+$platformProject = if ($Platform -eq 'Switch') { 'WindEngine.Platforms.Switch.Homebrew' } else { "WindEngine.Platforms.$Platform" }
+Pack-EngineProject "src/platforms/$platformProject/$platformProject.csproj"
 
 $nugetConfig = Join-Path $work 'NuGet.Config'
 $feedXml = [Security.SecurityElement]::Escape($feed)

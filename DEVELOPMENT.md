@@ -80,7 +80,7 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 ## 发布
 
-在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.3) 后，在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活独立 CLI。
+在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.3) 后，在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活独立 CLI。
 
 ```powershell
 ./scripts/publish.ps1 Linux -RuntimeIdentifier linux-musl-riscv64

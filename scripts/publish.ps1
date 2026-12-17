@@ -30,8 +30,9 @@ if ($RuntimeIdentifier -and $RuntimeIdentifier -notmatch '^[a-zA-Z0-9]+([.-][a-z
     throw "Invalid runtime identifier: $RuntimeIdentifier"
 }
 
-$projectDir = Join-Path $root "platforms/Flipside.$Platform"
-$project = Join-Path $projectDir "Flipside.$Platform.csproj"
+$projectName = if ($Platform -eq 'Switch') { 'Flipside.Switch.Homebrew' } else { "Flipside.$Platform" }
+$projectDir = Join-Path $root "platforms/$projectName"
+$project = Join-Path $projectDir "$projectName.csproj"
 $outputRoot = [IO.Path]::GetFullPath((Join-Path $root 'artifacts/player'))
 if ($ArtifactsPath) {
     $ArtifactsPath = [IO.Path]::GetFullPath($ArtifactsPath)
