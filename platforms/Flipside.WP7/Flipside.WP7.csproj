@@ -6,6 +6,18 @@
     <PhonePlatform>$(WindEngineRoot)/src/platforms/WindEngine.Platforms.WP7</PhonePlatform>
   </PropertyGroup>
   <Import Project="$(PhonePlatform)/Phone.props" />
+  <PropertyGroup>
+    <WindEngineAppPlatform>wp7</WindEngineAppPlatform>
+    <WindPhoneProductId>{7E60D331-145F-4B59-A8E7-B30A76A8D884}</WindPhoneProductId>
+    <ApplicationTitle>Flipside Full</ApplicationTitle>
+    <WindEngineFourPartVersion>1.0.0.0</WindEngineFourPartVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="StagePhoneShell" AfterTargets="Build" DependsOnTargets="WindEngineApplicationMetadata;WindEngineIncludeAppIcon">
+    <Copy SourceFiles="$(_WindAppDir)WMAppManifest.xml;@(_WindIconFile)" DestinationFolder="$(TargetDir)phone-shell" />
+  </Target>
   <ItemGroup>
     <ProjectReference Include="$(PhonePlatform)/WindEngine.Platforms.WP7.csproj" />
   </ItemGroup>

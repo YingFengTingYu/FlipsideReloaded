@@ -54,7 +54,7 @@ $($parts -join [Environment]::NewLine)
   </Deployment.Parts>
 </Deployment>
 "@ | Set-Content "$stage/AppManifest.xaml"
-Copy-Item "$PSScriptRoot/WMAppManifest.xml","$build/Client/LICENSE","$build/Client/*.txt" $stage -Exclude references.txt
+Copy-Item "$bin/phone-shell/WMAppManifest.xml","$bin/phone-shell/Icon.png","$bin/phone-shell/Background.png","$build/Client/LICENSE","$build/Client/*.txt" $stage -Exclude references.txt
 Copy-Item "$WindEngine/licenses/components/Markdig/license.txt" "$stage/LICENSE.Markdig.txt"
 Copy-Item "$WindEngine/licenses/components/NLayer/LICENSE.NLayer.txt" $stage
 
@@ -77,20 +77,6 @@ foreach ($file in $bundles) {
     Copy-Item "$assets/$file" $installed
 }
 Copy-Item "$assets/Flipside.catalog","$assets/engine.catalog" $installed
-# The shell requires two standalone icons.
-Add-Type -AssemblyName System.Drawing
-foreach ($side in 62,173) {
-    $image = [Drawing.Bitmap]::new($side,$side)
-    $g = [Drawing.Graphics]::FromImage($image)
-    try {
-        foreach ($layer in 'background','foreground') {
-            $part = [Drawing.Image]::FromFile("$root/platforms/app-icon/$layer.png")
-            try { $g.DrawImage($part,0,0,$side,$side) } finally { $part.Dispose() }
-        }
-        $name = if ($side -eq 62) { 'Icon' } else { 'Background' }
-        $image.Save("$stage/$name.png",[Drawing.Imaging.ImageFormat]::Png)
-    } finally { $g.Dispose(); $image.Dispose() }
-}
 # Stable order, paths and timestamps make repeated packaging comparable.
 $archive = [IO.Compression.ZipFile]::Open("$stage.xap", [IO.Compression.ZipArchiveMode]::Create)
 try {
