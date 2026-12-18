@@ -1,0 +1,10 @@
+<Project>
+  <!-- XNA uses neither desktop shader selection nor the D3D feature-level
+       overrides, which call Environment.GetEnvironmentVariable outside WP7. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'WindEngine' and '$(ILBackportTarget)' == 'wp7'">
+    <Compile Remove="Graphics/Rendering/Direct3DLevels.cs;Graphics/Rendering/Direct3DShaders.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'WindEngine.Platforms.WP7'">
+    <Using Include="Microsoft.Xna.Framework.Graphics.GraphicsProfile" Alias="GraphicsProfile" />
+  </ItemGroup>
+</Project>

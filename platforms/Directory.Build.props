@@ -8,8 +8,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Flipside.OpenHarmony'">
     <ApplicationTitle>Flipside</ApplicationTitle>
     <ApplicationId>org.windengine.flipside</ApplicationId>
-    <ApplicationVersion>2</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.2</ApplicationDisplayVersion>
     <!-- Preserve existing desktop save locations. -->
     <ApplicationId Condition="'$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.Windows'">Flipside</ApplicationId>
     <WindEngineGenerateAppInfo Condition="'$(MSBuildProjectName)' == 'Flipside.Windows' or '$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.macOS' or '$(MSBuildProjectName)' == 'Flipside.Windows.Legacy'">true</WindEngineGenerateAppInfo>

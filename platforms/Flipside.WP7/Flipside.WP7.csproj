@@ -10,10 +10,11 @@
     <WindEngineAppPlatform>wp7</WindEngineAppPlatform>
     <WindPhoneProductId>{7E60D331-145F-4B59-A8E7-B30A76A8D884}</WindPhoneProductId>
     <ApplicationTitle>Flipside Full</ApplicationTitle>
-    <WindEngineFourPartVersion>1.0.0.0</WindEngineFourPartVersion>
+    <WindEngineFourPartVersion>1.0.1.0</WindEngineFourPartVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+    <PackageReference Include="ILBackport.Build" Version="[0.1.0-preview.22]" GeneratePathProperty="true" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="StagePhoneShell" AfterTargets="Build" DependsOnTargets="WindEngineApplicationMetadata;WindEngineIncludeAppIcon">
     <ItemGroup>

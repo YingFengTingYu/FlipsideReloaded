@@ -7,8 +7,8 @@
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <VitaTitleId>FLIP00001</VitaTitleId>
     <WindEngineAppPlatform>vita</WindEngineAppPlatform>
-    <!-- Keep the workload's original release version for existing FLIP00001 installs. -->
-    <VitaVersion Condition="'$(VitaVersion)' == ''">01.00</VitaVersion>
+    <!-- Existing FLIP00001 installs started at 01.00. -->
+    <VitaVersion Condition="'$(VitaVersion)' == ''">01.01</VitaVersion>
     <VitaNativeHeapMiB>64</VitaNativeHeapMiB>
   </PropertyGroup>
 </Project>

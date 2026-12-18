@@ -11,13 +11,19 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $project = "$PSScriptRoot/Flipside.WP7.csproj"
 $properties = @("-p:PhoneRefs=$PhoneRefs", "-p:WindEngineRoot=$WindEngine")
 $previousSources = $env:RestoreSources
+$previousTargets = $env:CustomBeforeMicrosoftCommonTargets
 try {
-    if (!$previousSources -and $WindEngine -ne [IO.Path]::GetFullPath("$root/../WindEngine")) {
+    # ILBackport launches a separate MSBuild process for the engine conversion.
+    $env:CustomBeforeMicrosoftCommonTargets = "$PSScriptRoot/PhoneEngine.targets"
+    if (!$previousSources -and !$env:RestoreConfigFile -and $WindEngine -ne [IO.Path]::GetFullPath("$root/../WindEngine")) {
         $env:RestoreSources = "$WindEngine/artifacts/packages;https://api.nuget.org/v3/index.json"
     }
     dotnet build $project -c Release @properties
     if ($LASTEXITCODE) { throw 'WP7 build failed.' }
-} finally { $env:RestoreSources = $previousSources }
+} finally {
+    $env:RestoreSources = $previousSources
+    $env:CustomBeforeMicrosoftCommonTargets = $previousTargets
+}
 
 $package = dotnet msbuild $project @properties -getProperty:PkgILBackport_Build
 if ($LASTEXITCODE -or !$package) { throw 'ILBackport.Build was not restored.' }
@@ -35,7 +41,7 @@ foreach ($name in 'Game','Network','Client') {
 $dest = "$root/artifacts/wp7"
 $stage = (New-Item -Type Directory "$dest/package-$([Guid]::NewGuid().ToString('N'))").FullName
 $dependencies = @(Get-Content "$build/Client/references.txt")
-$files = $dependencies + @('WindEngine.Platforms.WP7.dll','Flipside.WP7.dll')
+$files = $dependencies + @('WindEngine.Graphics.Xna.dll','WindEngine.Platforms.WP7.dll','Flipside.WP7.dll')
 $parts = foreach ($file in $files) {
     if ($dependencies -contains $file -and (Get-FileHash "$bin/$file").Hash -ne (Get-FileHash "$build/Client/$file").Hash) {
         throw "Stale phone assembly $file"
@@ -44,8 +50,9 @@ $parts = foreach ($file in $files) {
     '    <AssemblyPart x:Name="{0}" Source="{1}" />' -f [IO.Path]::GetFileNameWithoutExtension($file),$file
 }
 $names = @(Get-ChildItem "$stage/*.dll" | ForEach-Object BaseName)
-dotnet "$package/tools/net10.0/ILBackport.dll" verify $stage $PhoneRefs @names
-if ($LASTEXITCODE) { throw 'Invalid WP7 SDK reference or unsafe IL.' }
+# The XNA driver uses Microsoft.Phone. The engine verifier also loads the phone service references.
+& "$WindEngine/src/platforms/WindEngine.Platforms.WP7/Test-PhoneAssemblies.ps1" `
+    -Package $package -Directory $stage -PhoneRefs $PhoneRefs -Names $names
 @"
 <Deployment xmlns="http://schemas.microsoft.com/client/2007/deployment" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             RuntimeVersion="3.0" EntryPointAssembly="Flipside.WP7" EntryPointType="Flipside.Phone.PhoneGame">

@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'Linux', 'Switch', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
+    [ValidateSet('Windows', 'WindowsLegacy', 'WP7', 'Linux', 'Switch', 'Vita', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -40,7 +40,10 @@ if (!$Revision) {
 if ($ResolveRevision) { return $Revision }
 
 $platformProjects = @{
-    Windows = @('Direct3D9', 'Direct3D11', 'Direct3D12', 'OpenGL', 'Vulkan')
+    Windows = @('Direct3D8', 'Direct3D9', 'Direct3D10', 'Direct3D11', 'Direct3D12', 'OpenGL', 'Vulkan')
+    WindowsLegacy = @()
+    WP7 = @()
+    Vita = @('Gxm')
     Linux = @('OpenGL', 'Vulkan')
     Switch = @('OpenGL', 'Deko3d')
     Android = @('OpenGL', 'Vulkan')
@@ -112,12 +115,19 @@ $publicConfig = Join-Path $work 'public.NuGet.Config'
 
 Pack-EngineProject $coreProject
 Pack-EngineProject 'tools/WindEngine.Build/WindEngine.Build.csproj'
-Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
-foreach ($backend in (@($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique)) {
+if ($Platform -notin 'Vita', 'WP7', 'WindowsLegacy') {
+    Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
+    $backends = @($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique
+}
+foreach ($backend in $backends) {
     Pack-EngineProject "src/graphics/WindEngine.Graphics.$backend/WindEngine.Graphics.$backend.csproj"
 }
-$platformProject = if ($Platform -eq 'Switch') { 'WindEngine.Platforms.Switch.Homebrew' } else { "WindEngine.Platforms.$Platform" }
-Pack-EngineProject "src/platforms/$platformProject/$platformProject.csproj"
+# The CLR 2 and phone hosts are built from source against their target frameworks.
+if ($Platform -notin 'WP7', 'WindowsLegacy') {
+    $platformProject = "WindEngine.Platforms.$Platform"
+    if ($Platform -in 'Switch', 'Vita') { $platformProject += '.Homebrew' }
+    Pack-EngineProject "src/platforms/$platformProject/$platformProject.csproj"
+}
 
 $nugetConfig = Join-Path $work 'NuGet.Config'
 $feedXml = [Security.SecurityElement]::Escape($feed)

@@ -8,11 +8,14 @@
 
 ## 下载并开始玩
 
-登录 GitHub，打开最近一次打绿勾的 `main` 构建，在页面底部的 **Artifacts** 下载对应的包。 [打开 GitHub Actions](https://github.com/YingFengTingYu/FlipsideReloaded/actions/workflows/nativeaot.yml)
+正式版可从 [GitHub Releases](https://github.com/YingFengTingYu/FlipsideReloaded/releases/latest) 下载。要试用最新构建，请登录 GitHub，打开 [GitHub Actions](https://github.com/YingFengTingYu/FlipsideReloaded/actions/workflows/nativeaot.yml) 中最近一次打绿勾的 `main` 构建，在 **Artifacts** 里选择下表中的下载项。
 
 | 设备 | 下载项 | 怎么打开 |
 | --- | --- | --- |
 | Windows（x64） | `package-win-x64` | 解压下载包，再完整解压里面的 `Flipside-win-x64.zip`。双击 `Flipside.exe`，把 `Game.content` 留在同一文件夹。 |
+| Windows Legacy | `package-win-legacy-x86` 或 `package-win-legacy-x64` | 启用 .NET Framework 3.5，完整解压后运行 `Flipside.exe`。 |
+| Windows Phone 7.1 | `package-wp7` | 用兼容的部署工具安装 `Flipside-wp7.xap`。 |
+| PS Vita | `package-vita-arm` | 在支持自制软件的设备上安装 `Flipside-vita-arm.vpk`。 |
 | Linux（glibc） | `package-linux-<架构>` | 选择 x64、ARM64、RISC-V64 或 LoongArch64 的包。解压后运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |
 | Linux（musl） | `package-linux-musl-<架构>` | 选择对应架构的 musl 包。解压后的运行方式相同。 |
 | Nintendo Switch | `package-switch-arm64` | 将 `Flipside-switch-arm64.nro` 放入 SD 卡的 `switch/Flipside/`，从 Homebrew Menu 启动。 |
@@ -23,9 +26,7 @@
 
 点一下画面或按空格跳过片头，然后点主菜单的 **Play**。自己玩选单人，两个人共用一台设备就选双人分屏。单人赛拿第一就能解锁下一关，选关时可以看到自己的最快夺冠时间。
 
-Windows 上启用 .NET Framework 3.5 后，可[从源码构建 Windows.Legacy 版](DEVELOPMENT.md#windowslegacy-客户端)，使用 WinForms 和 Direct3D 9。
-
-Windows Phone 7.1 实验版需[从源码构建 XAP](DEVELOPMENT.md#windows-phone-71-客户端)，目前已在 WPR 兼容层验证启动和菜单操作。
+Windows Phone 7.1 版仍在试验中，目前已在 WPR 兼容层验证启动和菜单操作。开发者可参阅 [Windows Legacy](DEVELOPMENT.md#windowslegacy-客户端)、[WP7](DEVELOPMENT.md#windows-phone-71-客户端) 和 [PS Vita](platforms/Flipside.Vita.Homebrew/README.md) 的构建说明。
 
 ## 怎么开车
 

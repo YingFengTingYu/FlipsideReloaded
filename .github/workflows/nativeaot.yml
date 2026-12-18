@@ -48,6 +48,10 @@ jobs:
       matrix:
         include:
           - { platform: Windows, rid: win-x64, runner: windows-2025 }
+          - { platform: WindowsLegacy, rid: win-legacy-x86, arch: x86, runner: windows-2025 }
+          - { platform: WindowsLegacy, rid: win-legacy-x64, arch: x64, runner: windows-2025 }
+          - { platform: WP7, rid: wp7, runner: windows-2025 }
+          - { platform: Vita, rid: vita-arm, runner: windows-2025, sdk: '11.0.101' }
           - { platform: Linux, rid: linux-x64, runner: windows-2025 }
           - { platform: Linux, rid: linux-arm64, runner: windows-2025 }
           - { platform: Linux, rid: linux-riscv64, runner: windows-2025 }
@@ -56,7 +60,7 @@ jobs:
           - { platform: Linux, rid: linux-musl-arm64, runner: windows-2025 }
           - { platform: Linux, rid: linux-musl-riscv64, runner: windows-2025 }
           - { platform: Linux, rid: linux-musl-loongarch64, runner: windows-2025 }
-          - { platform: Switch, rid: switch-arm64, runner: windows-2025 }
+          - { platform: Switch, rid: switch-arm64, runner: windows-2025, sdk: '11.0.101' }
           - { platform: iOS, rid: ios-arm64, runner: xcode-27 }
           - { platform: macOS, rid: osx-arm64, runner: xcode-27 }
           - { platform: OpenHarmony, rid: openharmony-arm64, runner: ubuntu-24.04 }
@@ -69,13 +73,31 @@ jobs:
         with:
           dotnet-version: |
             10.0.x
-            ${{ matrix.platform == 'Switch' && '11.0.101' || '11.0.100' }}
+            ${{ matrix.sdk || '11.0.100' }}
 
       - name: Select the SDK used by the platform workloads
         shell: pwsh
         run: |
-          dotnet new globaljson --sdk-version ${{ matrix.platform == 'Switch' && '11.0.101' || '11.0.100' }} --roll-forward ${{ matrix.platform == 'Switch' && 'latestPatch' || 'disable' }}
+          dotnet new globaljson --sdk-version ${{ matrix.sdk || '11.0.100' }} --roll-forward ${{ matrix.platform == 'Switch' && 'latestPatch' || 'disable' }}
           dotnet --version
+
+      - name: Install the .NET 11 Vita workload
+        if: matrix.platform == 'Vita'
+        shell: pwsh
+        run: |
+          $release = 'https://github.com/YingFengTingYu/NativeAOT_vita/releases/download/vita-v11.0.1-dev.2'
+          $installer = Join-Path $env:RUNNER_TEMP install-vita.ps1
+          Invoke-WebRequest "$release/install-vita.ps1" -OutFile $installer -MaximumRetryCount 3
+          if ((Get-FileHash $installer).Hash -ne '9914585156331b22f9a9492825b883e7e6a9960f3c9faf95dc4d24391f67a89d') {
+            throw 'Unexpected Vita installer digest.'
+          }
+          # The installer checks the workload archive's pinned SHA-256 as well.
+          $root = Split-Path (Get-Command dotnet.exe).Source
+          if (Test-Path "$root/metadata/workloads/11.0.100/installertype/msi") {
+            & $installer -System
+          } else {
+            & $installer -DotNetRoot $root
+          }
 
       - name: Install the private .NET 11 libnx workload
         if: matrix.platform == 'Switch'
@@ -131,6 +153,34 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/build-windows.ps1 -OutputDirectory dist
 
+      - name: Package Windows Legacy
+        if: matrix.platform == 'WindowsLegacy'
+        shell: pwsh
+        env:
+          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
+        run: ./scripts/ci/build-windows-legacy.ps1 -Architecture ${{ matrix.arch }} -WindEngine $env:WINDENGINE_SOURCE -OutputDirectory dist
+
+      - name: Build and verify Windows Phone 7.1 XAP
+        if: matrix.platform == 'WP7'
+        shell: pwsh
+        env:
+          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP wp71
+          ./scripts/ci/setup-wp7.ps1 -Directory $sdk
+          ./platforms/Flipside.WP7/Build-Xap.ps1 -PhoneRefs "$sdk/refs" -WindEngine $env:WINDENGINE_SOURCE
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item artifacts/wp7/Flipside-Full.xap dist/Flipside-wp7.xap
+
+      - name: Package PS Vita VPK
+        if: matrix.platform == 'Vita'
+        shell: pwsh
+        run: |
+          dotnet publish platforms/Flipside.Vita.Homebrew -c Release -o artifacts/vita
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item artifacts/vita/Flipside.Vita.Homebrew.vpk dist/Flipside-vita-arm.vpk
+
       - name: Package Linux on Windows
         if: matrix.platform == 'Linux'
         shell: pwsh
@@ -139,6 +189,14 @@ jobs:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
           WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
+          if ($env:LINUX_RID -like 'linux-musl-*') {
+            # Use the same COPYRIGHT bytes when git.musl-libc.org drops runner connections.
+            $licenses = Join-Path $env:WINDENGINE_SOURCE 'tools/WindEngine.Publish/licenses.json'
+            $source = Get-Content -LiteralPath $licenses -Raw
+            $source.Replace('https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.5',
+              'https://raw.githubusercontent.com/ifduyue/musl/v1.2.5/COPYRIGHT') |
+              Set-Content -LiteralPath $licenses -Encoding utf8NoBOM -NoNewline
+          }
           if ($env:LINUX_RID -eq 'linux-loongarch64') {
             # Debian rotated this package out of the live mirror. Keep WindEngine's SHA-256 pin.
             $manifest = Join-Path $env:WINDENGINE_SOURCE 'tools/WindEngine.Publish/syslibs.json'
@@ -208,7 +266,7 @@ jobs:
       - name: Prepare Android SDK and workload
         shell: bash
         run: |
-          dotnet new globaljson --sdk-version 11.0.100 --roll-forward ${{ matrix.platform == 'Switch' && 'latestPatch' || 'disable' }}
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
           dotnet workload install android --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
 
