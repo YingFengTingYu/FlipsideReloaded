@@ -2,21 +2,21 @@ namespace Flipside.Game.Racing;
 
 internal sealed class LightTrail
 {
-    private readonly List<(b2Vec2 Position, Fix Opacity)> points = [];
+    // Trails are presentation-only. Store the world pixels once and project
+    // them for each camera without moving the older samples on every push.
+    private readonly Queue<(float X, float Y, float Opacity)> points = new(64);
     private uint color;
     public Fix length = 50;
 
     public void SetColor(Fix value) => color = (uint)value;
 
-    public void pushXY(Fix x, Fix y, Fix alpha) => pushPosition(new b2Vec2(x, y), alpha);
-
-    public void pushPosition(b2Vec2 position) => pushPosition(position, Fix.One);
-
-    public void pushPosition(b2Vec2 position, Fix alpha)
+    public void Push(Fix x, Fix y, Fix alpha)
     {
-        points.Add((position, FixMath.Max(0, FixMath.Min(alpha, 1))));
-        if (points.Count > length)
-            points.RemoveRange(0, (int)(points.Count - length));
+        points.Enqueue(((float)x * 32, (float)y * 32, (float)FixMath.Max(0, FixMath.Min(alpha, 1))));
+        // The original fractional length keeps the last partially visible segment.
+        int remove = (int)(points.Count - length);
+        while (remove-- > 0)
+            points.Dequeue();
     }
 
     public void Draw(RaceCamera view)
@@ -25,18 +25,19 @@ internal sealed class LightTrail
             return;
         float px = 0,
             py = 0;
-        for (int i = 0; i < points.Count; i++)
+        float visibleLength = (float)length;
+        int i = 0;
+        foreach (var (worldX, worldY, opacity) in points)
         {
-            var (point, opacity) = points[i];
-            float x = (float)point.x * 32 - view.scrollX,
-                y = (float)point.y * 32 - view.scrollY;
+            float x = worldX - view.scrollX,
+                y = worldY - view.scrollY;
             if (i > 0)
                 view.Add(
                     new(
                         "",
                         px,
                         py,
-                        Opacity: Math.Min(1, i * (float)opacity / (float)length),
+                        Opacity: Math.Min(1, i * opacity / visibleLength),
                         IsLine: true,
                         EndX: x,
                         EndY: y,
@@ -47,6 +48,7 @@ internal sealed class LightTrail
                 );
             px = x;
             py = y;
+            i++;
         }
     }
 }

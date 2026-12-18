@@ -24,6 +24,15 @@ namespace Flipside.Game.Racing;
 
 public class b2Distance
 {
+    private static readonly Fix RelativeTolerance = 0.01;
+    private static readonly Fix PointTolerance = 100 * Fix.Epsilon;
+    // One simplex per world. Only coordinates are retained between queries, never shapes.
+    private readonly b2Vec2[] p1s = [new(), new(), new()];
+    private readonly b2Vec2[] p2s = [new(), new(), new()];
+    private readonly b2Vec2[] points = [new(), new(), new()];
+    private readonly b2Vec2 w1 = new(), w2 = new();
+    private readonly b2Point point = new();
+
     public static int ProcessTwo(b2Vec2 x1, b2Vec2 x2, b2Vec2[] p1s, b2Vec2[] p2s, b2Vec2[] points)
     {
         b2Vec2 points_0;
@@ -109,8 +118,6 @@ public class b2Distance
         Fix acY;
         Fix bcX;
         Fix bcY;
-        Fix sn;
-        Fix sd;
         Fix tn;
         Fix td;
         Fix un;
@@ -152,9 +159,6 @@ public class b2Distance
 
         bcX = cX - bX;
         bcY = cY - bY;
-
-        sn = -(aX * abX + aY * abY);
-        sd = (bX * abX + bY * abY);
 
         tn = -(aX * acX + aY * acY);
         td = (cX * acX + cY * acY);
@@ -245,7 +249,7 @@ public class b2Distance
         Fix mX;
         Fix mY;
 
-        k_tolerance = 100.0 * Fix.Epsilon;
+        k_tolerance = PointTolerance;
         for (i = 0; i < pointCount; ++i)
         {
             points_i = points[i];
@@ -273,20 +277,18 @@ public class b2Distance
         b2XForm xf1,
         IB2SupportMap shape2,
         b2XForm xf2
-    )
+    ) => new b2Distance().ComputeGeneric(x1, x2, shape1, xf1, shape2, xf2);
+
+    private Fix ComputeGeneric(b2Vec2 x1, b2Vec2 x2, IB2SupportMap shape1, b2XForm xf1,
+        IB2SupportMap shape2, b2XForm xf2)
     {
         b2Vec2 tVec;
-        b2Vec2[] p1s = [new b2Vec2(), new b2Vec2(), new b2Vec2()];
-        b2Vec2[] p2s = [new b2Vec2(), new b2Vec2(), new b2Vec2()];
-        b2Vec2[] points = [new b2Vec2(), new b2Vec2(), new b2Vec2()];
         int pointCount;
         Fix vSqr;
         int maxIterations;
         int iter;
         Fix vX;
         Fix vY;
-        var w1 = new b2Vec2();
-        var w2 = new b2Vec2();
         Fix wX;
         Fix wY;
         Fix vw;
@@ -295,9 +297,8 @@ public class b2Distance
 
         pointCount = 0;
 
-        x1.SetV(shape1.GetFirstVertex(xf1));
-
-        x2.SetV(shape2.GetFirstVertex(xf2));
+        FirstVertex(shape1, xf1, x1);
+        FirstVertex(shape2, xf2, x2);
 
         vSqr = 0.0;
         maxIterations = 20;
@@ -316,7 +317,7 @@ public class b2Distance
 
             vw = (vX * wX + vY * wY);
 
-            if (vSqr - vw <= 0.01 * vSqr)
+            if (vSqr - vw <= RelativeTolerance * vSqr)
             {
                 if (pointCount == 0)
                 {
@@ -328,54 +329,19 @@ public class b2Distance
                 return FixMath.Sqrt(vSqr);
             }
 
-            switch (pointCount)
+            p1s[pointCount].SetV(w1);
+            p2s[pointCount].SetV(w2);
+            points[pointCount].Set(wX, wY);
+            if (pointCount == 0)
             {
-                case 0:
-
-                    tVec = p1s[0];
-                    tVec.SetV(w1);
-
-                    tVec = p2s[0];
-                    tVec.SetV(w2);
-
-                    tVec = points[0];
-                    tVec.x = wX;
-                    tVec.y = wY;
-
-                    x1.SetV(p1s[0]);
-
-                    x2.SetV(p2s[0]);
-                    ++pointCount;
-                    break;
-
-                case 1:
-
-                    tVec = p1s[1];
-                    tVec.SetV(w1);
-
-                    tVec = p2s[1];
-                    tVec.SetV(w2);
-
-                    tVec = points[1];
-                    tVec.x = wX;
-                    tVec.y = wY;
-                    pointCount = ProcessTwo(x1, x2, p1s, p2s, points);
-                    break;
-
-                case 2:
-
-                    tVec = p1s[2];
-                    tVec.SetV(w1);
-
-                    tVec = p2s[2];
-                    tVec.SetV(w2);
-
-                    tVec = points[2];
-                    tVec.x = wX;
-                    tVec.y = wY;
-                    pointCount = ProcessThree(x1, x2, p1s, p2s, points);
-                    break;
+                x1.SetV(w1);
+                x2.SetV(w2);
+                pointCount = 1;
             }
+            else if (pointCount == 1)
+                pointCount = ProcessTwo(x1, x2, p1s, p2s, points);
+            else
+                pointCount = ProcessThree(x1, x2, p1s, p2s, points);
 
             if (pointCount == 3)
             {
@@ -390,7 +356,7 @@ public class b2Distance
                 maxSqr = b2Math.b2Max(maxSqr, (tVec.x * tVec.x + tVec.y * tVec.y));
             }
 
-            if (pointCount == 3 || vSqr <= 100.0 * Fix.Epsilon * maxSqr)
+            if (vSqr <= PointTolerance * maxSqr)
             {
                 g_GJK_Iterations = iter;
 
@@ -404,6 +370,14 @@ public class b2Distance
 
         g_GJK_Iterations = maxIterations;
         return FixMath.Sqrt(vSqr);
+
+        static void FirstVertex(IB2SupportMap shape, b2XForm transform, b2Vec2 destination)
+        {
+            if (shape is b2PolygonShape polygon)
+                polygon.GetFirstVertex(transform, destination);
+            else
+                destination.SetV(shape.GetFirstVertex(transform));
+        }
     }
 
     public static Fix DistanceCC(
@@ -415,8 +389,6 @@ public class b2Distance
         b2XForm xf2
     )
     {
-        b2Mat22 tMat;
-        b2Vec2 tVec;
         Fix p1X;
         Fix p1Y;
         Fix p2X;
@@ -430,16 +402,8 @@ public class b2Distance
         Fix dLen;
         Fix distance;
 
-        tMat = xf1.R;
-        tVec = circle1.m_localPosition;
-        p1X = xf1.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        p1Y = xf1.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-
-        tMat = xf2.R;
-        tVec = circle2.m_localPosition;
-        p2X = xf2.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        p2Y = xf2.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-
+        circle1.WorldCenter(xf1, out p1X, out p1Y);
+        circle2.WorldCenter(xf2, out p2X, out p2Y);
         dX = p2X - p1X;
         dY = p2Y - p1Y;
         dSqr = (dX * dX + dY * dY);
@@ -489,25 +453,21 @@ public class b2Distance
         b2XForm xf1,
         b2CircleShape circle,
         b2XForm xf2
-    )
+    ) => new b2Distance().ComputePC(x1, x2, polygon, xf1, circle, xf2);
+
+    private Fix ComputePC(b2Vec2 x1, b2Vec2 x2, b2PolygonShape polygon, b2XForm xf1,
+        b2CircleShape circle, b2XForm xf2)
     {
-        b2Mat22 tMat;
-        b2Vec2 tVec;
-        b2Point point;
         Fix distance;
         Fix r;
         Fix dX;
         Fix dY;
         Fix dLen;
 
-        point = new b2Point();
+        circle.WorldCenter(xf2, out point.p.x, out point.p.y);
 
-        tVec = circle.m_localPosition;
-        tMat = xf2.R;
-        point.p.x = xf2.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        point.p.y = xf2.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-
-        distance = DistanceGeneric(x1, x2, polygon, xf1, point, b2Math.b2XForm_identity);
+        // b2Point stores world coordinates and ignores its transform.
+        distance = ComputeGeneric(x1, x2, polygon, xf1, point, xf2);
 
         r = circle.m_radius - b2Settings.b2_toiSlop;
 
@@ -543,14 +503,14 @@ public class b2Distance
         b2XForm xf1,
         b2Shape shape2,
         b2XForm xf2
-    )
+    ) => shape1 is b2CircleShape first && shape2 is b2CircleShape second
+        ? DistanceCC(x1, x2, first, xf1, second, xf2)
+        : new b2Distance().Compute(x1, x2, shape1, xf1, shape2, xf2);
+
+    internal Fix Compute(b2Vec2 x1, b2Vec2 x2, b2Shape shape1, b2XForm xf1, b2Shape shape2, b2XForm xf2)
     {
-        int type1;
-        int type2;
-
-        type1 = shape1.m_type;
-
-        type2 = shape2.m_type;
+        int type1 = shape1.m_type;
+        int type2 = shape2.m_type;
 
         if (type1 == b2Shape.e_circleShape && type2 == b2Shape.e_circleShape)
         {
@@ -559,17 +519,17 @@ public class b2Distance
 
         if (type1 == b2Shape.e_polygonShape && type2 == b2Shape.e_circleShape)
         {
-            return DistancePC(x1, x2, (b2PolygonShape)shape1, xf1, (b2CircleShape)shape2, xf2);
+            return ComputePC(x1, x2, (b2PolygonShape)shape1, xf1, (b2CircleShape)shape2, xf2);
         }
 
         if (type1 == b2Shape.e_circleShape && type2 == b2Shape.e_polygonShape)
         {
-            return DistancePC(x2, x1, (b2PolygonShape)shape2, xf2, (b2CircleShape)shape1, xf1);
+            return ComputePC(x2, x1, (b2PolygonShape)shape2, xf2, (b2CircleShape)shape1, xf1);
         }
 
         if (type1 == b2Shape.e_polygonShape && type2 == b2Shape.e_polygonShape)
         {
-            return DistanceGeneric(
+            return ComputeGeneric(
                 x1,
                 x2,
                 (b2PolygonShape)shape1,

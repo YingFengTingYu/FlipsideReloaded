@@ -18,17 +18,27 @@ internal sealed class RaceGpuEffects : IDisposable
 #endif
     private const string White = "White";
     private const string Lighten = "Lighten";
+    private const string Measure = "Measure";
     private const string Coverage = "Coverage";
     private const string Present = "Present";
 
     private readonly ResourceLease<RenderEffectDefinition> definition;
     private readonly RenderEffect effect;
+    private readonly RenderEffectAutoState passState = new();
     private RenderTargets targets;
+    private Image? stagedGlow;
+    private readonly PendingGlow[] glows = new PendingGlow[16];
+    private int glowCount;
     private readonly int maxPaneWidth;
     private readonly int maxPaneHeight;
     private (int Width, int Height) unavailablePane;
     private int paneWidth;
     private Rect panePixels;
+
+    private readonly record struct PendingGlow(Rect Bounds, float X, float Y, int Radius,
+        Matrix3x2 Inverse, float OffsetX, float OffsetY, uint Opacity, uint White);
+
+    public bool HasPendingGlows => glowCount > 0;
 
     private RaceGpuEffects(
         RenderContext context,
@@ -55,8 +65,8 @@ internal sealed class RaceGpuEffects : IDisposable
         try
         {
             RenderEffect effect = destination.GetEffect(lease.Value);
-            if (HasTechnique(effect, White) && HasTechnique(effect, Lighten) && HasTechnique(effect, Coverage) &&
-                HasTechnique(effect, Present))
+            if (HasTechnique(effect, White) && HasTechnique(effect, Lighten) && HasTechnique(effect, Measure) &&
+                HasTechnique(effect, Coverage) && HasTechnique(effect, Present))
                 return new RaceGpuEffects(destination.Context, lease, effect);
         }
         catch (NotSupportedException) when (!required)
@@ -82,6 +92,17 @@ internal sealed class RaceGpuEffects : IDisposable
         effect.SetCurrentTechnique(name);
         return effect.GetCurrentTechniqueName() == name &&
             effect.PassUsesVertexShader(0) && effect.PassUsesPixelShader(0);
+    }
+
+    private PassScope BeginPass(DrawingContext graphics)
+    {
+        passState.Reset(graphics, effect);
+        return new PassScope(passState);
+    }
+
+    private readonly struct PassScope(RenderEffectAutoState state) : IDisposable
+    {
+        public void Dispose() => state.Reset();
     }
 
     public bool TryFit(DrawingContext destination, int width, int height)
@@ -136,6 +157,8 @@ internal sealed class RaceGpuEffects : IDisposable
 
     public DrawingContext BeginPane(FRect clip, int width, int height)
     {
+        glowCount = 0;
+        stagedGlow = null;
         targets.SceneGraphics.SetClipRect(clip);
         targets.SceneGraphics.Clear(Color.Transparent);
         paneWidth = width;
@@ -149,6 +172,7 @@ internal sealed class RaceGpuEffects : IDisposable
 
     public void PresentPane(DrawingContext destination, int height, bool requirePass = false)
     {
+        stagedGlow = null;
         var pane = new Rect(0, 0, paneWidth, height);
         DeviceImage scene = targets.Scene;
         if (!requirePass && paneWidth == scene.TextureWidth && height == scene.TextureHeight)
@@ -158,7 +182,7 @@ internal sealed class RaceGpuEffects : IDisposable
         }
 
         effect.SetCurrentTechnique(Present);
-        using var pass = new RenderEffectAutoState(destination, effect);
+        using var pass = BeginPass(destination);
         DrawRegion(destination, scene, pane, 0, 0, DrawMode.Normal, Color.White);
     }
 
@@ -166,7 +190,7 @@ internal sealed class RaceGpuEffects : IDisposable
     {
         effect.SetCurrentTechnique(White);
         effect.SetFloat("WhiteAmount", white / 255f);
-        using var pass = new RenderEffectAutoState(graphics, effect);
+        using var pass = BeginPass(graphics);
         frame.Draw(graphics, transform, new Color(255, 255, 255, (int)opacity));
     }
 
@@ -176,6 +200,7 @@ internal sealed class RaceGpuEffects : IDisposable
         if (region.Width == 0 || region.Height == 0)
             return;
 
+        stagedGlow = null;
         CopyBackdrop(region);
         DrawingContext atlasGraphics = targets.AtlasGraphics;
         var right = new Rect(paneWidth + region.X, region.Y, region.Width, region.Height);
@@ -198,15 +223,12 @@ internal sealed class RaceGpuEffects : IDisposable
 
         effect.SetCurrentTechnique(Lighten);
         DrawingContext sceneGraphics = targets.SceneGraphics;
-        using var pass = new RenderEffectAutoState(sceneGraphics, effect);
+        using var pass = BeginPass(sceneGraphics);
         DrawRegion(sceneGraphics, targets.Atlas, region, region.X, region.Y, DrawMode.Normal, Color.White);
 #if FLIPSIDE_SWITCH_REPLAY
         ReplayLighten++;
 #endif
     }
-
-    public static bool CanStageGlow(SpriteFrame frame, int width, int height) =>
-        frame.Image.Width <= width && frame.Image.Height <= Math.Max(height, RaceRenderer.Height);
 
     public void DrawGlow(SpriteFrame frame, Transform2D transform, RaceDraw command, uint opacity, uint white)
     {
@@ -230,32 +252,69 @@ internal sealed class RaceGpuEffects : IDisposable
         if (drawBounds.Width == 0 || drawBounds.Height == 0)
             return;
 
-        int centerX = (int)MathF.Floor(x);
-        int centerY = (int)MathF.Floor(y);
-        int radius = command.LightRadius;
-        int sampleLeft = (int)Math.Max(panePixels.X, (long)centerX - radius);
-        int sampleTop = (int)Math.Max(panePixels.Y, (long)centerY - radius);
-        int sampleRight = (int)Math.Min(panePixels.X + panePixels.Width, (long)centerX + radius + 1);
-        int sampleBottom = (int)Math.Min(panePixels.Y + panePixels.Height, (long)centerY + radius + 1);
-        CopyBackdrop(new Rect(sampleLeft, sampleTop, sampleRight - sampleLeft, sampleBottom - sampleTop));
+        // Keep the atlas bound for consecutive independent measurements. The
+        // first light whose sample could see a pending draw needs the new scene.
+        Image sprite = frame.Image;
+        if (glowCount > 0 && (!ReferenceEquals(sprite, stagedGlow) || glowCount == glows.Length ||
+            SamplesPendingGlow((int)x, (int)y, command.LightRadius)))
+            FlushGlows();
 
-        var sprite = new Rect(0, 0, frame.Image.Width, frame.Image.Height);
         DrawingContext atlasGraphics = targets.AtlasGraphics;
-        atlasGraphics.ClearRect(new Rect(paneWidth, 0, sprite.Width, sprite.Height));
-        DrawRegion(atlasGraphics, frame.Image, sprite, paneWidth, 0, DrawMode.Normal, Color.White);
+        effect.SetCurrentTechnique(Measure);
+        effect.SetVector4("LightInfo", x, y, command.LightRadius, glowCount);
+        using (BeginPass(atlasGraphics))
+            DrawRegion(atlasGraphics, targets.Scene, new Rect(0, 0, 1, 1), glowCount, 0, DrawMode.Normal, Color.White);
 
-        effect.SetCurrentTechnique(Coverage);
-        effect.SetFloat("WhiteAmount", white / 255f);
-        effect.SetVector4("LightInfo", x, y, radius, 0);
-        effect.SetVector4("LightSprite", frame.OffsetX, frame.OffsetY, sprite.Width, sprite.Height);
-        effect.SetVector4("LightTransform", inverse.M11, inverse.M21, inverse.M12, inverse.M22);
+        if (!ReferenceEquals(sprite, stagedGlow))
+        {
+            atlasGraphics.ClearRect(new Rect(paneWidth, 0, sprite.Width, sprite.Height));
+            DrawRegion(atlasGraphics, sprite, new Rect(0, 0, sprite.Width, sprite.Height), paneWidth, 0,
+                DrawMode.Normal, Color.White);
+            stagedGlow = sprite;
+        }
+
+        glows[glowCount++] = new(drawBounds, x, y, command.LightRadius, inverse, frame.OffsetX, frame.OffsetY,
+            opacity, white);
+    }
+
+    private bool SamplesPendingGlow(int x, int y, long radius)
+    {
+        for (int i = 0; i < glowCount; i++)
+        {
+            Rect r = glows[i].Bounds;
+            if (x + radius >= r.X && x - radius < r.X + r.Width &&
+                y + radius >= r.Y && y - radius < r.Y + r.Height)
+                return true;
+        }
+        return false;
+    }
+
+    public void FlushGlows()
+    {
+        if (glowCount == 0)
+            return;
+
+        Image sprite = stagedGlow!;
         DrawingContext sceneGraphics = targets.SceneGraphics;
-        using var pass = new RenderEffectAutoState(sceneGraphics, effect);
-        DrawRegion(sceneGraphics, targets.Atlas, drawBounds, drawBounds.X, drawBounds.Y, DrawMode.Screen,
-            new Color(255, 255, 255, (int)opacity));
+        effect.SetCurrentTechnique(Coverage);
+        for (int i = 0; i < glowCount; i++)
+        {
+            ref readonly PendingGlow glow = ref glows[i];
+            Rect bounds = glow.Bounds;
+            Matrix3x2 inverse = glow.Inverse;
+            if (glowCount > 1)
+                effect.SetVector4("LightInfo", glow.X, glow.Y, glow.Radius, i);
+            effect.SetFloat("WhiteAmount", glow.White / 255f);
+            effect.SetVector4("LightSprite", glow.OffsetX, glow.OffsetY, sprite.Width, sprite.Height);
+            effect.SetVector4("LightTransform", inverse.M11, inverse.M21, inverse.M12, inverse.M22);
+            using var pass = BeginPass(sceneGraphics);
+            DrawRegion(sceneGraphics, targets.Atlas, bounds, bounds.X, bounds.Y, DrawMode.Screen,
+                new Color(255, 255, 255, (int)glow.Opacity));
+        }
 #if FLIPSIDE_SWITCH_REPLAY
-        ReplayGlow++;
+        ReplayGlow += glowCount;
 #endif
+        glowCount = 0;
     }
 
     private void CopyBackdrop(Rect region)
@@ -278,10 +337,11 @@ internal sealed class RaceGpuEffects : IDisposable
     {
         float x = transform.M02 + transform.M00 * frame.OffsetX + transform.M01 * frame.OffsetY;
         float y = transform.M12 + transform.M10 * frame.OffsetX + transform.M11 * frame.OffsetY;
-        float ux = transform.M00 * frame.Image.Width;
-        float uy = transform.M10 * frame.Image.Width;
-        float vx = transform.M01 * frame.Image.Height;
-        float vy = transform.M11 * frame.Image.Height;
+        Image image = frame.Image;
+        float ux = transform.M00 * image.Width;
+        float uy = transform.M10 * image.Width;
+        float vx = transform.M01 * image.Height;
+        float vy = transform.M11 * image.Height;
         return new FRect(x + MathF.Min(ux, 0) + MathF.Min(vx, 0), y + MathF.Min(uy, 0) + MathF.Min(vy, 0),
             MathF.Abs(ux) + MathF.Abs(vx), MathF.Abs(uy) + MathF.Abs(vy));
     }
@@ -302,6 +362,7 @@ internal sealed class RaceGpuEffects : IDisposable
     public void Dispose()
     {
         var cleanup = new DisposalBatch();
+        cleanup.Dispose(passState);
         cleanup.Dispose(targets);
         cleanup.Dispose(definition);
         cleanup.ThrowIfFailed("Failed to release race effects.");

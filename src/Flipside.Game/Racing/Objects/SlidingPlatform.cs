@@ -3,7 +3,7 @@ namespace Flipside.Game.Racing;
 
 internal class SlidingPlatform : ActiveObject
 {
-    private Fix halfCycleFrames = 50;
+    private int halfCycleFrames = 50;
 
     private Fix maxTileX;
 
@@ -50,14 +50,8 @@ internal class SlidingPlatform : ActiveObject
 
     public override void advance()
     {
-        if (game.frameNumber % (halfCycleFrames * 2) < halfCycleFrames)
-        {
-            body.SetLinearVelocity(new b2Vec2(horizontalSpeed * 2, verticalSpeed * 2));
-        }
-        else
-        {
-            body.SetLinearVelocity(new b2Vec2(-horizontalSpeed * 2, -verticalSpeed * 2));
-        }
+        Fix direction = game.frameNumber % (halfCycleFrames * 2) < halfCycleFrames ? 2 : -2;
+        body.GetLinearVelocity().Set(horizontalSpeed * direction, verticalSpeed * direction);
         body.WakeUp();
     }
 
@@ -185,7 +179,7 @@ internal class SlidingPlatform : ActiveObject
     internal override void WriteState(ref RaceSession.RaceHash hash)
     {
         base.WriteState(ref hash);
-        hash.Add(halfCycleFrames);
+        hash.Add((Fix)halfCycleFrames);
         hash.Add(maxTileX);
         hash.Add(minTileX);
         hash.Add(travelTilesX);

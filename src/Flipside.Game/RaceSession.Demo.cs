@@ -11,11 +11,17 @@ public sealed record TitleRaceFrame(
     // Only live frames have motion data. The embedded opening precedes the first camera update.
     internal readonly record struct Car(Range Parts, int Respawns, Range Trail, Range SecondTrail);
     internal Car[] Cars { get; init; } = [];
+    internal int OriginalCount { get; init; } = Original.Length;
+    internal int WorldCount { get; init; } = World.Length;
 }
 
 public sealed partial class RaceSession
 {
-    public TitleRaceFrame CaptureTitleFrame()
+    public TitleRaceFrame CaptureTitleFrame() => CaptureTitleFrame(null);
+
+    // Only the menu producer recycles retired snapshots. Public captures keep
+    // independent, exact-length arrays and can be retained indefinitely.
+    internal TitleRaceFrame CaptureTitleFrame(TitleRaceFrame? retired)
     {
         if (Track != 0 || !Demo)
             throw new InvalidOperationException("A title frame requires the demo race.");
@@ -24,10 +30,10 @@ public sealed partial class RaceSession
         int levelHeight = game.level.gridHeight * 64;
         var drawing = PrepareDrawing(0, levelWidth, levelHeight, includeTrails: false);
         // A viewport the size of the level has zero scroll on both axes.
-        var world = CollectionsMarshal.AsSpan(drawing.Camera.Commands)[drawing.SkylineEnd..drawing.WorldEnd].ToArray();
+        var world = CollectionsMarshal.AsSpan(drawing.Camera.Commands)[drawing.SkylineEnd..drawing.WorldEnd];
         var original = PrepareDrawing(0, RaceCamera.OriginalWidth);
         var camera = original.Camera;
-        var cars = new TitleRaceFrame.Car[CarCount];
+        var cars = retired?.Cars.Length == CarCount ? retired.Cars : new TitleRaceFrame.Car[CarCount];
         for (int i = 0; i < cars.Length; i++)
         {
             var car = drawing.Cars[i];
@@ -36,9 +42,20 @@ public sealed partial class RaceSession
                 original.Trails[2 * i].Range, original.Trails[2 * i + 1].Range);
         }
         return new(levelWidth, camera.TargetScrollX, SkylineY(camera.scrollY, RaceCamera.OriginalHeight), camera.scrollX,
-            camera.Commands.ToArray(), world, drawing.TrailsStart - drawing.SkylineEnd,
+            Capture(CollectionsMarshal.AsSpan(camera.Commands), retired?.Original), Capture(world, retired?.World),
+            drawing.TrailsStart - drawing.SkylineEnd,
             original.TrailsStart, original.TrailsEnd - original.TrailsStart, levelHeight, camera.TargetScrollY, camera.scrollY)
-            { Cars = cars };
+            { Cars = cars, OriginalCount = camera.Commands.Count, WorldCount = world.Length };
+
+        static RaceDraw[] Capture(ReadOnlySpan<RaceDraw> commands, RaceDraw[]? storage)
+        {
+            if (storage is null)
+                return commands.ToArray();
+            if (storage.Length < commands.Length)
+                storage = new RaceDraw[Math.Max(commands.Length, storage.Length * 5 / 4)];
+            commands.CopyTo(storage);
+            return storage;
+        }
     }
 
     public static IReadOnlyList<RaceDraw> DrawTitleFrame(TitleRaceFrame frame, int width, List<RaceDraw> output,
@@ -50,7 +67,13 @@ public sealed partial class RaceSession
             previous.Cars.Length != frame.Cars.Length || previous.Cars[0].Respawns != frame.Cars[0].Respawns)
             previous = null;
         if (previous is null && width == RaceCamera.OriginalWidth && height == RaceCamera.OriginalHeight)
-            return frame.Original;
+        {
+            if (frame.OriginalCount == frame.Original.Length)
+                return frame.Original;
+            output.Clear();
+            output.AddRange(frame.Original.AsSpan(0, frame.OriginalCount));
+            return output;
+        }
 
         float alpha = Math.Clamp(interpolation, 0, 1);
         var (x, y, skyX, skyY) = TitleView(frame, width, height);
@@ -77,7 +100,7 @@ public sealed partial class RaceSession
         else
             BlendTitleCars(previous, frame, output, worldStart, alpha);
         int trailsEnd = output.Count;
-        output.AddRange(frame.World.AsSpan(frame.ForegroundStart));
+        output.AddRange(frame.World.AsSpan(frame.ForegroundStart, frame.WorldCount - frame.ForegroundStart));
 
         // Project and cull in place after blending, so tiles can enter from either edge.
         var commands = CollectionsMarshal.AsSpan(output);

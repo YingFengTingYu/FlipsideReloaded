@@ -131,83 +131,60 @@ public class b2RevoluteJoint : b2Joint
         m_enableMotor = def.enableMotor;
     }
 
-    private b2Mat22 K = new b2Mat22();
+    private readonly b2Mat22 K = new();
+    private Fix r1X, r1Y, r2X, r2Y;
 
-    private b2Mat22 K1 = new b2Mat22();
+    // A rounded fixed-point square root is at most s when its integer
+    // radicand is at most s*s + s. Compute that exact boundary once.
+    private static readonly Fix PositionToleranceSquared = Fix.FromRaw(
+        (b2Settings.b2_linearSlop.Raw * (b2Settings.b2_linearSlop.Raw + 1)) >> Fix.FractionalBits);
 
-    private b2Mat22 K2 = new b2Mat22();
+    private static void Offset(b2Body body, b2Vec2 anchor, out Fix x, out Fix y)
+    {
+        Fix dx = anchor.x - body.m_sweep.localCenter.x;
+        Fix dy = anchor.y - body.m_sweep.localCenter.y;
+        if (dx == 0 && dy == 0)
+        {
+            x = y = Fix.Zero;
+            return;
+        }
+        var rotation = body.m_xf.R;
+        x = rotation.col1.x * dx + rotation.col2.x * dy;
+        y = rotation.col1.y * dx + rotation.col2.y * dy;
+    }
 
-    private b2Mat22 K3 = new b2Mat22();
+    private void UpdatePivot()
+    {
+        Offset(m_body1, m_localAnchor1, out r1X, out r1Y);
+        Offset(m_body2, m_localAnchor2, out r2X, out r2Y);
+
+        // The two off-diagonal entries are equal. Keep each inertia product
+        // left-associated so fixed-point rounding matches the original solver.
+        Fix mass = m_body1.m_invMass + m_body2.m_invMass;
+        Fix x1 = m_body1.m_invI * r1X, x2 = m_body2.m_invI * r2X;
+        K.col1.x = mass + m_body1.m_invI * r1Y * r1Y + m_body2.m_invI * r2Y * r2Y;
+        K.col2.x = K.col1.y = -x1 * r1Y - x2 * r2Y;
+        K.col2.y = mass + x1 * r1X + x2 * r2X;
+    }
 
     public override void InitVelocityConstraints(b2TimeStep step)
     {
-        b2Body b1 = default;
-        b2Body b2 = default;
-        b2Mat22 tMat = default;
-        Fix tX = Fix.NaN;
-        Fix r1X = Fix.NaN;
-        Fix r1Y = Fix.NaN;
-        Fix r2X = Fix.NaN;
-        Fix r2Y = Fix.NaN;
-        Fix invMass1 = Fix.NaN;
-        Fix invMass2 = Fix.NaN;
-        Fix invI1 = Fix.NaN;
-        Fix invI2 = Fix.NaN;
-        Fix jointAngle = Fix.NaN;
-        b1 = m_body1;
-        b2 = m_body2;
-
-        tMat = b1.m_xf.R;
-        r1X = m_localAnchor1.x - b1.m_sweep.localCenter.x;
-        r1Y = m_localAnchor1.y - b1.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r1X + tMat.col2.x * r1Y);
-        r1Y = (tMat.col1.y * r1X + tMat.col2.y * r1Y);
-        r1X = tX;
-
-        tMat = b2.m_xf.R;
-        r2X = m_localAnchor2.x - b2.m_sweep.localCenter.x;
-        r2Y = m_localAnchor2.y - b2.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r2X + tMat.col2.x * r2Y);
-        r2Y = (tMat.col1.y * r2X + tMat.col2.y * r2Y);
-        r2X = tX;
-
-        invMass1 = b1.m_invMass;
-        invMass2 = b2.m_invMass;
-        invI1 = b1.m_invI;
-        invI2 = b2.m_invI;
-
-        K1.col1.x = invMass1 + invMass2;
-        K1.col2.x = 0.0;
-        K1.col1.y = 0.0;
-        K1.col2.y = invMass1 + invMass2;
-
-        K2.col1.x = invI1 * r1Y * r1Y;
-        K2.col2.x = -invI1 * r1X * r1Y;
-        K2.col1.y = -invI1 * r1X * r1Y;
-        K2.col2.y = invI1 * r1X * r1X;
-
-        K3.col1.x = invI2 * r2Y * r2Y;
-        K3.col2.x = -invI2 * r2X * r2Y;
-        K3.col1.y = -invI2 * r2X * r2Y;
-        K3.col2.y = invI2 * r2X * r2X;
-
-        K.SetM(K1);
-        K.AddM(K2);
-        K.AddM(K3);
-
+        var b1 = m_body1;
+        var b2 = m_body2;
+        // The anchors stay fixed throughout all velocity iterations of this step.
+        UpdatePivot();
         K.Invert(m_pivotMass);
-
-        m_motorMass = 1.0 / (invI1 + invI2);
+        m_motorMass = 1 / (b1.m_invI + b2.m_invI);
 
         if (m_enableMotor == false)
         {
-            m_motorForce = 0.0;
+            m_motorForce = 0;
         }
 
         if (m_enableLimit)
         {
-            jointAngle = b2.m_sweep.a - b1.m_sweep.a - m_referenceAngle;
-            if (b2Math.b2Abs(m_upperAngle - m_lowerAngle) < 2.0 * b2Settings.b2_angularSlop)
+            Fix jointAngle = b2.m_sweep.a - b1.m_sweep.a - m_referenceAngle;
+            if (b2Math.b2Abs(m_upperAngle - m_lowerAngle) < 2 * b2Settings.b2_angularSlop)
             {
                 m_limitState = e_equalLimits;
             }
@@ -215,7 +192,7 @@ public class b2RevoluteJoint : b2Joint
             {
                 if (m_limitState != e_atLowerLimit)
                 {
-                    m_limitForce = 0.0;
+                    m_limitForce = 0;
                 }
                 m_limitState = e_atLowerLimit;
             }
@@ -223,108 +200,75 @@ public class b2RevoluteJoint : b2Joint
             {
                 if (m_limitState != e_atUpperLimit)
                 {
-                    m_limitForce = 0.0;
+                    m_limitForce = 0;
                 }
                 m_limitState = e_atUpperLimit;
             }
             else
             {
                 m_limitState = e_inactiveLimit;
-                m_limitForce = 0.0;
+                m_limitForce = 0;
             }
         }
         else
         {
-            m_limitForce = 0.0;
+            m_limitForce = 0;
         }
 
         if (step.warmStarting)
         {
-            b1.m_linearVelocity.x -= step.dt * invMass1 * m_pivotForce.x;
-            b1.m_linearVelocity.y -= step.dt * invMass1 * m_pivotForce.y;
+            Fix linear1 = step.dt * b1.m_invMass;
+            b1.m_linearVelocity.x -= linear1 * m_pivotForce.x;
+            b1.m_linearVelocity.y -= linear1 * m_pivotForce.y;
 
             b1.m_angularVelocity -=
                 step.dt
-                * invI1
+                * b1.m_invI
                 * ((r1X * m_pivotForce.y - r1Y * m_pivotForce.x) + m_motorForce + m_limitForce);
 
-            b2.m_linearVelocity.x += step.dt * invMass2 * m_pivotForce.x;
-            b2.m_linearVelocity.y += step.dt * invMass2 * m_pivotForce.y;
+            Fix linear2 = step.dt * b2.m_invMass;
+            b2.m_linearVelocity.x += linear2 * m_pivotForce.x;
+            b2.m_linearVelocity.y += linear2 * m_pivotForce.y;
 
             b2.m_angularVelocity +=
                 step.dt
-                * invI2
+                * b2.m_invI
                 * ((r2X * m_pivotForce.y - r2Y * m_pivotForce.x) + m_motorForce + m_limitForce);
         }
         else
         {
             m_pivotForce.SetZero();
-            m_motorForce = 0.0;
-            m_limitForce = 0.0;
+            m_motorForce = 0;
+            m_limitForce = 0;
         }
 
-        m_limitPositionImpulse = 0.0;
+        m_limitPositionImpulse = 0;
     }
 
     public override void SolveVelocityConstraints(b2TimeStep step)
     {
-        b2Body b1 = default;
-        b2Body b2 = default;
-        b2Mat22 tMat = default;
-        Fix tX = Fix.NaN;
-        Fix r1X = Fix.NaN;
-        Fix r1Y = Fix.NaN;
-        Fix r2X = Fix.NaN;
-        Fix r2Y = Fix.NaN;
-        Fix oldLimitForce = Fix.NaN;
-        Fix pivotCdotX = Fix.NaN;
-        Fix pivotCdotY = Fix.NaN;
-        Fix pivotForceX = Fix.NaN;
-        Fix pivotForceY = Fix.NaN;
-        Fix PX = Fix.NaN;
-        Fix PY = Fix.NaN;
-        Fix motorCdot = Fix.NaN;
-        Fix motorForce = Fix.NaN;
-        Fix oldMotorForce = Fix.NaN;
-        Fix limitCdot = Fix.NaN;
-        Fix limitForce = Fix.NaN;
-        b1 = m_body1;
-        b2 = m_body2;
-
-        tMat = b1.m_xf.R;
-        r1X = m_localAnchor1.x - b1.m_sweep.localCenter.x;
-        r1Y = m_localAnchor1.y - b1.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r1X + tMat.col2.x * r1Y);
-        r1Y = (tMat.col1.y * r1X + tMat.col2.y * r1Y);
-        r1X = tX;
-
-        tMat = b2.m_xf.R;
-        r2X = m_localAnchor2.x - b2.m_sweep.localCenter.x;
-        r2Y = m_localAnchor2.y - b2.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r2X + tMat.col2.x * r2Y);
-        r2Y = (tMat.col1.y * r2X + tMat.col2.y * r2Y);
-        r2X = tX;
-
-        pivotCdotX =
+        var b1 = m_body1;
+        var b2 = m_body2;
+        Fix pivotCdotX =
             b2.m_linearVelocity.x
             + (-b2.m_angularVelocity * r2Y)
             - b1.m_linearVelocity.x
             - (-b1.m_angularVelocity * r1Y);
-        pivotCdotY =
+        Fix pivotCdotY =
             b2.m_linearVelocity.y
             + (b2.m_angularVelocity * r2X)
             - b1.m_linearVelocity.y
             - (b1.m_angularVelocity * r1X);
 
-        pivotForceX =
+        Fix pivotForceX =
             -step.inv_dt * (m_pivotMass.col1.x * pivotCdotX + m_pivotMass.col2.x * pivotCdotY);
-        pivotForceY =
+        Fix pivotForceY =
             -step.inv_dt * (m_pivotMass.col1.y * pivotCdotX + m_pivotMass.col2.y * pivotCdotY);
         m_pivotForce.x += pivotForceX;
         m_pivotForce.y += pivotForceY;
 
-        PX = step.dt * pivotForceX;
-        PY = step.dt * pivotForceY;
+        Fix PX = step.dt * pivotForceX;
+        Fix PY = step.dt * pivotForceY;
 
         b1.m_linearVelocity.x -= b1.m_invMass * PX;
         b1.m_linearVelocity.y -= b1.m_invMass * PY;
@@ -338,9 +282,9 @@ public class b2RevoluteJoint : b2Joint
 
         if (m_enableMotor && m_limitState != e_equalLimits)
         {
-            motorCdot = b2.m_angularVelocity - b1.m_angularVelocity - m_motorSpeed;
-            motorForce = -step.inv_dt * m_motorMass * motorCdot;
-            oldMotorForce = m_motorForce;
+            Fix motorCdot = b2.m_angularVelocity - b1.m_angularVelocity - m_motorSpeed;
+            Fix motorForce = -step.inv_dt * m_motorMass * motorCdot;
+            Fix oldMotorForce = m_motorForce;
             m_motorForce = b2Math.b2Clamp(
                 m_motorForce + motorForce,
                 -m_maxMotorTorque,
@@ -354,8 +298,8 @@ public class b2RevoluteJoint : b2Joint
 
         if (m_enableLimit && m_limitState != e_inactiveLimit)
         {
-            limitCdot = b2.m_angularVelocity - b1.m_angularVelocity;
-            limitForce = -step.inv_dt * m_motorMass * limitCdot;
+            Fix limitCdot = b2.m_angularVelocity - b1.m_angularVelocity;
+            Fix limitForce = -step.inv_dt * m_motorMass * limitCdot;
 
             if (m_limitState == e_equalLimits)
             {
@@ -363,14 +307,14 @@ public class b2RevoluteJoint : b2Joint
             }
             else if (m_limitState == e_atLowerLimit)
             {
-                oldLimitForce = m_limitForce;
-                m_limitForce = b2Math.b2Max(m_limitForce + limitForce, 0.0);
+                Fix oldLimitForce = m_limitForce;
+                m_limitForce = b2Math.b2Max(m_limitForce + limitForce, 0);
                 limitForce = m_limitForce - oldLimitForce;
             }
             else if (m_limitState == e_atUpperLimit)
             {
-                oldLimitForce = m_limitForce;
-                m_limitForce = b2Math.b2Min(m_limitForce + limitForce, 0.0);
+                Fix oldLimitForce = m_limitForce;
+                m_limitForce = b2Math.b2Min(m_limitForce + limitForce, 0);
                 limitForce = m_limitForce - oldLimitForce;
             }
 
@@ -383,90 +327,16 @@ public class b2RevoluteJoint : b2Joint
 
     public override bool SolvePositionConstraints()
     {
-        Fix oldLimitImpulse = Fix.NaN;
-        Fix limitC = Fix.NaN;
-        b2Body b1 = default;
-        b2Body b2 = default;
-        Fix positionError = Fix.NaN;
-        b2Mat22 tMat = default;
-        Fix r1X = Fix.NaN;
-        Fix r1Y = Fix.NaN;
-        Fix tX = Fix.NaN;
-        Fix r2X = Fix.NaN;
-        Fix r2Y = Fix.NaN;
-        Fix p1X = Fix.NaN;
-        Fix p1Y = Fix.NaN;
-        Fix p2X = Fix.NaN;
-        Fix p2Y = Fix.NaN;
-        Fix ptpCX = Fix.NaN;
-        Fix ptpCY = Fix.NaN;
-        Fix invMass1 = Fix.NaN;
-        Fix invMass2 = Fix.NaN;
-        Fix invI1 = Fix.NaN;
-        Fix invI2 = Fix.NaN;
-        Fix impulseX = Fix.NaN;
-        Fix impulseY = Fix.NaN;
-        Fix angularError = Fix.NaN;
-        Fix angle = Fix.NaN;
-        Fix limitImpulse = Fix.NaN;
-        b1 = m_body1;
-        b2 = m_body2;
-
-        positionError = 0.0;
-
-        tMat = b1.m_xf.R;
-        r1X = m_localAnchor1.x - b1.m_sweep.localCenter.x;
-        r1Y = m_localAnchor1.y - b1.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r1X + tMat.col2.x * r1Y);
-        r1Y = (tMat.col1.y * r1X + tMat.col2.y * r1Y);
-        r1X = tX;
-
-        tMat = b2.m_xf.R;
-        r2X = m_localAnchor2.x - b2.m_sweep.localCenter.x;
-        r2Y = m_localAnchor2.y - b2.m_sweep.localCenter.y;
-        tX = (tMat.col1.x * r2X + tMat.col2.x * r2Y);
-        r2Y = (tMat.col1.y * r2X + tMat.col2.y * r2Y);
-        r2X = tX;
-
-        p1X = b1.m_sweep.c.x + r1X;
-        p1Y = b1.m_sweep.c.y + r1Y;
-
-        p2X = b2.m_sweep.c.x + r2X;
-        p2Y = b2.m_sweep.c.y + r2Y;
-
-        ptpCX = p2X - p1X;
-        ptpCY = p2Y - p1Y;
-
-        positionError = FixMath.Sqrt(ptpCX * ptpCX + ptpCY * ptpCY);
-
-        invMass1 = b1.m_invMass;
-        invMass2 = b2.m_invMass;
-
-        invI1 = b1.m_invI;
-        invI2 = b2.m_invI;
-
-        K1.col1.x = invMass1 + invMass2;
-        K1.col2.x = 0.0;
-        K1.col1.y = 0.0;
-        K1.col2.y = invMass1 + invMass2;
-
-        K2.col1.x = invI1 * r1Y * r1Y;
-        K2.col2.x = -invI1 * r1X * r1Y;
-        K2.col1.y = -invI1 * r1X * r1Y;
-        K2.col2.y = invI1 * r1X * r1X;
-
-        K3.col1.x = invI2 * r2Y * r2Y;
-        K3.col2.x = -invI2 * r2X * r2Y;
-        K3.col1.y = -invI2 * r2X * r2Y;
-        K3.col2.y = invI2 * r2X * r2X;
-
-        K.SetM(K1);
-        K.AddM(K2);
-        K.AddM(K3);
+        var b1 = m_body1;
+        var b2 = m_body2;
+        UpdatePivot();
+        Fix ptpCX = (b2.m_sweep.c.x + r2X) - (b1.m_sweep.c.x + r1X);
+        Fix ptpCY = (b2.m_sweep.c.y + r2Y) - (b1.m_sweep.c.y + r1Y);
+        Fix positionErrorSquared = ptpCX * ptpCX + ptpCY * ptpCY;
 
         K.Solve(tImpulse, -ptpCX, -ptpCY);
-        impulseX = tImpulse.x;
-        impulseY = tImpulse.y;
+        Fix impulseX = tImpulse.x;
+        Fix impulseY = tImpulse.y;
 
         b1.m_sweep.c.x -= b1.m_invMass * impulseX;
         b1.m_sweep.c.y -= b1.m_invMass * impulseY;
@@ -478,15 +348,12 @@ public class b2RevoluteJoint : b2Joint
 
         b2.m_sweep.a += b2.m_invI * (r2X * impulseY - r2Y * impulseX);
 
-        b1.SynchronizeTransform();
-        b2.SynchronizeTransform();
-
-        angularError = 0.0;
+        Fix angularError = Fix.Zero;
 
         if (m_enableLimit && m_limitState != e_inactiveLimit)
         {
-            angle = b2.m_sweep.a - b1.m_sweep.a - m_referenceAngle;
-            limitImpulse = 0.0;
+            Fix angle = b2.m_sweep.a - b1.m_sweep.a - m_referenceAngle;
+            Fix limitC, limitImpulse = Fix.Zero;
 
             if (m_limitState == e_equalLimits)
             {
@@ -501,42 +368,41 @@ public class b2RevoluteJoint : b2Joint
             else if (m_limitState == e_atLowerLimit)
             {
                 limitC = angle - m_lowerAngle;
-                angularError = b2Math.b2Max(0.0, -limitC);
+                angularError = b2Math.b2Max(0, -limitC);
 
                 limitC = b2Math.b2Clamp(
                     limitC + b2Settings.b2_angularSlop,
                     -b2Settings.b2_maxAngularCorrection,
-                    0.0
+                    0
                 );
                 limitImpulse = -m_motorMass * limitC;
-                oldLimitImpulse = m_limitPositionImpulse;
-                m_limitPositionImpulse = b2Math.b2Max(m_limitPositionImpulse + limitImpulse, 0.0);
+                Fix oldLimitImpulse = m_limitPositionImpulse;
+                m_limitPositionImpulse = b2Math.b2Max(m_limitPositionImpulse + limitImpulse, 0);
                 limitImpulse = m_limitPositionImpulse - oldLimitImpulse;
             }
             else if (m_limitState == e_atUpperLimit)
             {
                 limitC = angle - m_upperAngle;
-                angularError = b2Math.b2Max(0.0, limitC);
+                angularError = b2Math.b2Max(0, limitC);
 
                 limitC = b2Math.b2Clamp(
                     limitC - b2Settings.b2_angularSlop,
-                    0.0,
+                    0,
                     b2Settings.b2_maxAngularCorrection
                 );
                 limitImpulse = -m_motorMass * limitC;
-                oldLimitImpulse = m_limitPositionImpulse;
-                m_limitPositionImpulse = b2Math.b2Min(m_limitPositionImpulse + limitImpulse, 0.0);
+                Fix oldLimitImpulse = m_limitPositionImpulse;
+                m_limitPositionImpulse = b2Math.b2Min(m_limitPositionImpulse + limitImpulse, 0);
                 limitImpulse = m_limitPositionImpulse - oldLimitImpulse;
             }
 
             b1.m_sweep.a -= b1.m_invI * limitImpulse;
             b2.m_sweep.a += b2.m_invI * limitImpulse;
-
-            b1.SynchronizeTransform();
-            b2.SynchronizeTransform();
         }
 
-        return positionError <= b2Settings.b2_linearSlop
+        b1.SynchronizeTransform();
+        b2.SynchronizeTransform();
+        return positionErrorSquared <= PositionToleranceSquared
             && angularError <= b2Settings.b2_angularSlop;
     }
 

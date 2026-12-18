@@ -6,6 +6,7 @@ internal class ForceBlock : ActiveObject
     public Fix glow = 0;
 
     public string blockImage;
+    private string[] frames;
 
     private b2Body body;
 
@@ -84,6 +85,7 @@ internal class ForceBlock : ActiveObject
         shape.restitution = 0;
         body.CreateShape(shape);
         blockImage = "forceBlock" + (shapeVariant + 1);
+        frames = game.BlockFrames(blockImage);
     }
 
     public override void contactMade(b2ContactPoint contact)
@@ -94,8 +96,6 @@ internal class ForceBlock : ActiveObject
         }
         b2Body contactedBody =
             contact.shape1.m_body == body ? contact.shape2.m_body : contact.shape1.m_body;
-        b2Vec2 pushForce = contact.normal.Copy();
-        pushForce.Multiply(3000);
         if (
             RaceMath.Truth(contactedBody.m_userData)
             && RaceMath.Truth(((BodyTags)contactedBody.m_userData).car)
@@ -104,7 +104,7 @@ internal class ForceBlock : ActiveObject
             contactedBody = (((BodyTags)contactedBody.m_userData).car as Car).axle;
             (((BodyTags)contactedBody.m_userData).car as Car).downforceDisabled = 20;
         }
-        contactedBody.ApplyForce(pushForce, contactedBody.GetWorldCenter());
+        contactedBody.ApplyCenterForce(contact.normal.x * 3000, contact.normal.y * 3000);
         game.forceDisabled = 2;
         glow = 6;
         if (
@@ -121,8 +121,8 @@ internal class ForceBlock : ActiveObject
     {
         Fix screenX = tileX * 64 - camera.scrollX;
         Fix screenY = tileY * 64 - camera.scrollY;
-        Fix animationFrame = glow > 0 ? 9 - glow : game.frameNumber % 2 + 1;
-        camera.blit(blockImage + "-" + animationFrame, screenX, screenY);
+        int frame = glow > 0 ? 8 - (int)glow : game.frameNumber % 2;
+        camera.blit(frames[frame], screenX, screenY);
     }
 
     internal override void WriteState(ref RaceSession.RaceHash hash)

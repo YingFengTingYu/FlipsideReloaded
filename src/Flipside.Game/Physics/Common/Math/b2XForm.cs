@@ -43,6 +43,18 @@ public class b2XForm
         R.SetIdentity();
     }
 
+    internal void SetFromCenter(b2Vec2 center, Fix angle, b2Vec2 localCenter)
+    {
+        R.Set(angle);
+        if (localCenter.x == 0 && localCenter.y == 0)
+        {
+            position.SetV(center);
+            return;
+        }
+        position.x = center.x - (R.col1.x * localCenter.x + R.col2.x * localCenter.y);
+        position.y = center.y - (R.col1.y * localCenter.x + R.col2.y * localCenter.y);
+    }
+
     public void Set(b2XForm x)
     {
         position.SetV(x.position);

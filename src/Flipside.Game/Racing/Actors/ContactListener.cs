@@ -3,7 +3,11 @@ namespace Flipside.Game.Racing;
 
 internal class ContactListener : b2ContactListener
 {
-    public ContactListener() { }
+    // Race actors copy any retained position and do not use relative velocity.
+    internal override void PrepareMotion(b2ContactPoint contact, b2ManifoldPoint point) =>
+        contact.shape1.m_body.GetWorldPoint(point.localPoint1, contact.position);
+
+    internal override bool NeedsResult => false;
 
     public override void Persist(b2ContactPoint contact)
     {

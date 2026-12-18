@@ -350,23 +350,21 @@ public class b2World
 
     private readonly b2Island m_island = new(0, 0, 0, null, null);
     private readonly b2Island m_toiIsland = new(0, 0, 0, null, null);
+    private readonly b2TimeOfImpact m_impact = new();
+    internal readonly b2Collision m_collision = new();
+    private readonly b2TimeStep m_step = new(), m_subStep = new();
     private b2Body[] m_solverStack = [];
 
     public void Step(Fix dt, int iterations)
     {
-        b2TimeStep step = default;
+        b2TimeStep step = m_step;
         m_lock = true;
 
-        step = new b2TimeStep();
-        step.dt = dt;
         step.maxIterations = iterations;
-        if (dt > 0.0)
+        if (dt != step.dt)
         {
-            step.inv_dt = 1.0 / dt;
-        }
-        else
-        {
-            step.inv_dt = 0.0;
+            step.dt = dt;
+            step.inv_dt = dt > 0 ? Fix.One / dt : Fix.Zero;
         }
 
         step.dtRatio = m_inv_dt0 * dt;
@@ -654,7 +652,7 @@ public class b2World
                         b2.m_sweep.Advance(t0);
                     }
 
-                    toi = b2TimeOfImpact.TimeOfImpact(
+                    toi = m_impact.Compute(
                         c.m_shape1,
                         b1.m_sweep,
                         c.m_shape2,
@@ -770,7 +768,7 @@ public class b2World
                 }
             }
 
-            subStep = new b2TimeStep();
+            subStep = m_subStep;
             subStep.dt = (1.0 - minTOI) * step.dt;
 
             subStep.inv_dt = 1.0 / subStep.dt;

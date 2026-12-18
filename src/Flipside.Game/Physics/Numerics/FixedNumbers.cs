@@ -25,6 +25,22 @@ internal static class FixedNumbers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsFinite(Int128 raw) => raw > NegativeInfinity && raw < PositiveInfinity;
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static long Multiply64(long a, long b, out long low) => IntPtr.Size == sizeof(long)
+        ? Math.BigMul(a, b, out low)
+        : MultiplyByParts(a, b, out low);
+
+    // On a 32-bit runtime use four word products, without widening both
+    // inputs to emulated Int128. Only the upper halves are signed.
+    internal static long MultiplyByParts(long a, long b, out long low)
+    {
+        ulong bottom = (ulong)(uint)a * (uint)b;
+        long first = (a >> 32) * (uint)b + (long)(bottom >> 32);
+        long second = (b >> 32) * (uint)a + (uint)first;
+        low = (second << 32) | (uint)bottom;
+        return (a >> 32) * (b >> 32) + (first >> 32) + (second >> 32);
+    }
+
     public static double ToDouble(Int128 raw)
     {
         if (raw == NaN) return double.NaN;
@@ -46,15 +62,6 @@ internal static class FixedNumbers
         if (shift < -53) return 0;
         UInt128 significand = mantissa | (1ul << 52);
         return Finish(shift < 0 ? RoundShift(significand, -shift) : significand << shift, negative);
-    }
-
-    internal static Int128 FromInteger(long value) => (Int128)value << FractionalBits;
-
-    internal static uint TruncateToUInt32(Int128 value)
-    {
-        if (!IsFinite(value)) return 0;
-        var whole = (Int128)(Magnitude(value) >> FractionalBits);
-        return unchecked((uint)(value < 0 ? -whole : whole));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -119,6 +126,46 @@ internal static class FixedNumbers
         return Finish(quotient, negative);
     }
 
+    // Compute the full difference (high:low) - a*b, including the borrow.
+    // A single signed word is sufficient only if its sign extends to the top.
+    private static bool TryResidual(long high, ulong low, long a, long b, out long residue)
+    {
+        long upper = Multiply64(a, b, out long lower);
+        residue = unchecked((long)low - lower);
+        return high - upper - (low < (ulong)lower ? 1 : 0) == residue >> 63;
+    }
+
+    // The hardware quotient is only a starting point. Subtract its full
+    // product from the 116-bit numerator and round the exact integer residue.
+    // Wide quotients and residues go through the general division below.
+    internal static bool TryDivideSmall(long numerator, long divisor, out long quotient)
+    {
+        double estimate = (double)numerator * Scale / divisor;
+        const long limit = 1L << 62;
+        quotient = 0;
+        if (estimate < -limit || estimate > limit || divisor == long.MinValue)
+            return false;
+
+        quotient = (long)estimate;
+        if (!TryResidual(numerator >> (64 - FractionalBits), (ulong)numerator << FractionalBits,
+            quotient, divisor, out long residue) || residue == long.MinValue)
+            return false;
+
+        long magnitude = Math.Abs(divisor);
+        if (Math.Abs(residue) >= magnitude)
+        {
+            long correction = residue / divisor;
+            if (correction < -limit / 2 || correction > limit / 2)
+                return false;
+            quotient += correction;
+            residue -= correction * divisor;
+        }
+        ulong twice = (ulong)Math.Abs(residue) * 2;
+        if (twice > (ulong)magnitude || (twice == (ulong)magnitude && (quotient & 1) != 0))
+            quotient += (residue ^ divisor) < 0 ? -1 : 1;
+        return true;
+    }
+
     public static Int128 Divide(Int128 left, Int128 right)
     {
         if (IsFinite(left) && IsFinite(right) && right != 0)
@@ -158,7 +205,6 @@ internal static class FixedNumbers
     }
 
     internal static Int128 Floor(Int128 value) => IsFinite(value) ? Clamp(value & ~(Int128)Mask) : value;
-    internal static Int128 Ceiling(Int128 value) => Negate(Floor(Negate(value)));
 
     internal static Int128 Round(Int128 value)
     {
@@ -172,11 +218,36 @@ internal static class FixedNumbers
     public static Int128 Sqrt(Int128 value)
     {
         if (value < 0) return NaN;
-        if (value == PositiveInfinity || value == 0) return value;
+        if (value == PositiveInfinity) return value;
         UInt128 raw = (UInt128)value;
+        if (raw <= ulong.MaxValue) return SqrtWord((ulong)raw);
         if (raw > (UInt128.MaxValue >> FractionalBits)) return SqrtWide(raw);
+        return SqrtScaled(raw << FractionalBits);
+    }
 
-        UInt128 scaled = raw << FractionalBits;
+    internal static long SqrtWord(ulong raw)
+    {
+        if (raw == 0) return 0;
+        // Only the estimate uses floating point. The nearest root is uniquely
+        // defined by -r < scaled - r² <= r, regardless of the initial estimate.
+        long r = (long)(Math.Sqrt(raw) * (1 << (FractionalBits / 2)));
+        if (!TryResidual((long)(raw >> (64 - FractionalBits)), raw << FractionalBits, r, r, out long residue))
+            return (long)SqrtScaled((UInt128)raw << FractionalBits);
+        while (residue > r)
+        {
+            residue -= 2 * r + 1;
+            r++;
+        }
+        while (residue <= -r)
+        {
+            residue += 2 * r - 1;
+            r--;
+        }
+        return r;
+    }
+
+    private static Int128 SqrtScaled(UInt128 scaled)
+    {
         UInt128 root = (UInt128)1 << ((Log2(scaled) + 2) / 2);
         while (true)
         {
@@ -196,12 +267,6 @@ internal static class FixedNumbers
             if (next >= root) return (Int128)(scaled - root * root > root ? root + 1 : root);
             root = next;
         }
-    }
-
-    internal static bool TryCompare(Int128 left, Int128 right, out int comparison)
-    {
-        comparison = left.CompareTo(right);
-        return left != NaN && right != NaN;
     }
 
     public static Int128 Sin(Int128 value)
@@ -228,10 +293,21 @@ internal static class FixedNumbers
 
     public static Int128 Cos(Int128 value) => IsFinite(value) ? SinReduced(AngleRemainder(value) + HalfPi) : NaN;
 
-    private static long AngleRemainder(Int128 value)
+    private static readonly long CosineAtZero = SinReduced(HalfPi);
+
+    internal static void SinCos(long remainder, out long sin, out long cos)
+    {
+        // Preserve the exact rounded series, including cos(0) = Unit - 1.
+        sin = remainder == 0 ? 0 : SinReduced(remainder);
+        cos = remainder == 0 ? CosineAtZero : SinReduced(remainder + HalfPi);
+    }
+
+    internal static long AngleRemainder(long value) => value > -TwoPi && value < TwoPi ? value : value % TwoPi;
+
+    internal static long AngleRemainder(Int128 value)
     {
         long low = (long)value;
-        return (Int128)low == value ? low % TwoPi : (long)(value % TwoPi);
+        return (Int128)low == value ? AngleRemainder(low) : (long)(value % TwoPi);
     }
     internal static Int128 Tan(Int128 value) => Divide(Sin(value), Cos(value));
 
@@ -352,16 +428,19 @@ internal static class FixedNumbers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static long MultiplySmall(long left, long right)
     {
-        long upper = Math.BigMul(left, right, out long lower);
+        long upper = Multiply64(left, right, out long lower);
         long quotient = upper << (64 - FractionalBits) | (long)((ulong)lower >> FractionalBits);
         ulong remainder = (ulong)lower & Mask;
         return remainder > Scale / 2 || (remainder == Scale / 2 && (quotient & 1) != 0)
             ? quotient + 1 : quotient;
     }
 
-    private static long RoundSmall(long numerator, int divisor)
+    internal static long RoundSmall(long numerator, int divisor)
     {
-        var (quotient, remainder) = long.DivRem(numerator, divisor);
+        // Positive small divisors. Derive the remainder from the one quotient
+        // even on runtimes that implement DivRem as two software divisions.
+        long quotient = numerator / divisor;
+        long remainder = numerator - quotient * divisor;
         long twice = Math.Abs(remainder) * 2;
         if (twice > divisor || (twice == divisor && (quotient & 1) != 0)) quotient += numerator < 0 ? -1 : 1;
         return quotient;

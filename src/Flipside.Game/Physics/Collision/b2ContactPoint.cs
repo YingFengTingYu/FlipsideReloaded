@@ -24,6 +24,18 @@ namespace Flipside.Game.Racing;
 
 public class b2ContactPoint
 {
+    internal void Set(b2Contact contact, b2Manifold manifold, b2ManifoldPoint point, b2ContactListener listener)
+    {
+        shape1 = contact.m_shape1;
+        shape2 = contact.m_shape2;
+        friction = contact.m_friction;
+        restitution = contact.m_restitution;
+        listener.PrepareMotion(this, point);
+        normal.SetV(manifold.normal);
+        separation = point.separation;
+        id.key = point.id._key;
+    }
+
     public b2Shape shape1;
     public b2Shape shape2;
     public b2Vec2 position = new b2Vec2();

@@ -23,26 +23,40 @@ namespace Flipside.Game.Racing;
 
 public class b2Sweep
 {
-    public void GetXForm(b2XForm xf, Fix t)
+    public void GetXForm(b2XForm xf, Fix t) => GetXForm(xf, t, false);
+
+    internal void GetXForm(b2XForm xf, Fix t, bool centeredCircle)
     {
-        Fix alpha = Fix.NaN;
-        Fix angle = Fix.NaN;
-        b2Mat22 tMat = default;
-        if (1.0 - t0 > Fix.Epsilon)
+        Fix angle;
+        Fix interval = 1 - t0;
+        if (!(interval > Fix.Epsilon))
         {
-            alpha = (t - t0) / (1.0 - t0);
-            xf.position.x = (1.0 - alpha) * c0.x + alpha * c.x;
-            xf.position.y = (1.0 - alpha) * c0.y + alpha * c.y;
-            angle = (1.0 - alpha) * a0 + alpha * a;
-            xf.R.Set(angle);
+            xf.position.SetV(c);
+            angle = a;
+        }
+        else if (t == t0)
+        {
+            xf.position.SetV(c0);
+            angle = a0;
         }
         else
         {
-            xf.position.SetV(c);
-            xf.R.Set(a);
+            Fix alpha = (t - t0) / interval;
+            Fix beta = 1 - alpha;
+            xf.position.x = beta * c0.x + alpha * c.x;
+            xf.position.y = beta * c0.y + alpha * c.y;
+            angle = centeredCircle ? Fix.Zero : beta * a0 + alpha * a;
         }
 
-        tMat = xf.R;
+        var tMat = xf.R;
+        if (centeredCircle)
+        {
+            tMat.SetIdentity();
+            return;
+        }
+        tMat.Set(angle);
+        if (localCenter.x == 0 && localCenter.y == 0)
+            return;
         xf.position.x -= (tMat.col1.x * localCenter.x + tMat.col2.x * localCenter.y);
         xf.position.y -= (tMat.col1.y * localCenter.x + tMat.col2.y * localCenter.y);
     }

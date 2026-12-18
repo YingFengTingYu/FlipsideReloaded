@@ -356,15 +356,16 @@ public class b2Body
 
     public void ApplyForce(b2Vec2 force, b2Vec2 point)
     {
+        ApplyCenterForce(force.x, force.y);
+        m_torque += (point.x - m_sweep.c.x) * force.y - (point.y - m_sweep.c.y) * force.x;
+    }
+
+    internal void ApplyCenterForce(Fix x, Fix y)
+    {
         if (IsSleeping())
-        {
             WakeUp();
-        }
-
-        m_force.x += force.x;
-        m_force.y += force.y;
-
-        m_torque += ((point.x - m_sweep.c.x) * force.y - (point.y - m_sweep.c.y) * force.x);
+        m_force.x += x;
+        m_force.y += y;
     }
 
     public void ApplyTorque(Fix torque)
@@ -402,16 +403,21 @@ public class b2Body
 
     public b2Vec2 GetWorldPoint(b2Vec2 localPoint)
     {
-        b2Mat22 A = default;
-        b2Vec2 u = default;
-        A = m_xf.R;
-        u = new b2Vec2(
-            A.col1.x * localPoint.x + A.col2.x * localPoint.y,
-            A.col1.y * localPoint.x + A.col2.y * localPoint.y
-        );
-        u.x += m_xf.position.x;
-        u.y += m_xf.position.y;
-        return u;
+        var result = new b2Vec2();
+        GetWorldPoint(localPoint, result);
+        return result;
+    }
+
+    internal void GetWorldPoint(b2Vec2 localPoint, b2Vec2 result)
+    {
+        (result.x, result.y) = GetWorldPoint(localPoint.x, localPoint.y);
+    }
+
+    internal (Fix X, Fix Y) GetWorldPoint(Fix x, Fix y)
+    {
+        var rotation = m_xf.R;
+        return (rotation.col1.x * x + rotation.col2.x * y + m_xf.position.x,
+            rotation.col1.y * x + rotation.col2.y * y + m_xf.position.y);
     }
 
     public b2Vec2 GetWorldVector(b2Vec2 localVector)
@@ -439,19 +445,18 @@ public class b2Body
 
     public b2Vec2 GetLinearVelocityFromLocalPoint(b2Vec2 localPoint)
     {
-        b2Mat22 A = default;
-        b2Vec2 worldPoint = default;
-        A = m_xf.R;
-        worldPoint = new b2Vec2(
-            A.col1.x * localPoint.x + A.col2.x * localPoint.y,
-            A.col1.y * localPoint.x + A.col2.y * localPoint.y
-        );
-        worldPoint.x += m_xf.position.x;
-        worldPoint.y += m_xf.position.y;
-        return new b2Vec2(
-            m_linearVelocity.x + m_angularVelocity * (worldPoint.y - m_sweep.c.y),
-            m_linearVelocity.x - m_angularVelocity * (worldPoint.x - m_sweep.c.x)
-        );
+        var result = GetWorldPoint(localPoint);
+        GetLocalPointVelocity(result, out Fix x, out Fix y);
+        result.Set(x, y);
+        return result;
+    }
+
+    // Preserve the original local-point formula, including the X velocity
+    // in both components. Callers have already transformed the point.
+    internal void GetLocalPointVelocity(b2Vec2 worldPoint, out Fix x, out Fix y)
+    {
+        x = m_linearVelocity.x + m_angularVelocity * (worldPoint.y - m_sweep.c.y);
+        y = m_linearVelocity.x - m_angularVelocity * (worldPoint.x - m_sweep.c.x);
     }
 
     public bool IsBullet()
@@ -648,20 +653,23 @@ public class b2Body
 
     private readonly b2XForm s_xf1 = new b2XForm();
 
+    internal void IntegratePosition(Fix dt)
+    {
+        m_sweep.c0.SetV(m_sweep.c);
+        m_sweep.a0 = m_sweep.a;
+        s_xf1.R.RememberRotation(m_xf.R);
+        m_sweep.c.x += dt * m_linearVelocity.x;
+        m_sweep.c.y += dt * m_linearVelocity.y;
+        m_sweep.a += dt * m_angularVelocity;
+        SynchronizeTransform();
+    }
+
     public bool SynchronizeShapes()
     {
-        b2XForm xf1 = default;
-        b2Mat22 tMat = default;
-        b2Vec2 tVec = default;
         b2Shape s = default;
         bool inRange = default;
-        xf1 = s_xf1;
-        xf1.R.Set(m_sweep.a0);
-
-        tMat = xf1.R;
-        tVec = m_sweep.localCenter;
-        xf1.position.x = m_sweep.c0.x - (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        xf1.position.y = m_sweep.c0.y - (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
+        var xf1 = s_xf1;
+        xf1.SetFromCenter(m_sweep.c0, m_sweep.a0, m_sweep.localCenter);
 
         inRange = true;
         for (s = m_shapeList; s != null; s = s.m_next)
@@ -689,17 +697,8 @@ public class b2Body
         return true;
     }
 
-    public void SynchronizeTransform()
-    {
-        b2Mat22 tMat = default;
-        b2Vec2 tVec = default;
-        m_xf.R.Set(m_sweep.a);
-
-        tMat = m_xf.R;
-        tVec = m_sweep.localCenter;
-        m_xf.position.x = m_sweep.c.x - (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        m_xf.position.y = m_sweep.c.y - (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-    }
+    public void SynchronizeTransform() =>
+        m_xf.SetFromCenter(m_sweep.c, m_sweep.a, m_sweep.localCenter);
 
     public bool IsConnected(b2Body other)
     {

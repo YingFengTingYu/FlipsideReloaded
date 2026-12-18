@@ -4,6 +4,7 @@ using WindEngine.Graphics.Rendering;
 using System.Globalization;
 using System.Text.Json;
 using Flipside.Client.Presentation;
+using Flipside.Game;
 using StbImageSharp;
 using WindEngine;
 using WindEngine.Assets;
@@ -29,6 +30,7 @@ internal static class AtlasChecks
         resources.Register(new BinaryResourceLoader());
         resources.Register(new ImageResourceLoader(render));
         using var bank = AssetBank.Open(resources);
+        CheckOffscreenSprites(render, resources, bank);
         using var packed = resources.Get<BinaryResource>(Id("AssetIndex")).Load();
         using var index = JsonDocument.Parse(packed.Value.Bytes);
         JsonElement packedSprites = index.RootElement.GetProperty("sprites");
@@ -129,6 +131,36 @@ internal static class AtlasChecks
             $"({frameCount - loadedImages.Count:N0} shared image references).");
         Console.WriteLine($"Verified {counts.Source:N0} source pixels including {counts.Translucent:N0} semitransparent, " +
             $"{counts.Border:N0} extruded edge pixels and {counts.Unused:N0} transparent unused pixels.");
+    }
+
+    private static void CheckOffscreenSprites(RenderContext render, ResourceManager resources, AssetBank bank)
+    {
+        using var renderer = new RaceRenderer(bank);
+        using var target = render.GraphicsDriver.CreateRenderTarget(RaceRenderer.Width, RaceRenderer.Height);
+        var graphics = render.CreateGraphics(target);
+        try
+        {
+            Draw([new("backlayer", RaceRenderer.Width + 5, 10), new("backlayer", -5, 10, ScaleX: -1),
+                new("midlayer", -5000, 0, Rotation: 0.5f)]);
+            Require(!LoadedImages(), "Offscreen commands loaded atlas pages.");
+            Draw([new("backlayer", 1, 10, ScaleX: -1)]);
+            Require(LoadedImages(), "The visible edge of a mirrored sprite did not load its atlas.");
+        }
+        finally
+        {
+            graphics.PrepareForReuse();
+            render.RenderDevice.BindTargets(RenderTargetBinding.Screen);
+        }
+
+        bool LoadedImages() => resources.CaptureResidency(AssetBank.PackageName)
+            .Any(r => r.Type == "wind.image" && r.LastLoadOrder > 0);
+
+        void Draw(RaceDraw[] draws)
+        {
+            render.GraphicsDriver.BeginFrame(0, RenderSortMode.Deferred, RenderRasterizerMode.Default, null);
+            try { renderer.Draw(graphics, draws); }
+            finally { render.GraphicsDriver.EndFrame(); }
+        }
     }
 
     private static Dictionary<string, Source> ReadAtlasSources(JsonElement manifest)

@@ -88,11 +88,12 @@ float4 PSLighten(PixelInput input) : SV_Target
 
 bool IsBright(float2 pixel)
 {
-    float3 rgb = ColorBytes(ReadAtlasPixel(pixel + 0.5)).rgb;
+    float2 uv = AtlasOrientation((pixel + 0.5) / PaneSize.zw);
+    float3 rgb = ColorBytes(SourceTexture.SampleLevel(uv, 0.0)).rgb;
     return all(rgb > float3(150.0, 110.0, 210.0));
 }
 
-float MeasureCoverage()
+float CountBrightPixels()
 {
     float2 clipMin = max(CoverageClip.xy, 0.0);
     float2 clipMax = min(CoverageClip.zw, PaneSize.xy);
@@ -115,16 +116,28 @@ float MeasureCoverage()
             qualifying += IsBright(float2(x, y)) ? 1.0 : 0.0;
         }
     }
-    float boxSide = 2.0 * radius + 1.0;
-    return qualifying / (boxSide * boxSide);
+    return qualifying;
+}
+
+float4 PSMeasure(PixelInput input) : SV_Target
+{
+    // Write one opaque texel per light. Store the integer count, not a rounded
+    // 8-bit coverage fraction, so that a partially covered light keeps its size.
+    float count = CountBrightPixels();
+    float upper = floor(count / 256.0);
+    float high = floor(upper / 256.0);
+    return float4(count - upper * 256.0, upper - high * 256.0, high, 255.0) / 255.0;
 }
 
 float4 PSCoverage(PixelInput input) : SV_Target
 {
-    float coverage = MeasureCoverage();
-    if (coverage <= 0.0)
+    float3 bytes = ColorBytes(ReadAtlasPixel(float2(LightInfo.w + 0.5, 0.5))).rgb;
+    float count = dot(bytes, float3(1.0, 256.0, 65536.0));
+    if (count <= 0.0)
         return 0.0;
 
+    float boxSide = 2.0 * LightInfo.z + 1.0;
+    float coverage = count / (boxSide * boxSide);
     float2 delta = AtlasOrientation(input.TexCoord) * AtlasSize.xy - LightInfo.xy;
     float2 source = float2(dot(LightTransform.xy, delta), dot(LightTransform.zw, delta)) / coverage - LightSprite.xy;
     if (any(source < 0.0) || any(source >= LightSprite.zw))

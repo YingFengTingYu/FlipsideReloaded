@@ -93,19 +93,21 @@ public sealed partial class RaceSession
         float dx = (camera.scrollX - previousX) * weight, dy = (camera.scrollY - previousY) * weight;
         float bx = MathF.IEEERemainder(SkylineX(Track, previousX) - SkylineX(Track, camera.scrollX), SkylineWidth) * weight;
         float by = (SkylineY(previousY, camera.Height) - SkylineY(camera.scrollY, camera.Height)) * weight;
-        CollectionsMarshal.SetCount(drawing.Interpolated, current.Count);
-        var output = CollectionsMarshal.AsSpan(drawing.Interpolated);
-        for (int i = 0; i < current.Count; i++)
+        // All actor spans precede the variable-length trails. Finish writing
+        // those spans before appending anything that could resize the list.
+        var commands = drawing.Interpolated;
+        commands.EnsureCapacity(current.Count);
+        CollectionsMarshal.SetCount(commands, drawing.TrailsStart);
+        var output = CollectionsMarshal.AsSpan(commands);
+        for (int i = 0; i < output.Length; i++)
         {
             RaceDraw part = current[i];
-            if (i >= drawing.PromptStart)
-                output[i] = part with { X = part.X + (drawing.PreviousPromptX - part.X) * weight };
-            else if (i < drawing.SkylineStart || i >= drawing.StatisticsStart)
+            if (i < drawing.SkylineStart)
                 output[i] = part;
-            else if (i < drawing.SkylineEnd || part.LightRadius > 0)
+            else if (i < drawing.SkylineEnd)
                 output[i] = part with { X = part.X + bx, Y = part.Y + by };
             else if (part.IsLine)
-                output[i] = part with { X = part.X + dx, Y = part.Y + dy, EndX = part.EndX + dx, EndY = part.EndY + dy };
+                output[i] = ShiftLine(part, dx, dy);
             else
                 output[i] = part with { X = part.X + dx, Y = part.Y + dy };
         }
@@ -125,9 +127,6 @@ public sealed partial class RaceSession
                     previousX, previousY, weight, matchBySlot: game.level.activeList[i] is Trapdoor);
         }
 
-        var trails = drawing.InterpolatedTrails;
-        trails.Clear();
-        var scroll = (X: camera.scrollX - dx, Y: camera.scrollY - dy);
         for (int id = 0; id < CarCount; id++)
         {
             CarSpan now = drawing.Cars[id];
@@ -137,20 +136,35 @@ public sealed partial class RaceSession
             if (!respawned && Car.InRenderBounds(before.X - previousX, before.Y - previousY, camera))
                 BlendParts(previous[before.Parts.Range], latest[now.Parts.Range], output[now.Parts.Range],
                     previousX, previousY, weight, matchBySlot: true);
-            for (int i = 2 * id; i < 2 * id + 2; i++)
-            {
-                var trail = output[drawing.Trails[i].Range];
-                if (respawned)
-                    trails.AddRange(trail);
-                else
-                    BlendTrail(previous[snapshot.Trails[i].Range], trail, trails, scroll, alpha);
-            }
         }
 
-        int oldTrailCount = drawing.TrailsEnd - drawing.TrailsStart;
-        drawing.Interpolated.RemoveRange(drawing.TrailsStart, oldTrailCount);
-        drawing.Interpolated.InsertRange(drawing.TrailsStart, trails);
-        int offset = trails.Count - oldTrailCount;
+        var scroll = (X: camera.scrollX - dx, Y: camera.scrollY - dy);
+        for (int i = 0; i < drawing.Trails.Length; i++)
+        {
+            var trail = latest[drawing.Trails[i].Range];
+            if (drawing.Cars[i / 2].Respawns != snapshot.Cars[i / 2].Respawns)
+            {
+                foreach (var segment in trail)
+                    commands.Add(ShiftLine(segment, dx, dy));
+            }
+            else
+                BlendTrail(previous[snapshot.Trails[i].Range], trail, commands, scroll, alpha, dx, dy);
+        }
+
+        int offset = commands.Count - drawing.TrailsEnd;
+        for (int i = drawing.TrailsEnd; i < drawing.StatisticsStart; i++)
+        {
+            RaceDraw part = latest[i];
+            commands.Add(part.LightRadius > 0
+                ? part with { X = part.X + bx, Y = part.Y + by }
+                : part with { X = part.X + dx, Y = part.Y + dy });
+        }
+        commands.AddRange(latest[drawing.StatisticsStart..drawing.PromptStart]);
+        for (int i = drawing.PromptStart; i < latest.Length; i++)
+        {
+            RaceDraw part = latest[i];
+            commands.Add(part with { X = part.X + (drawing.PreviousPromptX - part.X) * weight });
+        }
 
         // The single-player start arrow is the last car part and disappears at zero opacity.
         // Keep it attached to the chassis for the last fraction of its fade.
@@ -193,8 +207,13 @@ public sealed partial class RaceSession
         }
     }
 
+    private static RaceDraw ShiftLine(RaceDraw part, float dx, float dy) => part with
+    {
+        X = part.X + dx, Y = part.Y + dy, EndX = part.EndX + dx, EndY = part.EndY + dy
+    };
+
     private static void BlendTrail(ReadOnlySpan<RaceDraw> before, ReadOnlySpan<RaceDraw> after,
-        List<RaceDraw> output, (float X, float Y) scroll, float alpha)
+        List<RaceDraw> output, (float X, float Y) scroll, float alpha, float dx = 0, float dy = 0)
     {
         // Each physics step adds one sample. Reveal the new path in order while
         // the older segments fade at the positions where the car drew them.
@@ -216,7 +235,7 @@ public sealed partial class RaceSession
         {
             int older = removed + i;
             float start = older >= 0 ? before[older].Opacity : 0;
-            RaceDraw segment = after[i];
+            RaceDraw segment = ShiftLine(after[i], dx, dy);
             output.Add(segment with { Opacity = start + (segment.Opacity - start) * alpha });
         }
         for (int i = shared; i < after.Length; i++)
@@ -224,7 +243,7 @@ public sealed partial class RaceSession
             float length = Math.Min(StepsPerTick * alpha - (StepsPerTick - after.Length + i), 1);
             if (length <= 0)
                 break;
-            RaceDraw segment = after[i];
+            RaceDraw segment = ShiftLine(after[i], dx, dy);
             output.Add(segment with
             {
                 EndX = segment.X + (segment.EndX - segment.X) * length,

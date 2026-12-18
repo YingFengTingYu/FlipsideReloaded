@@ -28,7 +28,7 @@ internal class Gate
         return startProjection <= projection && endProjection >= projection;
     }
 
-    public b2Vec2 ClosestPoint(b2Vec2 position)
+    private (Fix X, Fix Y) ClosestPoint(b2Vec2 position)
     {
         Fix projection = b2Math.b2Dot(position, tangent);
         if (projection < startProjection)
@@ -39,7 +39,7 @@ internal class Gate
         {
             projection = endProjection;
         }
-        return new b2Vec2(
+        return (
             tangent.x * projection + normal.x * normalProjection,
             tangent.y * projection + normal.y * normalProjection
         );
@@ -52,13 +52,12 @@ internal class Gate
 
     public Fix fromLast(b2Vec2 position)
     {
-        b2Vec2 previousPoint = lastGate.ClosestPoint(position);
-        b2Vec2 currentPoint = ClosestPoint(position);
-        b2Vec2 gateDelta = currentPoint.Copy();
-        gateDelta.Subtract(previousPoint);
-        b2Vec2 positionDelta = position.Copy();
-        positionDelta.Subtract(previousPoint);
-        return positionDelta.Length() / gateDelta.Length();
+        var previous = lastGate.ClosestPoint(position);
+        var current = ClosestPoint(position);
+        return Length(position.x - previous.X, position.y - previous.Y)
+            / Length(current.X - previous.X, current.Y - previous.Y);
+
+        static Fix Length(Fix x, Fix y) => FixMath.Sqrt(x * x + y * y);
     }
 
     public void setPosition(Fix column, Fix row, bool isStart)

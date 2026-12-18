@@ -115,39 +115,18 @@ public abstract class b2Contact
 
     public static b2Contact Create(b2Shape shape1, b2Shape shape2, object allocator)
     {
-        int type1 = default;
-        int type2 = default;
-        b2ContactRegister reg = default;
-        Func<b2Shape, b2Shape, object, b2Contact> createFcn = default;
-        b2Contact c = default;
-        int i = default;
-        b2Manifold m = default;
-        type1 = shape1.m_type;
-        type2 = shape2.m_type;
-
-        reg = s_registers[type1][type2];
-        createFcn = reg.createFcn;
-        if (createFcn != null)
-        {
-            if (reg.primary)
-            {
-                return createFcn(shape1, shape2, allocator);
-            }
-            else
-            {
-                c = createFcn(shape2, shape1, allocator);
-                for (i = 0; i < c.m_manifoldCount; ++i)
-                {
-                    m = c.GetManifolds()[i];
-                    m.normal = m.normal.Negative();
-                }
-                return c;
-            }
-        }
-        else
-        {
+        var reg = s_registers[shape1.m_type][shape2.m_type];
+        if (reg.createFcn == null)
             return null;
+        if (!reg.primary)
+            (shape1, shape2) = (shape2, shape1);
+
+        if (allocator is Pool pool && pool.Take(shape1, shape2) is { } contact)
+        {
+            contact.Initialize(shape1, shape2);
+            return contact;
         }
+        return reg.createFcn(shape1, shape2, allocator);
     }
 
     public static void Destroy(b2Contact contact, object allocator)
@@ -168,44 +147,65 @@ public abstract class b2Contact
         reg = s_registers[type1][type2];
         destroyFcn = reg.destroyFcn;
         destroyFcn(contact, allocator);
+        if (allocator is Pool pool)
+            pool.Return(contact);
+    }
+
+    // A race owns its free lists. Keep the normal public world independent of
+    // pooling, since callers may retain references to detached contacts.
+    internal sealed class Pool
+    {
+        private const int LimitPerType = 64;
+        private readonly Stack<b2Contact>[] free = new Stack<b2Contact>[b2Shape.e_shapeTypeCount * b2Shape.e_shapeTypeCount];
+
+        private static int Index(b2Shape first, b2Shape second) =>
+            first.m_type * b2Shape.e_shapeTypeCount + second.m_type;
+
+        internal b2Contact Take(b2Shape first, b2Shape second)
+        {
+            var stack = free[Index(first, second)];
+            return stack is { Count: > 0 } ? stack.Pop() : null;
+        }
+
+        internal void Return(b2Contact contact)
+        {
+            var stack = free[Index(contact.m_shape1, contact.m_shape2)] ??= new Stack<b2Contact>();
+            if (stack.Count >= LimitPerType)
+                return;
+
+            contact.m_shape1 = contact.m_shape2 = null;
+            contact.s_evalCP.shape1 = contact.s_evalCP.shape2 = null;
+            contact.m_next = contact.m_prev = null;
+            foreach (var manifold in contact.GetManifolds())
+                manifold.Reset();
+            Clear(contact.m_node1);
+            Clear(contact.m_node2);
+            stack.Push(contact);
+
+            static void Clear(b2ContactEdge edge)
+            {
+                edge.contact = null;
+                edge.other = null;
+                edge.prev = edge.next = null;
+            }
+        }
     }
 
     public b2Contact(b2Shape s1 = null, b2Shape s2 = null)
     {
-        m_flags = 0;
+        if (s1 != null && s2 != null)
+            Initialize(s1, s2);
+    }
 
-        if (s1 == null || s2 == null)
-        {
-            m_shape1 = null;
-            m_shape2 = null;
-            return;
-        }
-
-        if (s1.IsSensor() || s2.IsSensor())
-        {
-            m_flags |= e_nonSolidFlag;
-        }
-
+    private void Initialize(b2Shape s1, b2Shape s2)
+    {
+        m_flags = s1.IsSensor() || s2.IsSensor() ? e_nonSolidFlag : 0;
         m_shape1 = s1;
         m_shape2 = s2;
-
         m_manifoldCount = 0;
-
+        m_toi = Fix.NaN;
         m_friction = FixMath.Sqrt(m_shape1.m_friction * m_shape2.m_friction);
         m_restitution = b2Math.b2Max(m_shape1.m_restitution, m_shape2.m_restitution);
-
-        m_prev = null;
-        m_next = null;
-
-        m_node1.contact = null;
-        m_node1.prev = null;
-        m_node1.next = null;
-        m_node1.other = null;
-
-        m_node2.contact = null;
-        m_node2.prev = null;
-        m_node2.next = null;
-        m_node2.other = null;
     }
 
     public void Update(b2ContactListener listener)
@@ -241,7 +241,50 @@ public abstract class b2Contact
 
     public virtual void Evaluate(b2ContactListener listener) { }
 
+    // A manifold has at most two points. Each old impulse may be used only once.
+    protected void MatchPoints(b2Manifold current, b2Manifold previous, b2ContactPoint callback,
+        b2ContactListener listener)
+    {
+        int persisted = 0;
+        for (int i = 0; i < current.pointCount; i++)
+        {
+            var point = current.points[i];
+            bool found = false;
+            for (int j = 0; j < previous.pointCount; j++)
+            {
+                var old = previous.points[j];
+                if ((persisted & (1 << j)) != 0 || old.id._key != point.id._key)
+                    continue;
+                persisted |= 1 << j;
+                point.normalImpulse = old.normalImpulse;
+                point.tangentImpulse = old.tangentImpulse;
+                found = true;
+                break;
+            }
+            if (!found)
+                point.normalImpulse = point.tangentImpulse = Fix.Zero;
+            if (listener != null)
+            {
+                callback.Set(this, current, point, listener);
+                if (found) listener.Persist(callback);
+                else listener.Add(callback);
+            }
+        }
+
+        m_manifoldCount = current.pointCount > 0 ? 1 : 0;
+        if (listener == null)
+            return;
+        for (int i = 0; i < previous.pointCount; i++)
+        {
+            if ((persisted & (1 << i)) != 0)
+                continue;
+            callback.Set(this, previous, previous.points[i], listener);
+            listener.Remove(callback);
+        }
+    }
+
     private static b2ContactRegister[][] s_registers;
+    protected readonly b2ContactPoint s_evalCP = new();
 
     public uint m_flags;
 

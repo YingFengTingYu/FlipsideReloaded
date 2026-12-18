@@ -3,7 +3,7 @@ namespace Flipside.Game.Racing;
 
 internal class WreckingBall : ActiveObject
 {
-    private List<Fix> angleHistory = [];
+    private readonly AngleHistory angleHistory = new(100, 5);
 
     private b2RevoluteJoint hingeJoint;
 
@@ -48,27 +48,10 @@ internal class WreckingBall : ActiveObject
         {
             escapeCooldown -= 1;
         }
-        if (game.frameNumber % 10 == 0)
+        if (game.frameNumber % 10 == 0 && angleHistory.IsStalled(body.GetAngle()) && escapeCooldown < 1)
         {
-            angleHistory.Add(body.GetAngle());
-            if (angleHistory.Count > 100)
-            {
-                angleHistory.RemoveRange(0, (int)(angleHistory.Count - 100));
-            }
-            if (
-                angleHistory.Count >= 100
-                && FixMath.Abs(angleHistory[0] - angleHistory[24]) < 5 * FixMath.PI / 180
-                && FixMath.Abs(angleHistory[0] - angleHistory[49]) < 5 * FixMath.PI / 180
-                && FixMath.Abs(angleHistory[0] - angleHistory[74]) < 5 * FixMath.PI / 180
-                && FixMath.Abs(angleHistory[0] - angleHistory[99]) < 5 * FixMath.PI / 180
-            )
-            {
-                if (escapeCooldown < 1)
-                {
-                    body.SetAngularVelocity(50 * RaceMath.Sign(body.GetAngle()));
-                    escapeCooldown = 200;
-                }
-            }
+            body.SetAngularVelocity(50 * RaceMath.Sign(body.GetAngle()));
+            escapeCooldown = 200;
         }
     }
 
@@ -83,8 +66,7 @@ internal class WreckingBall : ActiveObject
     internal override void WriteState(ref RaceSession.RaceHash hash)
     {
         base.WriteState(ref hash);
-        foreach (Fix angle in angleHistory)
-            hash.Add(angle);
+        angleHistory.WriteState(ref hash);
         hash.Add(escapeCooldown);
     }
 }

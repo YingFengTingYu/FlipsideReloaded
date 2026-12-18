@@ -71,9 +71,9 @@ internal class Trapdoor : ActiveObject
         screenX = hingeAnchor.GetPosition().x * 32 - camera.scrollX;
         screenY = hingeAnchor.GetPosition().y * 32 - camera.scrollY;
         camera.drawRotated("drawbridge2", screenX, screenY, body.GetAngle());
-        b2Vec2 lightPosition = body.GetWorldPoint(new b2Vec2(-4.87, -0.12));
-        screenX = lightPosition.x * 32 - camera.scrollX;
-        screenY = lightPosition.y * 32 - camera.scrollY;
+        var (lightX, lightY) = body.GetWorldPoint(-4.87, -0.12);
+        screenX = lightX * 32 - camera.scrollX;
+        screenY = lightY * 32 - camera.scrollY;
         camera.blit(
             game.Buttons[(int)(number)] ? "smallGreenLight" : "smallPurpleLight",
             screenX,

@@ -136,52 +136,20 @@ public class b2ContactManager : b2PairCallback
 
     public void Destroy(b2Contact c)
     {
-        b2Shape shape1 = default;
-        b2Shape shape2 = default;
-        int manifoldCount = default;
-        b2Body b1 = default;
-        b2Body b2 = default;
-        b2Manifold[] manifolds = default;
-        b2ContactPoint cp = default;
-        int i = default;
-        b2Manifold manifold = default;
-        int j = default;
-        b2ManifoldPoint mp = default;
-        b2Vec2 v1 = default;
-        b2Vec2 v2 = default;
-        b2Body body1 = default;
-        b2Body body2 = default;
-        shape1 = c.m_shape1;
-        shape2 = c.m_shape2;
-
-        manifoldCount = c.m_manifoldCount;
-        if (manifoldCount > 0 && m_world.m_contactListener != null)
+        var shape1 = c.m_shape1;
+        var shape2 = c.m_shape2;
+        b2Body body1, body2;
+        var listener = m_world.m_contactListener;
+        if (c.m_manifoldCount > 0 && listener != null)
         {
-            b1 = shape1.m_body;
-            b2 = shape2.m_body;
-
-            manifolds = c.GetManifolds();
-            cp = s_evalCP;
-            cp.shape1 = c.m_shape1;
-            cp.shape2 = c.m_shape2;
-            cp.friction = c.m_friction;
-            cp.restitution = c.m_restitution;
-
-            for (i = 0; i < manifoldCount; ++i)
+            var manifolds = c.GetManifolds();
+            for (int i = 0; i < c.m_manifoldCount; ++i)
             {
-                manifold = manifolds[i];
-                cp.normal.SetV(manifold.normal);
-
-                for (j = 0; j < manifold.pointCount; ++j)
+                var manifold = manifolds[i];
+                for (int j = 0; j < manifold.pointCount; ++j)
                 {
-                    mp = manifold.points[j];
-                    cp.position = b1.GetWorldPoint(mp.localPoint1);
-                    v1 = b1.GetLinearVelocityFromLocalPoint(mp.localPoint1);
-                    v2 = b2.GetLinearVelocityFromLocalPoint(mp.localPoint2);
-                    cp.velocity.Set(v2.x - v1.x, v2.y - v1.y);
-                    cp.separation = mp.separation;
-                    cp.id.key = mp.id._key;
-                    m_world.m_contactListener.RemoveDestroyedPoint(cp);
+                    s_evalCP.Set(c, manifold, manifold.points[j], listener);
+                    listener.RemoveDestroyedPoint(s_evalCP);
                 }
             }
         }

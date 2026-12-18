@@ -60,13 +60,12 @@ internal class LiftBridge : ActiveObject
 
     public override void render(RaceCamera camera)
     {
-        Fix deckIndex = 0;
-        while (deckIndex < 2)
+        for (int deckIndex = 0; deckIndex < 2; deckIndex++)
         {
             b2Body deck = (deckIndex == 0 ? leftDeck : rightDeck);
-            b2Vec2 hingePosition = deck.GetWorldPoint(new b2Vec2((deckIndex == 0 ? -3 : 3), 0));
-            Fix screenX = hingePosition.x * 32 - camera.scrollX;
-            Fix screenY = hingePosition.y * 32 - camera.scrollY;
+            var (x, y) = deck.GetWorldPoint(deckIndex == 0 ? -3 : 3, 0);
+            Fix screenX = x * 32 - camera.scrollX;
+            Fix screenY = y * 32 - camera.scrollY;
             SpriteMatrix deckTransform = new SpriteMatrix();
             if (deckIndex == 1)
             {
@@ -76,7 +75,6 @@ internal class LiftBridge : ActiveObject
             deckTransform.translate(screenX, screenY);
             camera.drawMatrix("drawbridge1", deckTransform);
             camera.blit("drawbridge2", screenX, screenY);
-            deckIndex++;
         }
     }
 

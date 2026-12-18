@@ -100,6 +100,8 @@ dotnet run -c Release --project tests/Flipside.Checks -- replay
 dotnet run -c Release --project tests/Flipside.Checks -- course-replays
 dotnet run -c Release --project tests/Flipside.Checks -- tracks
 dotnet run -c Release --project tests/Flipside.Checks -- numerics
+dotnet run -c Release --project tests/Flipside.Checks -- toi
+dotnet run -c Release --project tests/Flipside.Checks -- ai
 dotnet run -c Release --project tests/Flipside.Checks -- atlas
 dotnet run -c Release --project tests/Flipside.Checks -- player
 dotnet run -c Release --project tests/Flipside.Checks -- layout
@@ -113,3 +115,16 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - 同一比赛帧的画面对照。 [截图测试](tools/reference_images/README.md)
 - 本机双端、延迟和断线测试。 [联机测试](tests/Flipside.Checks/ONLINE.md)
 - Windows 真窗口截图和显存用量。 [实机检查](tests/Flipside.Residency.Checks/README.md)
+
+### 比赛性能对照
+
+```powershell
+dotnet run -c Release --project tests/Flipside.Checks -- perf
+dotnet run -c Release --project tests/Flipside.Checks -- perf 6 13
+```
+
+`perf` 默认测第 1、6、9、13、15 条赛道，包含有大量活动机关的第 9 条赛道。也可指定 1 到 15 的任意赛道编号。每条赛道用相同的回放输入和种子分别运行单人和双人分屏，预热 200 个逻辑帧，再统计 1,000 帧。单人保留三辆 AI 车。每帧按 712 像素宽、插值比例 0.5 生成全部玩家视图。
+
+- `Tick` 包括比赛更新和取出声音事件。`Draw` 统计绘制指令的生成，未计入图形驱动和 GPU 时间。
+- 两列时间分别给出平均值和第 95 百分位，单位为毫秒。`B/tick` 和 `B/draw` 为当前线程每次操作平均分配的托管字节数。
+- 对比版本时，在同一台机器上使用相同的运行时设置，交替运行多次。先核对最后一列 `State` 的比赛校验值，再比较各场景耗时与分配量。真机帧率还需在目标设备上测量。

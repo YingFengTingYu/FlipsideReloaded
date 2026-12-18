@@ -24,6 +24,20 @@ namespace Flipside.Game.Racing;
 /// <summary>Contact callback data is reused by the world and is valid only during the callback.</summary>
 public class b2ContactListener
 {
+    internal virtual bool NeedsResult => true;
+
+    internal virtual void PrepareMotion(b2ContactPoint contact, b2ManifoldPoint point)
+    {
+        // Public listeners may retain the position object after their callback.
+        var first = contact.shape1.m_body;
+        var second = contact.shape2.m_body;
+        contact.position = first.GetWorldPoint(point.localPoint1);
+        first.GetLocalPointVelocity(contact.position, out Fix x1, out Fix y1);
+        second.GetWorldPoint(point.localPoint2, contact.velocity);
+        second.GetLocalPointVelocity(contact.velocity, out Fix x2, out Fix y2);
+        contact.velocity.Set(x2 - x1, y2 - y1);
+    }
+
     public virtual void Add(b2ContactPoint point) { }
 
     public virtual void Persist(b2ContactPoint point) { }

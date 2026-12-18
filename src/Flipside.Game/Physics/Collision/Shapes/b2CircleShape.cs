@@ -24,20 +24,21 @@ namespace Flipside.Game.Racing;
 
 public class b2CircleShape : b2Shape
 {
+    internal void WorldCenter(b2XForm transform, out Fix x, out Fix y)
+    {
+        // Centered wheels need only the translation, regardless of rotation.
+        x = transform.position.x;
+        y = transform.position.y;
+        if (m_localPosition.x == 0 && m_localPosition.y == 0)
+            return;
+        var rotation = transform.R;
+        x += rotation.col1.x * m_localPosition.x + rotation.col2.x * m_localPosition.y;
+        y += rotation.col1.y * m_localPosition.x + rotation.col2.y * m_localPosition.y;
+    }
+
     public override bool TestPoint(b2XForm transform, b2Vec2 p)
     {
-        b2Mat22 tMat;
-        Fix dX;
-        Fix dY;
-
-        tMat = transform.R;
-        dX =
-            transform.position.x
-            + (tMat.col1.x * m_localPosition.x + tMat.col2.x * m_localPosition.y);
-        dY =
-            transform.position.y
-            + (tMat.col1.y * m_localPosition.x + tMat.col2.y * m_localPosition.y);
-
+        WorldCenter(transform, out Fix dX, out Fix dY);
         dX = p.x - dX;
         dY = p.y - dY;
 
@@ -52,9 +53,6 @@ public class b2CircleShape : b2Shape
         Fix maxLambda
     )
     {
-        b2Mat22 tMat;
-        Fix positionX;
-        Fix positionY;
         Fix sX;
         Fix sY;
         Fix b;
@@ -65,14 +63,7 @@ public class b2CircleShape : b2Shape
         Fix sigma;
         Fix a;
 
-        tMat = transform.R;
-        positionX =
-            transform.position.x
-            + (tMat.col1.x * m_localPosition.x + tMat.col2.x * m_localPosition.y);
-        positionY =
-            transform.position.y
-            + (tMat.col1.y * m_localPosition.x + tMat.col2.y * m_localPosition.y);
-
+        WorldCenter(transform, out Fix positionX, out Fix positionY);
         sX = segment.p1.x - positionX;
         sY = segment.p1.y - positionY;
 
@@ -115,45 +106,15 @@ public class b2CircleShape : b2Shape
 
     public override void ComputeAABB(b2AABB aabb, b2XForm transform)
     {
-        b2Mat22 tMat;
-        Fix pX;
-        Fix pY;
-
-        tMat = transform.R;
-        pX =
-            transform.position.x
-            + (tMat.col1.x * m_localPosition.x + tMat.col2.x * m_localPosition.y);
-        pY =
-            transform.position.y
-            + (tMat.col1.y * m_localPosition.x + tMat.col2.y * m_localPosition.y);
+        WorldCenter(transform, out Fix pX, out Fix pY);
         aabb.lowerBound.Set(pX - m_radius, pY - m_radius);
         aabb.upperBound.Set(pX + m_radius, pY + m_radius);
     }
 
     public override void ComputeSweptAABB(b2AABB aabb, b2XForm transform1, b2XForm transform2)
     {
-        b2Mat22 tMat;
-        Fix p1X;
-        Fix p1Y;
-        Fix p2X;
-        Fix p2Y;
-
-        tMat = transform1.R;
-        p1X =
-            transform1.position.x
-            + (tMat.col1.x * m_localPosition.x + tMat.col2.x * m_localPosition.y);
-        p1Y =
-            transform1.position.y
-            + (tMat.col1.y * m_localPosition.x + tMat.col2.y * m_localPosition.y);
-
-        tMat = transform2.R;
-        p2X =
-            transform2.position.x
-            + (tMat.col1.x * m_localPosition.x + tMat.col2.x * m_localPosition.y);
-        p2Y =
-            transform2.position.y
-            + (tMat.col1.y * m_localPosition.x + tMat.col2.y * m_localPosition.y);
-
+        WorldCenter(transform1, out Fix p1X, out Fix p1Y);
+        WorldCenter(transform2, out Fix p2X, out Fix p2Y);
         aabb.lowerBound.Set((p1X < p2X ? p1X : p2X) - m_radius, (p1Y < p2Y ? p1Y : p2Y) - m_radius);
 
         aabb.upperBound.Set((p1X > p2X ? p1X : p2X) + m_radius, (p1Y > p2Y ? p1Y : p2Y) + m_radius);

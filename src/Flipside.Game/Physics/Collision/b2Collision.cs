@@ -41,7 +41,6 @@ public class b2Collision
         Fix distance1;
         Fix interp;
         b2Vec2 tVec;
-        ClipVertex cv2;
 
         numOut = 0;
 
@@ -53,34 +52,31 @@ public class b2Collision
         distance0 = b2Math.b2Dot(normal, vIn0) - offset;
         distance1 = b2Math.b2Dot(normal, vIn1) - offset;
 
-        if (distance0 <= 0.0)
-            vOut[numOut++] = vIn[0];
-        if (distance1 <= 0.0)
-            vOut[numOut++] = vIn[1];
+        // Never alias the next clip's output with the incident edge used on the next call.
+        if (distance0 <= 0)
+            Copy(vIn[0], vOut[numOut++] ??= new());
+        if (distance1 <= 0)
+            Copy(vIn[1], vOut[numOut++] ??= new());
 
         if (distance0 * distance1 < 0.0)
         {
             interp = distance0 / (distance0 - distance1);
 
-            cv = vOut[numOut];
+            cv = vOut[numOut] ??= new();
             tVec = cv.v;
             tVec.x = vIn0.x + interp * (vIn1.x - vIn0.x);
             tVec.y = vIn0.y + interp * (vIn1.y - vIn0.y);
-            cv = vOut[numOut];
-            if (distance0 > 0.0)
-            {
-                cv2 = vIn[0];
-                cv.id = cv2.id;
-            }
-            else
-            {
-                cv2 = vIn[1];
-                cv.id = cv2.id;
-            }
+            cv.id.Set(distance0 > 0 ? vIn[0].id : vIn[1].id);
             ++numOut;
         }
 
         return numOut;
+
+        static void Copy(ClipVertex from, ClipVertex to)
+        {
+            to.v.SetV(from.v);
+            to.id.Set(from.id);
+        }
     }
 
     public static Fix EdgeSeparation(
@@ -164,6 +160,10 @@ public class b2Collision
         b2XForm xf1,
         b2PolygonShape poly2,
         b2XForm xf2
+    ) => FindMaxSeparation(ref edgeIndex[0], poly1, xf1, poly2, xf2);
+
+    private static Fix FindMaxSeparation(
+        ref int edgeIndex, b2PolygonShape poly1, b2XForm xf1, b2PolygonShape poly2, b2XForm xf2
     )
     {
         int count1;
@@ -249,7 +249,7 @@ public class b2Collision
         }
         else
         {
-            edgeIndex[0] = edge;
+            edgeIndex = edge;
             return s;
         }
 
@@ -277,7 +277,7 @@ public class b2Collision
             }
         }
 
-        edgeIndex[0] = bestEdge;
+        edgeIndex = bestEdge;
         return bestSeparation;
     }
 
@@ -363,154 +363,74 @@ public class b2Collision
         tClip.id.features.incidentVertex = 1;
     }
 
+    private readonly ClipVertex[] incidentEdge = [new(), new()];
+    private readonly ClipVertex[] clipPoints1 = [new(), new()];
+    private readonly ClipVertex[] clipPoints2 = [new(), new()];
+    private readonly b2Vec2 v11 = new(), v12 = new();
+    private readonly b2Vec2 sideNormal = new(), frontNormal = new(), negativeSide = new();
+    private static readonly Fix RelativeTolerance = 0.98, AbsoluteTolerance = 0.001;
+
     public static void b2CollidePolygons(
-        b2Manifold manifold,
-        b2PolygonShape polyA,
-        b2XForm xfA,
-        b2PolygonShape polyB,
-        b2XForm xfB
+        b2Manifold manifold, b2PolygonShape polyA, b2XForm xfA, b2PolygonShape polyB, b2XForm xfB
+    ) => new b2Collision().CollidePolygons(manifold, polyA, xfA, polyB, xfB);
+
+    internal void CollidePolygons(
+        b2Manifold manifold, b2PolygonShape polyA, b2XForm xfA, b2PolygonShape polyB, b2XForm xfB
     )
     {
-        ClipVertex cv;
-        int edgeA;
-        int[] edgeAO;
-        Fix separationA;
-        int edgeB;
-        int[] edgeBO;
-        Fix separationB;
-        b2PolygonShape poly1;
-        b2PolygonShape poly2;
-        b2XForm xf1;
-        b2XForm xf2;
-        int edge1;
-        int flip;
-        Fix k_relativeTol;
-        Fix k_absoluteTol;
-        ClipVertex[] incidentEdge;
-        int count1;
-        b2Vec2[] vertices1;
-        b2Vec2 tVec;
-        b2Vec2 v11;
-        b2Vec2 v12;
-        b2Vec2 dv;
-        b2Vec2 sideNormal;
-        b2Vec2 frontNormal;
-        Fix frontOffset;
-        Fix sideOffset1;
-        Fix sideOffset2;
-        ClipVertex[] clipPoints1;
-        ClipVertex[] clipPoints2;
-        int np;
-        int pointCount;
-        int i;
-        Fix separation;
-        b2ManifoldPoint cp;
-
         manifold.pointCount = 0;
-
-        edgeA = 0;
-        edgeAO = [edgeA];
-        separationA = FindMaxSeparation(edgeAO, polyA, xfA, polyB, xfB);
-        edgeA = edgeAO[0];
-        if (separationA > 0.0)
+        int edgeA = 0, edgeB = 0;
+        Fix separationA = FindMaxSeparation(ref edgeA, polyA, xfA, polyB, xfB);
+        if (separationA > 0)
+            return;
+        Fix separationB = FindMaxSeparation(ref edgeB, polyB, xfB, polyA, xfA);
+        if (separationB > 0)
             return;
 
-        edgeB = 0;
-        edgeBO = [edgeB];
-        separationB = FindMaxSeparation(edgeBO, polyB, xfB, polyA, xfA);
-        edgeB = edgeBO[0];
-        if (separationB > 0.0)
-            return;
+        bool flip = separationB > RelativeTolerance * separationA + AbsoluteTolerance;
+        var poly1 = flip ? polyB : polyA;
+        var xf1 = flip ? xfB : xfA;
+        int edge = flip ? edgeB : edgeA;
+        FindIncidentEdge(incidentEdge, poly1, xf1, edge, flip ? polyA : polyB, flip ? xfA : xfB);
 
-        xf1 = new b2XForm();
-        xf2 = new b2XForm();
-        k_relativeTol = 0.98;
-        k_absoluteTol = 0.001;
-
-        if (separationB > k_relativeTol * separationA + k_absoluteTol)
-        {
-            poly1 = polyB;
-            poly2 = polyA;
-            xf1.Set(xfB);
-            xf2.Set(xfA);
-            edge1 = edgeB;
-            flip = 1;
-        }
-        else
-        {
-            poly1 = polyA;
-            poly2 = polyB;
-            xf1.Set(xfA);
-            xf2.Set(xfB);
-            edge1 = edgeA;
-            flip = 0;
-        }
-
-        incidentEdge = [new ClipVertex(), new ClipVertex()];
-        FindIncidentEdge(incidentEdge, poly1, xf1, edge1, poly2, xf2);
-
-        count1 = poly1.m_vertexCount;
-        vertices1 = poly1.m_vertices;
-
-        tVec = vertices1[edge1];
-        v11 = tVec.Copy();
-        if (edge1 + 1 < count1)
-        {
-            tVec = vertices1[(int)(edge1 + 1)];
-            v12 = tVec.Copy();
-        }
-        else
-        {
-            tVec = vertices1[0];
-            v12 = tVec.Copy();
-        }
-
-        dv = b2Math.SubtractVV(v12, v11);
-        sideNormal = b2Math.b2MulMV(xf1.R, b2Math.SubtractVV(v12, v11));
+        v11.SetV(poly1.m_vertices[edge]);
+        v12.SetV(poly1.m_vertices[edge + 1 < poly1.m_vertexCount ? edge + 1 : 0]);
+        sideNormal.Set(v12.x - v11.x, v12.y - v11.y);
+        sideNormal.MulM(xf1.R);
         sideNormal.Normalize();
-        frontNormal = b2Math.b2CrossVF(sideNormal, 1.0);
+        frontNormal.Set(sideNormal.y, -sideNormal.x);
+        negativeSide.Set(-sideNormal.x, -sideNormal.y);
 
-        v11 = b2Math.b2MulX(xf1, v11);
-        v12 = b2Math.b2MulX(xf1, v12);
+        v11.MulM(xf1.R);
+        v11.Add(xf1.position);
+        v12.MulM(xf1.R);
+        v12.Add(xf1.position);
+        Fix frontOffset = b2Math.b2Dot(frontNormal, v11);
+        Fix sideOffset1 = -b2Math.b2Dot(sideNormal, v11);
+        Fix sideOffset2 = b2Math.b2Dot(sideNormal, v12);
 
-        frontOffset = b2Math.b2Dot(frontNormal, v11);
-        sideOffset1 = -b2Math.b2Dot(sideNormal, v11);
-        sideOffset2 = b2Math.b2Dot(sideNormal, v12);
-
-        clipPoints1 = [new ClipVertex(), new ClipVertex()];
-        clipPoints2 = [new ClipVertex(), new ClipVertex()];
-
-        np = ClipSegmentToLine(clipPoints1, incidentEdge, sideNormal.Negative(), sideOffset1);
-
-        if (np < 2)
+        if (ClipSegmentToLine(clipPoints1, incidentEdge, negativeSide, sideOffset1) < 2)
+            return;
+        if (ClipSegmentToLine(clipPoints2, clipPoints1, sideNormal, sideOffset2) < 2)
             return;
 
-        np = ClipSegmentToLine(clipPoints2, clipPoints1, sideNormal, sideOffset2);
-
-        if (np < 2)
-            return;
-
-        manifold.normal = flip != 0 ? frontNormal.Negative() : frontNormal.Copy();
-
-        pointCount = 0;
-        for (i = 0; i < b2Settings.b2_maxManifoldPoints; ++i)
+        if (flip) manifold.normal.Set(-frontNormal.x, -frontNormal.y);
+        else manifold.normal.SetV(frontNormal);
+        foreach (var vertex in clipPoints2)
         {
-            cv = clipPoints2[i];
-            separation = b2Math.b2Dot(frontNormal, cv.v) - frontOffset;
-
-            if (separation <= 0.0)
+            Fix separation = b2Math.b2Dot(frontNormal, vertex.v) - frontOffset;
+            if (separation <= 0)
             {
-                cp = manifold.points[pointCount];
-                cp.separation = separation;
-                cp.localPoint1 = b2Math.b2MulXT(xfA, cv.v);
-                cp.localPoint2 = b2Math.b2MulXT(xfB, cv.v);
-                cp.id.key = cv.id._key;
-                cp.id.features.flip = flip;
-                ++pointCount;
+                var point = manifold.points[manifold.pointCount++];
+                point.separation = separation;
+                point.localPoint1.Set(vertex.v.x - xfA.position.x, vertex.v.y - xfA.position.y);
+                point.localPoint1.MulTM(xfA.R);
+                point.localPoint2.Set(vertex.v.x - xfB.position.x, vertex.v.y - xfB.position.y);
+                point.localPoint2.MulTM(xfB.R);
+                point.id.Set(vertex.id);
+                point.id.features.flip = flip ? 1 : 0;
             }
         }
-
-        manifold.pointCount = pointCount;
     }
 
     public static void b2CollideCircles(
@@ -521,8 +441,6 @@ public class b2Collision
         b2XForm xf2
     )
     {
-        b2Mat22 tMat;
-        b2Vec2 tVec;
         Fix p1X;
         Fix p1Y;
         Fix p2X;
@@ -544,16 +462,8 @@ public class b2Collision
 
         manifold.pointCount = 0;
 
-        tMat = xf1.R;
-        tVec = circle1.m_localPosition;
-        p1X = xf1.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        p1Y = xf1.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-
-        tMat = xf2.R;
-        tVec = circle2.m_localPosition;
-        p2X = xf2.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        p2Y = xf2.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
-
+        circle1.WorldCenter(xf1, out p1X, out p1Y);
+        circle2.WorldCenter(xf2, out p2X, out p2Y);
         dX = p2X - p1X;
         dY = p2Y - p1Y;
 
@@ -643,10 +553,7 @@ public class b2Collision
 
         manifold.pointCount = 0;
 
-        tMat = xf2.R;
-        tVec = circle.m_localPosition;
-        cX = xf2.position.x + (tMat.col1.x * tVec.x + tMat.col2.x * tVec.y);
-        cY = xf2.position.y + (tMat.col1.y * tVec.x + tMat.col2.y * tVec.y);
+        circle.WorldCenter(xf2, out cX, out cY);
 
         dX = cX - xf1.position.x;
         dY = cY - xf1.position.y;

@@ -8,6 +8,10 @@ internal sealed class TitleDemo : IDisposable
 {
     private const int Capacity = 3;
     private readonly Queue<TitleRaceFrame> pending = new(Capacity);
+    // Before the producer advances there are at most Capacity - 1 pending
+    // frames plus the two poses still available to the renderer.
+    private readonly TitleRaceFrame?[] frames = new TitleRaceFrame?[Capacity + 2];
+    private int nextFrame;
     private readonly object gate = new();
     private readonly List<RaceDraw> worldCommands = [];
     private TitleRaceFrame current;
@@ -32,7 +36,7 @@ internal sealed class TitleDemo : IDisposable
     {
         if (previous is null)
             alpha = 1;
-        if (projectedFrame != current || projectedWidth != width || projectedHeight != height || projectedAlpha != alpha)
+        if (!ReferenceEquals(projectedFrame, current) || projectedWidth != width || projectedHeight != height || projectedAlpha != alpha)
         {
             projectedCommands = RaceSession.DrawTitleFrame(current, width, worldCommands, height, previous, alpha);
             projectedFrame = current;
@@ -74,11 +78,14 @@ internal sealed class TitleDemo : IDisposable
         }
     }
 
-    private static TitleRaceFrame Advance(RaceSession race)
+    private TitleRaceFrame Advance(RaceSession race)
     {
         race.Tick(0, 0);
         race.DrainAudio(static _ => { });
-        return race.CaptureTitleFrame();
+        var frame = race.CaptureTitleFrame(frames[nextFrame]);
+        frames[nextFrame] = frame;
+        nextFrame = (nextFrame + 1) % frames.Length;
+        return frame;
     }
 
     private void Produce()

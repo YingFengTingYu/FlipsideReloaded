@@ -9,6 +9,9 @@ internal static class NumericsChecks
     {
         CheckSpecialValues();
         CheckMath();
+        CheckWordBoundaries();
+        CheckWordProducts();
+        CheckDivisionRounding();
         CheckWideArithmetic();
         CheckBox2D();
         Console.WriteLine("PASS Q76.52 bounds, rounding, invariant formatting, and deterministic Box2D motion.");
@@ -103,6 +106,7 @@ internal static class NumericsChecks
             Require((a + b).Raw == Clamp(left + right, max), "Wide addition");
             Require((a - b).Raw == Clamp(left - right, max), "Wide subtraction");
             Require((a * b).Raw == Clamp(RoundEven(left * right, scale), max), "Wide multiplication");
+            CheckRoot(FixMath.Abs(a));
             if (right != 0)
             {
                 Require((a / b).Raw == Clamp(RoundEven(left * scale, right), max), "Wide division");
@@ -114,6 +118,99 @@ internal static class NumericsChecks
         CheckText(Fix.MinValue, scale);
         CheckText(Fix.MaxValue, scale);
         Console.WriteLine($"Compared {sampleCount} seeded fixed-point pairs with an independent BigInteger reference.");
+    }
+
+    private static void CheckWordBoundaries()
+    {
+        Int128 unit = Fix.One.Raw;
+        Int128[] values =
+        [
+            Fix.MinValue.Raw, -(Int128)ulong.MaxValue - 1, -((Int128)1 << 63) - 1, long.MinValue,
+            long.MinValue + 1, -unit, -unit / 2, -3, -1, 0, 1, 3, unit / 2, unit, 2 * unit,
+            16 * unit, 4095 * unit, long.MaxValue, (Int128)long.MaxValue + 1, ulong.MaxValue,
+            (Int128)ulong.MaxValue + 1, Fix.MaxValue.Raw
+        ];
+        BigInteger max = (BigInteger)Fix.MaxValue.Raw;
+        var rotation = new b2Mat22();
+        foreach (Int128 x in values)
+        {
+            var a = Fix.FromRaw(x);
+            Require(a.Raw == x && (-a).Raw == -x, "Raw word round trip and negation");
+            Require((uint)a == unchecked((uint)(x / unit)), "Truncation across word boundary");
+            Require((double)a == (double)x / (double)unit, "Conversion across word boundary");
+            Require(FixMath.Floor(a).Raw == Clamp((BigInteger)x & -(BigInteger)unit, max), "Floor across words");
+            Require(FixMath.Ceiling(a).Raw == Clamp(-(-(BigInteger)x & -(BigInteger)unit), max), "Ceiling across words");
+            rotation.Set(a);
+            rotation.SetZero();
+            rotation.Set(a);
+            Require(rotation.col1.x == FixMath.Cos(a) && rotation.col1.y == FixMath.Sin(a) &&
+                rotation.col2.x == -rotation.col1.y && rotation.col2.y == rotation.col1.x,
+                "Cached rotation changed the rounded trigonometric values.");
+            CheckRoot(FixMath.Abs(a));
+            foreach (Int128 y in values)
+            {
+                var b = Fix.FromRaw(y);
+                Require((a < b) == (x < y) && (a >= b) == (x >= y), "Signed ordering across words");
+                Require((a + b).Raw == Clamp((BigInteger)x + y, max), "Carry into high word");
+                Require((a - b).Raw == Clamp((BigInteger)x - y, max), "Borrow from high word");
+                Require((a * b).Raw == Clamp(RoundEven((BigInteger)x * y, unit), max), "Signed product rounding");
+                if (y != 0)
+                    Require((a / b).Raw == Clamp(RoundEven((BigInteger)x * unit, y), max), "Signed division rounding");
+            }
+        }
+        Require((-Fix.NaN).IsNaN && -Fix.PositiveInfinity == Fix.NegativeInfinity, "Non-finite negation");
+        rotation.Set(Fix.PositiveInfinity);
+        Require(rotation.col1.x.IsNaN && rotation.col1.y.IsNaN, "Non-finite rotation");
+    }
+
+    private static void CheckWordProducts()
+    {
+        // Exercise the portable partial products even when this test runs on x64.
+        long[] edges = [long.MinValue, long.MinValue + uint.MaxValue, int.MinValue,
+            -1, 0, 1, int.MaxValue, uint.MaxValue, long.MaxValue];
+        foreach (long a in edges)
+        foreach (long b in edges)
+            Check(a, b);
+
+        var random = new Random(6432);
+        for (int i = 0; i < 8192; ++i)
+            Check(random.NextInt64(long.MinValue, long.MaxValue), random.NextInt64(long.MinValue, long.MaxValue));
+
+        static void Check(long a, long b)
+        {
+            long high = FixedNumbers.MultiplyByParts(a, b, out long low);
+            Require(((Int128)high << 64 | (ulong)low) == (Int128)a * b, "Signed partial products");
+        }
+    }
+
+    private static void CheckDivisionRounding()
+    {
+        var random = new Random(52431);
+        for (int i = 0; i < 8192; i++)
+        {
+            long numerator = random.NextInt64(long.MinValue, long.MaxValue) >> (i % 26);
+            long denominator = random.NextInt64(long.MinValue, long.MaxValue) >> (i % 36);
+            if (denominator != 0)
+                Check(numerator, denominator);
+        }
+        // Exact half units, including quotients too large for a double to represent all low bits.
+        foreach (long divisor in new[] { 2L, -2L, 6L, -6L })
+        foreach (long term in new[] { 1L, -3L, (1L << 55) + 1, -(1L << 56) + 3 })
+            Check(term * Math.Abs(divisor / 2), divisor << Fix.FractionalBits);
+
+        static void Check(long x, long y)
+        {
+            Int128 expected = (Int128)RoundEven((BigInteger)x << Fix.FractionalBits, y);
+            Require((Fix.FromRaw(x) / Fix.FromRaw(y)).Raw == expected, "Fixed-point quotient correction");
+        }
+    }
+
+    private static void CheckRoot(Fix value)
+    {
+        BigInteger scaled = (BigInteger)value.Raw << Fix.FractionalBits;
+        BigInteger root = (BigInteger)FixMath.Sqrt(value).Raw;
+        BigInteger difference = scaled - root * root;
+        Require(scaled.IsZero ? root.IsZero : -root < difference && difference <= root, "Nearest integer square root");
     }
 
     private static void CheckBox2D()

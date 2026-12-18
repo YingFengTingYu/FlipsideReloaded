@@ -65,25 +65,20 @@ internal class HangingPlatform : ActiveObject
     {
         Fix screenX;
         Fix screenY;
-        Fix anchorIndex = 0;
-        while (anchorIndex < 2)
+        for (int i = 0; i < 2; i++)
         {
-            b2Body anchor = (anchorIndex == 0 ? leftAnchor : rightAnchor);
-            b2Vec2 deckLocalPoint = new b2Vec2((anchorIndex == 0 ? -2 : 2), -0.5);
-            b2Vec2 deckAttachment = deck.GetWorldPoint(deckLocalPoint);
-            b2Vec2 anchorPosition = anchor.GetPosition();
-            b2Vec2 cableVector = deckAttachment.Copy();
-            cableVector.Subtract(anchorPosition);
+            b2Vec2 anchorPosition = (i == 0 ? leftAnchor : rightAnchor).GetPosition();
+            var (x, y) = deck.GetWorldPoint(i == 0 ? -2 : 2, -0.5);
+            Fix dx = x - anchorPosition.x, dy = y - anchorPosition.y;
             screenX = anchorPosition.x * 32 - camera.scrollX;
             screenY = anchorPosition.y * 32 - camera.scrollY;
-            Fix cableScale = cableVector.Length() / 5.5;
+            Fix cableScale = FixMath.Sqrt(dx * dx + dy * dy) / 5.5;
             SpriteMatrix cableTransform = new SpriteMatrix();
             cableTransform.scale(1, cableScale);
-            cableTransform.rotate(-(FixMath.PI / 2) + FixMath.Atan2(cableVector.y, cableVector.x));
+            cableTransform.rotate(-(FixMath.PI / 2) + FixMath.Atan2(dy, dx));
             cableTransform.translate(screenX, screenY);
             camera.drawMatrix("hangingPlatformCable", cableTransform);
             camera.blit("hangingPlatformAnchor", screenX, screenY);
-            anchorIndex++;
         }
         screenX = deck.GetPosition().x * 32 - camera.scrollX;
         screenY = deck.GetPosition().y * 32 - camera.scrollY;

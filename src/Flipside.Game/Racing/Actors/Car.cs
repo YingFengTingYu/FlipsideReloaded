@@ -103,6 +103,12 @@ internal class Car : ActiveObject
     public int RespawnCount { get; private set; }
 
     private readonly Fix axleLength = 1.90625;
+    private readonly b2Vec2 wheelAxis = new(), downforceDirection = new(), probePosition = new();
+    private static readonly Fix TrailOffset = 0.2;
+    private static readonly Fix LeftWheelOffset = (Fix)31 / 32;
+    private static readonly Fix TilesPerUnit = (Fix)32 / 64;
+    private readonly string wheelSprite, wheelLines, chassis, chassisNumbers, chassisShine;
+    private readonly string[] riders = new string[5];
 
     public Car(RaceContext game, Fix spawnColumn, Fix spawnRow)
         : base(game)
@@ -111,6 +117,14 @@ internal class Car : ActiveObject
 
         game.cars.Add(this);
         index = game.cars.Count - 1;
+        string bike = "bike" + index;
+        wheelSprite = bike + "Wheel";
+        wheelLines = bike + "WheelLines";
+        chassis = bike + "Chassis";
+        chassisNumbers = bike + "ChassisNumbers";
+        chassisShine = bike + "ChassisShine";
+        for (int i = 0; i < riders.Length; i++)
+            riders[i] = $"{bike}Rider-{i + 1}";
         b2BodyDef bodyDefinition = new b2BodyDef();
         bodyDefinition.userData = new BodyTags
         {
@@ -186,9 +200,9 @@ internal class Car : ActiveObject
 
     public void AdvanceDestruction()
     {
-        axle.SetLinearVelocity(new b2Vec2(0, 0));
-        leftWheel.SetLinearVelocity(new b2Vec2(0, 0));
-        rightWheel.SetLinearVelocity(new b2Vec2(0, 0));
+        axle.GetLinearVelocity().SetZero();
+        leftWheel.GetLinearVelocity().SetZero();
+        rightWheel.GetLinearVelocity().SetZero();
         axle.SetAngularVelocity((game.NextRandom() - 0.5) * 100);
         leftWheel.SetAngularVelocity(0);
         rightWheel.SetAngularVelocity(0);
@@ -249,21 +263,23 @@ internal class Car : ActiveObject
         return nearbyCars;
     }
 
-    public bool HasGroundNormal()
+    private void UpdateWheelAxis()
+    {
+        wheelAxis.SetV(rightWheel.GetPosition());
+        wheelAxis.Subtract(leftWheel.GetPosition());
+        wheelAxis.Normalize();
+    }
+
+    private bool HasGroundNormal()
     {
         if (leftGroundPoint == null || rightGroundPoint == null)
         {
             return false;
         }
-        b2Vec2 wheelAxis = rightWheel.GetPosition().Copy();
-        wheelAxis.Subtract(leftWheel.GetPosition());
-        wheelAxis.Normalize();
-        b2Vec2 groundMidpoint = leftGroundPoint.Copy();
-        groundMidpoint.Add(rightGroundPoint);
-        groundMidpoint.Multiply(0.5);
-        b2Vec2 wheelNormal = new b2Vec2(-wheelAxis.y, wheelAxis.x);
-        return b2Math.b2Dot(wheelNormal, leftWheel.GetPosition())
-            > b2Math.b2Dot(wheelNormal, groundMidpoint);
+        Fix midX = (leftGroundPoint.x + rightGroundPoint.x) * 0.5;
+        Fix midY = (leftGroundPoint.y + rightGroundPoint.y) * 0.5;
+        var left = leftWheel.GetPosition();
+        return -wheelAxis.y * left.x + wheelAxis.x * left.y > -wheelAxis.y * midX + wheelAxis.x * midY;
     }
 
     public b2Vec2 Velocity()
@@ -291,13 +307,13 @@ internal class Car : ActiveObject
         }
         if (wheelShape.m_body == leftWheel)
         {
-            leftGroundPoint = contact.position;
+            (leftGroundPoint ??= new()).SetV(contact.position);
             leftContactBody = otherShape.m_body;
             leftGrounded = true;
         }
         else
         {
-            rightGroundPoint = contact.position;
+            (rightGroundPoint ??= new()).SetV(contact.position);
             rightContactBody = otherShape.m_body;
             rightGrounded = true;
         }
@@ -380,13 +396,13 @@ internal class Car : ActiveObject
         }
         if (wheelShape.m_body == leftWheel)
         {
-            leftGroundPoint = contact.position;
+            (leftGroundPoint ??= new()).SetV(contact.position);
             leftContactBody = otherShape.m_body;
             leftGrounded = true;
         }
         else
         {
-            rightGroundPoint = contact.position;
+            (rightGroundPoint ??= new()).SetV(contact.position);
             rightContactBody = otherShape.m_body;
             rightGrounded = true;
         }
@@ -448,8 +464,13 @@ internal class Car : ActiveObject
         Drive();
         UpdateHandicap();
         UpdateGates();
-        ApplyWheelForces();
-        UpdateTrail();
+        // The wheels are centered circles. Applying forces doesn't change their
+        // pose or velocity until the next world step, so both operations share this axis.
+        UpdateWheelAxis();
+        Fix speed = b2Math.b2Dot(wheelAxis, axle.GetLinearVelocity());
+        ApplyWheelForces(speed);
+        bool flipped = HasGroundNormal();
+        UpdateTrail(flipped ? -speed : speed, flipped);
         lastAdvanceFrame = game.frameNumber;
     }
 
@@ -458,23 +479,15 @@ internal class Car : ActiveObject
         restorationTimer -= 1;
     }
 
-    public void UpdateTrail()
+    private void UpdateTrail(Fix speed, bool groundNormalFlipped)
     {
-        Fix speed = forwardSpeed();
         if (speed < cruiseSpeed || leftAirTime > MAG_TIME || rightAirTime > MAG_TIME)
         {
             if (FixMath.Abs(axle.GetLinearVelocity().x) > 2 && FixMath.Abs(speed) > 2)
             {
-                riderReversed = forwardSpeed() < 0;
+                riderReversed = speed < 0;
             }
-            if (HasGroundNormal())
-            {
-                targetRiderAngleDegrees = 180;
-            }
-            else
-            {
-                targetRiderAngleDegrees = 0;
-            }
+            targetRiderAngleDegrees = groundNormalFlipped ? 180 : 0;
         }
         riderAngleDegrees =
             (riderAngleDegrees - targetRiderAngleDegrees) * 0.95 + targetRiderAngleDegrees;
@@ -482,22 +495,18 @@ internal class Car : ActiveObject
         {
             riderFrame = RaceMath.MoveTowards(riderFrame, riderReversed ? 5 : 1, 1);
         }
-        bool groundNormalFlipped = HasGroundNormal();
-        b2Vec2 trailPosition = (speed > 0 != groundNormalFlipped ? leftWheel : rightWheel)
-            .GetPosition()
-            .Copy();
-        trailPosition.Add(axle.GetWorldVector(new b2Vec2(0, groundNormalFlipped ? 0.2 : -0.2)));
-        lightTrail.pushPosition(trailPosition, FixMath.Abs(speed / 16));
+        var wheel = (speed > 0 != groundNormalFlipped ? leftWheel : rightWheel).GetPosition();
+        var normal = axle.GetXForm().R.col2;
+        Fix offset = groundNormalFlipped ? TrailOffset : -TrailOffset;
+        Fix dx = normal.x * offset, dy = normal.y * offset;
+        Fix opacity = FixMath.Abs(speed / 16);
+        lightTrail.Push(wheel.x + dx, wheel.y + dy, opacity);
         lightTrail.length = RaceMath.MoveTowards(
             lightTrail.length,
             FixMath.Abs(60 * speed / 16),
             2
         );
-        trailPosition = (speed > 0 != groundNormalFlipped ? leftWheel : rightWheel)
-            .GetPosition()
-            .Copy();
-        trailPosition.Add(axle.GetWorldVector(new b2Vec2(0, groundNormalFlipped ? -0.2 : 0.2)));
-        lightTrail2.pushPosition(trailPosition, FixMath.Abs(speed / 16));
+        lightTrail2.Push(wheel.x - dx, wheel.y - dy, opacity);
         lightTrail2.length = RaceMath.MoveTowards(
             lightTrail2.length,
             FixMath.Abs(32 * speed / 16),
@@ -540,7 +549,7 @@ internal class Car : ActiveObject
         if (!snapshot && !InRenderBounds(chassisX, chassisY, camera))
             return (chassisX, chassisY);
         Fix axleAngle = axle.GetAngle();
-        SpriteTint flashTint = null;
+        SpriteTint flashTint = new(1);
         if (destructionTimer > 0)
         {
             if (destructionTimer == 1)
@@ -556,24 +565,17 @@ internal class Car : ActiveObject
         {
             flashTint = SpriteTint.WhiteOut(1 - restorationTimer / RESTORED_ANIM_DURATION);
         }
-        Fix wheelIndex = 0;
-        while (wheelIndex < 2)
+        var transform = axle.GetXForm();
+        for (int wheelIndex = 0; wheelIndex < 2; wheelIndex++)
         {
             b2Body wheel = wheelIndex == 0 ? leftWheel : rightWheel;
-            b2Vec2 wheelWorldPosition = axle.GetWorldPoint(
-                new b2Vec2((Fix)(wheelIndex == 0 ? 31 : -32) / 32, 0)
-            );
-            Fix wheelX = FixMath.Floor(wheelWorldPosition.x * 32) - camera.scrollX;
-            Fix wheelY = FixMath.Floor(wheelWorldPosition.y * 32) - camera.scrollY;
-            camera.drawRotated("bike" + index + "Wheel", wheelX, wheelY, 0, flashTint);
-            camera.drawRotated(
-                "bike" + index + "WheelLines",
-                wheelX,
-                wheelY,
-                wheel.GetAngle(),
-                flashTint
-            );
-            wheelIndex++;
+            Fix offset = wheelIndex == 0 ? LeftWheelOffset : -Fix.One;
+            Fix worldX = transform.position.x + transform.R.col1.x * offset;
+            Fix worldY = transform.position.y + transform.R.col1.y * offset;
+            Fix wheelX = FixMath.Floor(worldX * 32) - camera.scrollX;
+            Fix wheelY = FixMath.Floor(worldY * 32) - camera.scrollY;
+            camera.drawRotated(wheelSprite, wheelX, wheelY, 0, flashTint);
+            camera.drawRotated(wheelLines, wheelX, wheelY, wheel.GetAngle(), flashTint);
         }
         Fix wrappedAxleAngle = axle.GetAngle() % (FixMath.PI * 2);
         if (wrappedAxleAngle < -FixMath.PI)
@@ -585,62 +587,20 @@ internal class Car : ActiveObject
             wrappedAxleAngle -= FixMath.PI * 2;
         }
         Fix uprightChassisAlpha = 1 - FixMath.Abs(wrappedAxleAngle / FixMath.PI);
-        SpriteTint uprightChassisTint = new SpriteTint(1, 1, 1, uprightChassisAlpha);
-        if (flashTint != null)
-        {
-            uprightChassisTint.concat(flashTint);
-        }
+        SpriteTint uprightChassisTint = flashTint with { Alpha = (float)uprightChassisAlpha * flashTint.Alpha };
+        camera.drawRotated(chassis, chassisX, chassisY, axleAngle + FixMath.PI, flashTint);
+        camera.drawRotated(chassis, chassisX, chassisY, axleAngle, uprightChassisTint);
+        camera.drawRotated(chassisNumbers, chassisX, chassisY, axleAngle, flashTint);
         camera.drawRotated(
-            "bike" + index + "Chassis",
-            chassisX,
-            chassisY,
-            axleAngle + FixMath.PI,
-            flashTint
-        );
-        camera.drawRotated(
-            "bike" + index + "Chassis",
-            chassisX,
-            chassisY,
-            axleAngle,
-            uprightChassisTint
-        );
-        camera.drawRotated(
-            "bike" + index + "ChassisNumbers",
-            chassisX,
-            chassisY,
-            axleAngle,
-            flashTint
-        );
-        camera.drawRotated(
-            "bike" + index + "Rider-" + riderFrame.ToString(),
+            riders[(int)riderFrame - 1],
             chassisX,
             chassisY,
             axleAngle + riderAngleDegrees * FixMath.PI / 180,
             flashTint
         );
-        camera.drawRotated(
-            "bike" + index + "ChassisShine",
-            chassisX,
-            chassisY,
-            0,
-            flashTint,
-            "lighten"
-        );
-        Fix visibleArrowOpacity = arrowOpacity;
-        if (visibleArrowOpacity > 1)
-        {
-            visibleArrowOpacity = 1;
-        }
-        if (visibleArrowOpacity > 0)
-        {
-            camera.drawRotated(
-                "bikeArrows",
-                chassisX,
-                chassisY,
-                0,
-                new SpriteTint(1, 1, 1, arrowOpacity)
-            );
-        }
+        camera.drawRotated(chassisShine, chassisX, chassisY, 0, flashTint, "lighten");
+        if (arrowOpacity > 0)
+            camera.drawRotated("bikeArrows", chassisX, chassisY, 0, new SpriteTint((float)arrowOpacity));
         return (chassisX, chassisY);
     }
 
@@ -705,7 +665,7 @@ internal class Car : ActiveObject
         }
     }
 
-    public void ApplyWheelForces()
+    private void ApplyWheelForces(Fix axleForwardSpeed)
     {
         if (leftGrounded)
         {
@@ -727,11 +687,6 @@ internal class Car : ActiveObject
         {
             return;
         }
-        b2Vec2 wheelAxis = rightWheel.GetWorldCenter().Copy();
-        wheelAxis.Subtract(leftWheel.GetWorldCenter());
-        wheelAxis.Normalize();
-        b2Vec2 axleVelocity = axle.GetLinearVelocity();
-        Fix axleForwardSpeed = b2Math.b2Dot(wheelAxis, axleVelocity);
         downforceDisabled -= 1;
         if (
             FixMath.Abs(axleForwardSpeed) > cruiseSpeed
@@ -740,7 +695,7 @@ internal class Car : ActiveObject
             && rightGroundPoint != null
         )
         {
-            b2Vec2 downforceDirection = new b2Vec2(-wheelAxis.y, wheelAxis.x);
+            downforceDirection.Set(-wheelAxis.y, wheelAxis.x);
             if (
                 b2Math.b2Dot(downforceDirection, leftGroundPoint)
                 < b2Math.b2Dot(downforceDirection, leftWheel.GetPosition())
@@ -748,24 +703,23 @@ internal class Car : ActiveObject
             {
                 downforceDirection.Multiply(-1);
             }
-            List<b2Body> wheels = [leftWheel, rightWheel];
-            Fix probeOffset = 33 * ((Fix)0.5 / 32);
-            foreach (b2Body wheel in wheels)
-            {
-                b2Vec2 probePosition = downforceDirection.Copy();
-                probePosition.Multiply(probeOffset + 0.5);
-                probePosition.Add(wheel.GetPosition());
-                if (ShapeAt(probePosition) != null)
-                {
-                    b2Vec2 downforce = downforceDirection.Copy();
-                    downforce.Multiply(20);
-                    applyGravity(wheel, downforce);
-                }
-            }
+            bool pressLeft = HasSurface(leftWheel);
+            bool pressRight = HasSurface(rightWheel);
+            downforceDirection.Multiply(20);
+            if (pressLeft) applyGravity(leftWheel, downforceDirection);
+            if (pressRight) applyGravity(rightWheel, downforceDirection);
         }
         applyGravity(leftWheel);
         applyGravity(rightWheel);
         applyGravity(axle);
+
+        bool HasSurface(b2Body wheel)
+        {
+            probePosition.SetV(downforceDirection);
+            probePosition.Multiply(wheelRadius + 0.5);
+            probePosition.Add(wheel.GetPosition());
+            return ShapeAt(probePosition) != null;
+        }
     }
 
     private readonly b2Shape[] nearbyShapes = new b2Shape[1000];
@@ -787,16 +741,7 @@ internal class Car : ActiveObject
 
     public Fix forwardSpeed()
     {
-        b2Vec2 wheelAxis = rightWheel.GetPosition().Copy();
-        wheelAxis.Subtract(leftWheel.GetPosition());
-        wheelAxis.Normalize();
-        b2Vec2 wheelNormal = new b2Vec2(-wheelAxis.y, wheelAxis.x);
-        // Preserve the fixed-point evaluation order for a grounded wheel.
-        _ =
-            leftGroundPoint != null
-                ? b2Math.b2Dot(wheelNormal, leftWheel.GetPosition())
-                    > b2Math.b2Dot(wheelNormal, leftGroundPoint)
-                : false;
+        UpdateWheelAxis();
         Fix speedAlongAxle = b2Math.b2Dot(axle.GetLinearVelocity(), wheelAxis);
         return HasGroundNormal() ? -speedAlongAxle : speedAlongAxle;
     }
@@ -826,13 +771,13 @@ internal class Car : ActiveObject
         }
         else
         {
-            Fix column = FixMath.Floor(axle.GetPosition().x * ((Fix)32 / 64));
-            Fix row = FixMath.Floor(axle.GetPosition().y * ((Fix)32 / 64));
+            Fix column = FixMath.Floor(axle.GetPosition().x * TilesPerUnit);
+            Fix row = FixMath.Floor(axle.GetPosition().y * TilesPerUnit);
             if (column != previousAiColumn || row != previousAiRow)
             {
-                if (RaceMath.Truth(game.level.DirectionAt((int)column, (int)row)))
+                string tileInstruction = game.level.DirectionAt((int)column, (int)row);
+                if (RaceMath.Truth(tileInstruction))
                 {
-                    string tileInstruction = game.level.DirectionAt((int)column, (int)row);
                     if (tileInstruction == "be" || tileInstruction == "bd")
                     {
                         aiHandicapEnabled = tileInstruction == "be";
@@ -845,23 +790,21 @@ internal class Car : ActiveObject
                 }
             }
             string steeringInstruction = aiInstruction;
-            if (steeringInstruction.Slice(0, 1) == "i")
+            if (steeringInstruction.Length > 0 && steeringInstruction[0] == 'i')
             {
                 aiInstruction = "i r";
-                Fix objectIndex = 0;
-                while (objectIndex < game.level.activeList.Count)
+                foreach (ActiveObject source in game.level.activeList)
                 {
-                    ActiveObject instructionSource = game.level.activeList[(int)(objectIndex)];
-                    if (instructionSource.transmitsAI)
-                    {
-                        if (instructionSource.inheritedAI(this))
-                        {
-                            break;
-                        }
-                    }
-                    objectIndex++;
+                    if (source.transmitsAI && source.inheritedAI(this))
+                        break;
                 }
-                steeringInstruction = aiInstruction.Slice(2);
+                steeringInstruction = aiInstruction switch
+                {
+                    "i l" => "l",
+                    "i r" => "r",
+                    "i n" => "n",
+                    _ => aiInstruction.Slice(2)
+                };
             }
             if (steeringInstruction == "r")
             {
@@ -939,11 +882,12 @@ internal class Car : ActiveObject
         {
             if (leftAirTime <= 2 && rightAirTime <= 2)
             {
-                b2Vec2 jumpForce = axle.GetWorldVector(
-                    new b2Vec2(0, HasGroundNormal() ? 350 * 3 : -350 * 3)
-                );
-                leftWheel.ApplyForce(jumpForce, leftWheel.GetWorldCenter());
-                rightWheel.ApplyForce(jumpForce, rightWheel.GetWorldCenter());
+                UpdateWheelAxis();
+                Fix jump = HasGroundNormal() ? 350 * 3 : -350 * 3;
+                b2Vec2 up = axle.GetXForm().R.col2;
+                Fix jumpX = up.x * jump, jumpY = up.y * jump;
+                leftWheel.ApplyCenterForce(jumpX, jumpY);
+                rightWheel.ApplyCenterForce(jumpX, jumpY);
                 leftAirTime = MAG_TIME + 2;
                 rightAirTime = MAG_TIME + 2;
                 downforceDisabled = 20;

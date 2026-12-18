@@ -2,6 +2,7 @@
   <ItemGroup>
     <Compile Include="../Flipside.Network/MatchLimits.cs" Link="MatchLimits.cs" />
     <PackageReference Include="WindEngine" Version="$(WindEngineVersion)" />
+    <InternalsVisibleTo Include="Flipside.Client" />
     <InternalsVisibleTo Include="Flipside.Checks" />
   </ItemGroup>
 </Project>

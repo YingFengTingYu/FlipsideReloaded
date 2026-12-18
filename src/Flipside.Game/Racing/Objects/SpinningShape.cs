@@ -7,7 +7,7 @@ internal class SpinningShape : ActiveObject
 
     public Fix jamFrames = 0;
 
-    public List<Fix> angleHistory = [];
+    private readonly AngleHistory angleHistory = new(400, 20);
 
     public b2Body pivot;
 
@@ -73,18 +73,7 @@ internal class SpinningShape : ActiveObject
                 jamFrames = 0;
             }
         }
-        angleHistory.Add(shapeBody.GetAngle());
-        if (angleHistory.Count > 400)
-        {
-            angleHistory.RemoveRange(0, (int)(angleHistory.Count - 400));
-        }
-        if (
-            angleHistory.Count >= 400
-            && FixMath.Abs(angleHistory[0] - angleHistory[99]) < 20 * FixMath.PI / 180
-            && FixMath.Abs(angleHistory[0] - angleHistory[199]) < 20 * FixMath.PI / 180
-            && FixMath.Abs(angleHistory[0] - angleHistory[299]) < 20 * FixMath.PI / 180
-            && FixMath.Abs(angleHistory[0] - angleHistory[399]) < 20 * FixMath.PI / 180
-        )
+        if (angleHistory.IsStalled(shapeBody.GetAngle()))
         {
             jamDetected = true;
         }
@@ -249,8 +238,7 @@ internal class SpinningShape : ActiveObject
     {
         base.WriteState(ref hash);
         hash.Add(jamFrames);
-        foreach (Fix angle in angleHistory)
-            hash.Add(angle);
+        angleHistory.WriteState(ref hash);
         hash.Add(shapeVariant);
         hash.Add(jamDetected);
         hash.Add(clearContactFrames);

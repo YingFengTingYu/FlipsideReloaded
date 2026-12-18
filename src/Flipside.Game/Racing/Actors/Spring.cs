@@ -11,6 +11,9 @@ internal class Spring
     public b2Vec2 localAnchor2;
     public b2Body body1;
     public Fix restLength = 1;
+    private readonly b2Vec2 anchor1 = new();
+    private readonly b2Vec2 anchor2 = new();
+    private readonly b2Vec2 force = new();
 
     public Spring(
         b2Body body1,
@@ -31,49 +34,45 @@ internal class Spring
 
     public void advance()
     {
-        if (body1 == null || localAnchor1 == null)
-        {
+        if (body1 == null || localAnchor1 == null || body2 == null || localAnchor2 == null)
             return;
-        }
-        if (body2 == null || localAnchor2 == null)
-        {
-            return;
-        }
         if ((body1.IsSleeping() || body1.IsStatic()) && (body2.IsSleeping() || body2.IsStatic()))
-        {
             return;
-        }
-        b2Vec2 anchorDelta = body2.GetWorldPoint(localAnchor2);
-        anchorDelta.Subtract(body1.GetWorldPoint(localAnchor1));
-        if (anchorDelta.LengthSquared() == 0)
-        {
+
+        body1.GetWorldPoint(localAnchor1, anchor1);
+        body2.GetWorldPoint(localAnchor2, anchor2);
+        Fix dx = anchor2.x - anchor1.x;
+        Fix dy = anchor2.y - anchor1.y;
+        Fix squared = dx * dx + dy * dy;
+        if (squared == 0)
             return;
-        }
-        Fix length = anchorDelta.Length();
-        Fix extension = length - restLength;
-        b2Vec2 springForce = anchorDelta.Copy();
-        springForce.Multiply(stiffness * extension / length);
+
+        // Scale the complete spring force before sharing it between bodies.
+        // Combining the two factors would change fixed-point rounding.
+        Fix length = FixMath.Sqrt(squared);
+        Fix scale = stiffness * (length - restLength) / length;
+        Fix fx = dx * scale, fy = dy * scale;
         if (body2ForceFraction < 1)
         {
-            b2Vec2 firstForce = springForce.Copy();
-            firstForce.Multiply(1 - body2ForceFraction);
-            body1.ApplyForce(firstForce, body1.GetWorldPoint(localAnchor1));
+            Fix fraction = 1 - body2ForceFraction;
+            force.Set(fx * fraction, fy * fraction);
+            body1.ApplyForce(force, anchor1);
         }
         if (body2ForceFraction > 0)
         {
-            b2Vec2 secondForce = springForce.Copy();
-            secondForce.Multiply(-body2ForceFraction);
-            body2.ApplyForce(secondForce, body2.GetWorldPoint(localAnchor2));
+            force.Set(fx * -body2ForceFraction, fy * -body2ForceFraction);
+            body2.ApplyForce(force, anchor2);
         }
+        Fix retained = 1 - damping;
         if (body2ForceFraction < 1)
         {
-            body1.m_linearVelocity.Multiply(1 - damping);
-            body1.m_angularVelocity *= 1 - damping;
+            body1.m_linearVelocity.Multiply(retained);
+            body1.m_angularVelocity *= retained;
         }
         if (body2ForceFraction > 0)
         {
-            body2.m_linearVelocity.Multiply(1 - damping);
-            body2.m_angularVelocity *= 1 - damping;
+            body2.m_linearVelocity.Multiply(retained);
+            body2.m_angularVelocity *= retained;
         }
     }
 }

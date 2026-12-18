@@ -484,12 +484,29 @@ internal static class MotionChecks
         Require(ReferenceEquals(RaceSession.DrawTitleFrame(frame, 550, buffer, previous: opening, interpolation: 0), frame.Original),
             "The demo panned from the uninitialized opening camera.");
         demo.SmoothMotion = true;
+        var menuFrames = new TitleRaceFrame?[5];
+        var menuBuffer = new List<RaceDraw>();
+        bool reused = false, shrank = false;
         int horizontal = 0, vertical = 0, trails = 0;
         for (int tick = 0; tick < 120; tick++)
         {
             var previous = frame;
             demo.Tick(0, 0);
             frame = demo.CaptureTitleFrame();
+            int slot = tick % menuFrames.Length;
+            var retired = menuFrames[slot];
+            var menu = menuFrames[slot] = demo.CaptureTitleFrame(retired);
+            reused |= ReferenceEquals(menu.World, retired?.World);
+            shrank |= menu.OriginalCount < menu.Original.Length;
+            Require(RaceSession.DrawTitleFrame(menu, 550, menuBuffer).SequenceEqual(frame.Original),
+                "Reusing a larger menu buffer exposed commands from an earlier frame.");
+            if (tick > 0)
+            {
+                var prior = menuFrames[(tick - 1) % menuFrames.Length];
+                var shown = RaceSession.DrawTitleFrame(menu, 934, menuBuffer, previous: prior, interpolation: .5f);
+                var fresh = RaceSession.DrawTitleFrame(frame, 934, buffer, previous: previous, interpolation: .5f);
+                Require(shown.SequenceEqual(fresh), "Recycled menu frames changed the interpolated world.");
+            }
             if (frame.OriginalX != previous.OriginalX) horizontal++;
             if (frame.OriginalY != previous.OriginalY) vertical++;
             foreach (var (width, height) in new[] { (550, 400), (934, 400), (550, 945) })
@@ -521,6 +538,7 @@ internal static class MotionChecks
                 "Disabling demo smoothing changed the original commands.");
         }
         Require(horizontal > 0 && vertical > 0 && trails > 0, "Missing moving camera or trail coverage in the demo.");
+        Require(reused && shrank, "The menu did not exercise retained buffers and changing command counts.");
         Console.WriteLine($"Verified title interpolation against live race rendering across both axes and {trails} trail heads.");
     }
 

@@ -17,10 +17,46 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
     private readonly AssetBank assets = bank ?? throw new ArgumentNullException(nameof(bank));
     private readonly PaneSpriteSampler lighting = new(bank);
-    private readonly List<SpriteFrame?> glyphs = [];
+    // The frames resolve their image through AssetBank on use. Do not keep a
+    // texture alive here after its scene has been swept from the bank.
+    private readonly Dictionary<string, SpriteInfo> sprites = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Prefix, char Character), SpriteInfo?> font = [];
+    private readonly List<SpriteInfo?> glyphs = [];
     private RenderContext? effectContext;
     private RaceGpuEffects? gpuEffects;
     private bool disposed;
+
+    private readonly struct SpriteInfo
+    {
+        public readonly SpriteFrame Frame;
+        public readonly int Width, Height;
+
+        public SpriteInfo(AssetBank bank, SpriteFrame frame)
+        {
+            Frame = frame;
+            (Width, Height) = bank.SpriteSize(frame);
+        }
+
+        public bool Outside(DrawingContext graphics, in RaceDraw command)
+        {
+            float x = command.X + graphics.TransX;
+            float y = command.Y + graphics.TransY;
+            if (command.Rotation == 0 && command.LightRadius <= 0)
+            {
+                float left = x + Frame.OffsetX * command.ScaleX;
+                float top = y + Frame.OffsetY * command.ScaleY;
+                float right = left + Width * command.ScaleX;
+                float bottom = top + Height * command.ScaleY;
+                return OutsideClip(graphics.ClippingRectangle, MathF.Min(left, right), MathF.Min(top, bottom),
+                    MathF.Max(left, right), MathF.Max(top, bottom));
+            }
+            // Include the registration point for a glow that shrinks with coverage.
+            float dx = MathF.Max(MathF.Abs(Frame.OffsetX), MathF.Abs(Frame.OffsetX + Width)) * MathF.Abs(command.ScaleX);
+            float dy = MathF.Max(MathF.Abs(Frame.OffsetY), MathF.Abs(Frame.OffsetY + Height)) * MathF.Abs(command.ScaleY);
+            float radius = dx + dy;
+            return OutsideClip(graphics.ClippingRectangle, x - radius, y - radius, x + radius, y + radius);
+        }
+    }
 
 #if FLIPSIDE_SWITCH_REPLAY
     internal int ReplayPanes { get; private set; }
@@ -125,7 +161,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             effectContext = null;
             gpuEffects = RaceGpuEffects.TryCreate(assets, graphics, RequireGpuEffects);
             if (RequireGpuEffects && gpuEffects is null)
-                throw new NotSupportedException("RaceSpriteEffects requires White, Lighten, Coverage and Present on this backend.");
+                throw new NotSupportedException("RaceSpriteEffects requires White, Lighten, Measure, Coverage and Present on this backend.");
             effectContext = graphics.Context;
         }
 
@@ -223,8 +259,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         for (int i = 0; i <= lastSample; i++)
         {
             RaceDraw command = commands[i];
-            if (IsLight(command) && TryGetSprite(command.Sprite, out SpriteFrame frame) &&
-                !RaceGpuEffects.CanStageGlow(frame, width, height))
+            if (IsLight(command) && TryGetSprite(command.Sprite, out SpriteInfo sprite) &&
+                (sprite.Width > width || sprite.Height > Math.Max(height, Height)))
                 return false;
         }
 
@@ -235,7 +271,13 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         int lastSample, RaceGpuEffects? effects)
     {
         for (int i = start; i < end; i++)
-            DrawCommand(graphics, commands[i], i < lastSample, effects);
+        {
+            RaceDraw command = commands[i];
+            if (effects is { HasPendingGlows: true } && !IsLight(command))
+                effects.FlushGlows();
+            DrawCommand(graphics, command, i < lastSample, effects);
+        }
+        effects?.FlushGlows();
     }
 
     private void DrawCommand(DrawingContext graphics, RaceDraw command, bool remember, RaceGpuEffects? effects)
@@ -253,7 +295,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         {
             DrawText(graphics, command, text, remember || command.Lighten, effects);
         }
-        else if (TryGetSprite(command.Sprite, out SpriteFrame frame))
+        else if (TryGetSprite(command.Sprite, out SpriteInfo sprite) && !sprite.Outside(graphics, command))
         {
             if (command.LightRadius > 0 && effects is null)
             {
@@ -264,7 +306,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
                 command = command with { ScaleX = command.ScaleX * intensity, ScaleY = command.ScaleY * intensity };
                 graphics.SetDrawMode(DrawMode.Screen);
             }
-            DrawSprite(graphics, frame, command, remember, effects);
+            DrawSprite(graphics, sprite.Frame, command, remember, effects);
         }
     }
 
@@ -337,12 +379,22 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
     private static uint UnitByte(float value) => value > 0 ? (uint)MathF.Round(MathF.Min(value, 1) * 255) : 0;
 
-    private bool TryGetSprite(string name, out SpriteFrame frame)
+    private bool TryGetSprite(string name, out SpriteInfo sprite)
     {
-        frame = default;
+        sprite = default;
         if (string.IsNullOrEmpty(name))
             return false;
-        if (assets.TrySampleFrame(name, 0, out frame))
+        if (sprites.TryGetValue(name, out sprite))
+            return true;
+        if (!ResolveSprite(name, out SpriteFrame frame))
+            return false;
+        sprites.Add(name, sprite = new SpriteInfo(assets, frame));
+        return true;
+    }
+
+    private bool ResolveSprite(string name, out SpriteFrame frame)
+    {
+        if (assets.TryDescribeFrame(name, 0, out frame))
             return true;
 
         int dash = name.LastIndexOf('-');
@@ -353,7 +405,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         }
 
         string prefix = name[..dash];
-        return number <= assets.FrameCount(prefix) && assets.TrySampleFrame(prefix, number - 1, out frame);
+        return number <= assets.FrameCount(prefix) && assets.TryDescribeFrame(prefix, number - 1, out frame);
     }
 
     private void DrawText(DrawingContext graphics, RaceDraw command, string text, bool remember, RaceGpuEffects? effects)
@@ -374,14 +426,14 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         for (int i = 0; i < text.Length; i++)
         {
             char character = text[i];
-            if (TryGetGlyph(command.Sprite, character, out SpriteFrame glyph))
+            if (GetGlyph(command.Sprite, character) is SpriteInfo glyph)
             {
                 glyphs.Add(glyph);
-                textWidth += glyph.Image.Width;
+                textWidth += glyph.Width;
                 if (character != ' ')
                 {
-                    minY = MathF.Min(minY, glyph.OffsetY);
-                    maxY = MathF.Max(maxY, glyph.OffsetY + glyph.Image.Height);
+                    minY = MathF.Min(minY, glyph.Frame.OffsetY);
+                    maxY = MathF.Max(maxY, glyph.Frame.OffsetY + glyph.Height);
                 }
             }
             else
@@ -397,18 +449,18 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
         float cursor = command.TextLeft ? 0 : -textWidth * 0.5f;
         float baseline = -(minY + maxY) * 0.5f * command.ScaleY;
-        var (sin, cos) = MathF.SinCos(command.Rotation);
+        var (sin, cos) = command.Rotation == 0 ? (0f, 1f) : MathF.SinCos(command.Rotation);
         for (int i = 0; i < glyphs.Count; i++)
         {
-            if (glyphs[i] is SpriteFrame glyph)
+            if (glyphs[i] is SpriteInfo glyph)
             {
-                float left = (cursor - glyph.OffsetX) * command.ScaleX;
-                DrawSprite(graphics, glyph, command with
+                float left = (cursor - glyph.Frame.OffsetX) * command.ScaleX;
+                DrawSprite(graphics, glyph.Frame, command with
                 {
                     X = command.X + cos * left - sin * baseline,
                     Y = command.Y + sin * left + cos * baseline
                 }, remember, effects);
-                cursor += glyph.Image.Width;
+                cursor += glyph.Width;
             }
             else if (text[i] == ' ')
             {
@@ -417,12 +469,22 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         }
     }
 
-    private bool TryGetGlyph(string prefix, char character, out SpriteFrame glyph)
+    private SpriteInfo? GetGlyph(string prefix, char character)
     {
-        glyph = default;
         if (string.IsNullOrEmpty(prefix) || character > 127)
-            return false;
+            return null;
+        var key = (prefix, character);
+        if (!font.TryGetValue(key, out var glyph))
+        {
+            glyph = ResolveGlyph(prefix, character, out var frame) ? new SpriteInfo(assets, frame) : null;
+            if (glyph.HasValue || prefix == "Text_None_")
+                font.Add(key, glyph);
+        }
+        return glyph;
+    }
 
+    private bool ResolveGlyph(string prefix, char character, out SpriteFrame glyph)
+    {
         if (assets.TrySampleFrame(prefix + character, 0, out glyph) ||
             assets.TrySampleFrame(prefix + ((int)character).ToString(CultureInfo.InvariantCulture), 0, out glyph))
         {
@@ -445,6 +507,11 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         return alias is not null && assets.TrySampleFrame(prefix + alias, 0, out glyph);
     }
 
+    // Keep a pixel of slack for fractional coordinates at the clip boundary.
+    private static bool OutsideClip(FRect clip, float left, float top, float right, float bottom) =>
+        right < clip.X - 1 || bottom < clip.Y - 1 ||
+        left > clip.X + clip.Width + 1 || top > clip.Y + clip.Height + 1;
+
     private static void DrawLine(DrawingContext graphics, RaceDraw command)
     {
         if (!(command.LineWidth > 0) || !float.IsFinite(command.LineWidth) ||
@@ -452,6 +519,14 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         {
             return;
         }
+
+        float padding = command.LineWidth * 0.5f;
+        if (OutsideClip(graphics.ClippingRectangle,
+            MathF.Min(command.X, command.EndX) + graphics.TransX - padding,
+            MathF.Min(command.Y, command.EndY) + graphics.TransY - padding,
+            MathF.Max(command.X, command.EndX) + graphics.TransX + padding,
+            MathF.Max(command.Y, command.EndY) + graphics.TransY + padding))
+            return;
 
         float dx = command.EndX - command.X;
         float dy = command.EndY - command.Y;

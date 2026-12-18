@@ -19,6 +19,9 @@
     { "Name": "Lighten", "Passes": [
       { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSLighten" }
     ] },
+    { "Name": "Measure", "Passes": [
+      { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSMeasure" }
+    ] },
     { "Name": "Coverage", "Passes": [
       { "Name": "Main", "VertexEntry": "VSMain", "FragmentEntry": "PSCoverage" }
     ] },

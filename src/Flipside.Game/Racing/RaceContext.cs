@@ -29,6 +29,20 @@ internal sealed class RaceContext
     public uint RandomState;
     public readonly List<string> Sounds = [];
     private readonly Car[] standings;
+    private readonly Dictionary<string, string[]> blockFrames = new(StringComparer.Ordinal);
+
+    // Force and accelerator blocks share two idle frames and six glow frames.
+    public string[] BlockFrames(string sprite)
+    {
+        if (!blockFrames.TryGetValue(sprite, out var names))
+        {
+            names = new string[8];
+            for (int i = 0; i < names.Length; i++)
+                names[i] = $"{sprite}-{i + 1}";
+            blockFrames.Add(sprite, names);
+        }
+        return names;
+    }
 
     public RaceContext(
         System.Xml.Linq.XElement data,
@@ -47,7 +61,7 @@ internal sealed class RaceContext
         var bounds = new b2AABB();
         bounds.lowerBound.Set(0, 0);
         bounds.upperBound.Set(width * 2, height * 2);
-        world = new b2World(bounds, new b2Vec2(), true);
+        world = new b2World(bounds, new b2Vec2(), true) { m_blockAllocator = new b2Contact.Pool() };
         world.SetContactListener(new ContactListener());
         int players = multiplayer && !demo ? 2 : 1;
         Cameras = Enumerable

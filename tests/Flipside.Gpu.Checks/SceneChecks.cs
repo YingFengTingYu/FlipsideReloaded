@@ -82,8 +82,41 @@ internal static class SceneChecks
         }
         CheckWidePanes(referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects);
         CheckTallPanes(referenceRender, referenceAssets, gpu, gpuAssets, expectSoftwareEffects);
+        CheckOverlappingLights(referenceRender, referenceAssets, gpu, gpuAssets);
         if (!expectSoftwareEffects)
             CheckScaledPaneEdges(gpu, gpuAssets.Effect);
+    }
+
+    private static void CheckOverlappingLights(RenderContext referenceRender, SceneAssets referenceAssets,
+        RenderContext gpu, SceneAssets gpuAssets)
+    {
+        List<RaceDraw> commands =
+        [
+            new("atlas-bright", 36, Full.Y),
+            new("atlas-threshold", 60, Full.Y),
+            new("atlas-dark", Dark.X, Dark.Y),
+            // Only the first lamp makes the second one's center bright enough.
+            new("atlas-lamp", 43, Full.Y, LightRadius: 3),
+            new("atlas-lamp", Dark.X, Dark.Y, LightRadius: 3),
+            new("atlas-lamp", 49, Full.Y, LightRadius: 1),
+            // Lighten overwrites the staged sprite. The next count spans two bytes (17 x 17).
+            new("atlas-base", 8, 8),
+            new("atlas-overlay", 8, 8, Lighten: true),
+            new("atlas-bright", Partial.X, Partial.Y),
+            new("atlas-lamp", Partial.X, Partial.Y, LightRadius: 8),
+            new("atlas-lamp", Dark.X, Dark.Y, LightRadius: 3),
+        ];
+        // Fill more than one row of measurement slots with unequal counts.
+        string[] backgrounds = ["atlas-half", "atlas-dark", "atlas-bright"];
+        for (int i = 0; i < 18; i++)
+            commands.Add(new(backgrounds[i % 3], 16 + i * 30, 150));
+        for (int i = 0; i < 18; i++)
+            commands.Add(new("atlas-lamp", 16 + i * 30, 150, LightRadius: 4));
+        int[] expected = Draw(referenceRender, referenceAssets.Renderer, commands);
+        int[] actual = Draw(gpu, gpuAssets.Renderer, commands);
+        Require(At(expected, new Pixel(54, Full.Y)).R > 150, "The second light did not see the first light.");
+        Require(At(expected, new Pixel(Partial.X + 6, Partial.Y)).G > 180, "The full 17 x 17 count was lost.");
+        Compare("Ordered lights and reused staging texture", expected, actual, tolerance: 4);
     }
 
     private static void CheckScaledPaneEdges(RenderContext render, RenderEffectDefinition definition)

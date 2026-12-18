@@ -24,125 +24,71 @@ namespace Flipside.Game.Racing;
 
 public class b2TimeOfImpact
 {
+    private readonly b2Distance query = new();
+    private readonly b2Vec2 p1 = new(), p2 = new();
+    private readonly b2XForm xf1 = new(), xf2 = new();
+    private static readonly Fix Tolerance = 0.05 * b2Settings.b2_toiSlop;
+    private static readonly Fix FarDistance = 2 * b2Settings.b2_toiSlop;
+    private static readonly Fix FarTarget = 1.5 * b2Settings.b2_toiSlop;
+    private static readonly Fix NearOffset = 0.5 * b2Settings.b2_toiSlop;
+    private static readonly Fix ProgressFactor = 1 + 100 * Fix.Epsilon;
+
+    public static Fix TimeOfImpact(b2Shape shape1, b2Sweep sweep1, b2Shape shape2, b2Sweep sweep2) =>
+        new b2TimeOfImpact().Compute(shape1, sweep1, shape2, sweep2);
+
     // Advance conservatively using the relative speed along the separating normal.
-    public static Fix TimeOfImpact(b2Shape shape1, b2Sweep sweep1, b2Shape shape2, b2Sweep sweep2)
+    internal Fix Compute(b2Shape shape1, b2Sweep sweep1, b2Shape shape2, b2Sweep sweep2)
     {
-        Fix math1;
-        Fix math2;
-        Fix r1;
-        Fix r2;
-        Fix t0;
-        Fix v1X;
-        Fix v1Y;
-        Fix v2X;
-        Fix v2Y;
-        Fix omega1;
-        Fix omega2;
-        Fix alpha;
-        var p1 = new b2Vec2();
-        var p2 = new b2Vec2();
-        int k_maxIterations;
-        int iter;
-        Fix normalX;
-        Fix normalY;
-        Fix distance;
-        Fix targetDistance;
-        Fix t;
-        var xf1 = new b2XForm();
-        var xf2 = new b2XForm();
-        Fix nLen;
-        Fix approachVelocityBound;
-        Fix dAlpha;
-        Fix newAlpha;
+        const int maxIterations = 20;
+        Fix t0 = sweep1.t0;
+        Fix relativeX = (sweep1.c.x - sweep1.c0.x) - (sweep2.c.x - sweep2.c0.x);
+        Fix relativeY = (sweep1.c.y - sweep1.c0.y) - (sweep2.c.y - sweep2.c0.y);
 
-        r1 = shape1.m_sweepRadius;
-        r2 = shape2.m_sweepRadius;
+        // A centered circle's support points are independent of its rotation.
+        // Its angular speed still contributes to the conservative velocity bound.
+        bool centered1 = IsCenteredCircle(shape1, sweep1);
+        bool centered2 = IsCenteredCircle(shape2, sweep2);
+        Fix angularBound1 = FixMath.Abs(sweep1.a - sweep1.a0) * shape1.m_sweepRadius;
+        Fix angularBound2 = FixMath.Abs(sweep2.a - sweep2.a0) * shape2.m_sweepRadius;
+        Fix alpha = Fix.Zero, targetDistance = Fix.Zero;
 
-        t0 = sweep1.t0;
-
-        v1X = sweep1.c.x - sweep1.c0.x;
-        v1Y = sweep1.c.y - sweep1.c0.y;
-
-        v2X = sweep2.c.x - sweep2.c0.x;
-        v2Y = sweep2.c.y - sweep2.c0.y;
-        omega1 = sweep1.a - sweep1.a0;
-        omega2 = sweep2.a - sweep2.a0;
-
-        alpha = 0.0;
-
-        k_maxIterations = 20;
-        iter = 0;
-
-        normalX = 0.0;
-        normalY = 0.0;
-        distance = 0.0;
-        targetDistance = 0.0;
-        for (; ; )
+        for (int iter = 0; ; ++iter)
         {
-            t = (1.0 - alpha) * t0 + alpha;
+            Fix t = iter == 0 ? t0 : (1 - alpha) * t0 + alpha;
+            sweep1.GetXForm(xf1, t, centered1);
+            sweep2.GetXForm(xf2, t, centered2);
 
-            sweep1.GetXForm(xf1, t);
-            sweep2.GetXForm(xf2, t);
-
-            distance = b2Distance.Distance(p1, p2, shape1, xf1, shape2, xf2);
-
+            Fix distance = query.Compute(p1, p2, shape1, xf1, shape2, xf2);
             if (iter == 0)
-            {
-                if (distance > 2.0 * b2Settings.b2_toiSlop)
-                {
-                    targetDistance = 1.5 * b2Settings.b2_toiSlop;
-                }
-                else
-                {
-                    math1 = 0.05 * b2Settings.b2_toiSlop;
-                    math2 = distance - 0.5 * b2Settings.b2_toiSlop;
-                    targetDistance = math1 > math2 ? math1 : math2;
-                }
-            }
+                targetDistance = distance > FarDistance ? FarTarget : FixMath.Max(Tolerance, distance - NearOffset);
 
-            if (distance - targetDistance < 0.05 * b2Settings.b2_toiSlop || iter == k_maxIterations)
-            {
+            Fix gap = distance - targetDistance;
+            if (gap < Tolerance || iter == maxIterations)
                 break;
-            }
 
-            normalX = p2.x - p1.x;
-            normalY = p2.y - p1.y;
+            Fix normalX = p2.x - p1.x;
+            Fix normalY = p2.y - p1.y;
+            Fix length = FixMath.Sqrt(normalX * normalX + normalY * normalY);
+            normalX /= length;
+            normalY /= length;
 
-            nLen = FixMath.Sqrt(normalX * normalX + normalY * normalY);
-            normalX /= nLen;
-            normalY /= nLen;
+            Fix approach = normalX * relativeX + normalY * relativeY + angularBound1 + angularBound2;
+            if (approach == 0)
+                return Fix.One;
 
-            approachVelocityBound =
-                (normalX * (v1X - v2X) + normalY * (v1Y - v2Y))
-                + (omega1 < 0 ? -omega1 : omega1) * r1
-                + (omega2 < 0 ? -omega2 : omega2) * r2;
-
-            if (approachVelocityBound == 0)
-            {
-                alpha = 1.0;
+            Fix newAlpha = alpha + gap / approach;
+            if (newAlpha < 0 || newAlpha > 1)
+                return Fix.One;
+            if (newAlpha < ProgressFactor * alpha)
                 break;
-            }
-
-            dAlpha = (distance - targetDistance) / approachVelocityBound;
-
-            newAlpha = alpha + dAlpha;
-
-            if (newAlpha < 0.0 || 1.0 < newAlpha)
-            {
-                alpha = 1.0;
-                break;
-            }
-
-            if (newAlpha < (1.0 + 100.0 * Fix.Epsilon) * alpha)
-            {
-                break;
-            }
 
             alpha = newAlpha;
-
-            ++iter;
         }
 
         return alpha;
     }
+
+    private static bool IsCenteredCircle(b2Shape shape, b2Sweep sweep) =>
+        shape is b2CircleShape circle && circle.m_localPosition.x == 0 && circle.m_localPosition.y == 0 &&
+        sweep.localCenter.x == 0 && sweep.localCenter.y == 0;
 }

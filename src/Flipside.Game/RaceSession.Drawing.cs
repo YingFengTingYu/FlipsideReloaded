@@ -6,6 +6,8 @@ public sealed partial class RaceSession
 {
     private const int SkylineWidth = 1781;
     private static readonly (int X, int Y, string Sprite, int Radius)[] Lights = MakeLights();
+    private static readonly string[] LapLabels = Enumerable.Range(0, MatchLimits.MaximumLaps + 1)
+        .Select(lap => lap.ToString()).ToArray();
     private readonly DrawingPane?[] originalDrawings = new DrawingPane?[2];
     private readonly DrawingPane?[] resizedDrawings = new DrawingPane?[2];
 
@@ -28,8 +30,9 @@ public sealed partial class RaceSession
         public readonly ActorSpans[] Actors = new ActorSpans[actorCount];
         public readonly DrawSpan[] Trails = new DrawSpan[2 * carCount];
         public readonly List<RaceDraw> Interpolated = [];
-        public readonly List<RaceDraw> InterpolatedTrails = [];
         public int Frame = -1;
+        public int Seconds = -1;
+        public string ClockText = "";
         public bool HasTrails;
         public int SkylineStart, SkylineEnd, TrailsStart, TrailsEnd, WorldEnd, StatisticsStart, PromptStart;
         public float PreviousPromptX;
@@ -219,11 +222,16 @@ public sealed partial class RaceSession
         {
             result.Add(new("com.nitrome.flipside.PlayerStats", 0, 0));
             int seconds = view.TimeFrames / 25;
+            if (seconds != drawing.Seconds)
+            {
+                drawing.Seconds = seconds;
+                drawing.ClockText = $"{seconds / 60}:{seconds % 60:D2}";
+            }
             void Label(string text, float x, float y, bool left = false) =>
                 result.Add(new("Text_None_", x, y, Text: text, TextLeft: left));
-            Label($"{seconds / 60}:{seconds % 60:D2}", 78, 16);
-            Label(Math.Clamp(view.Lap, 1, TotalLaps).ToString(), 200, 16, true);
-            Label(TotalLaps.ToString(), 241, 16, true);
+            Label(drawing.ClockText, 78, 16);
+            Label(LapLabels[Math.Clamp(view.Lap, 1, TotalLaps)], 200, 16, true);
+            Label(LapLabels[TotalLaps], 241, 16, true);
             Label(
                 view.Rank switch
                 {
@@ -239,20 +247,21 @@ public sealed partial class RaceSession
             promptStart = result.Count;
             if (view.OverlayAge < 29 && view.Overlay.Length > 0)
             {
-                var (index, title) = view.Overlay switch
+                const string overlay = "Flipside_fla.overlaycontent_14-";
+                var (sprite, title) = view.Overlay switch
                 {
-                    "three" => (0, "3"),
-                    "two" => (10, "2"),
-                    "one" => (20, "1"),
-                    "start" => (30, "Go!"),
-                    "lap2" => (40, "Lap 2"),
-                    "finallap" => (50, "Final Lap"),
-                    _ => (60, "Finish"),
+                    "three" => (overlay + "1", "3"),
+                    "two" => (overlay + "11", "2"),
+                    "one" => (overlay + "21", "1"),
+                    "start" => (overlay + "31", "Go!"),
+                    "lap2" => (overlay + "41", "Lap 2"),
+                    "finallap" => (overlay + "51", "Final Lap"),
+                    _ => (overlay + "61", "Finish"),
                 };
                 int yc = PlayerViews == 2 ? (player == 0 ? 100 : 99) : 200;
                 float x = PromptX(view.OverlayAge);
                 drawing.PreviousPromptX = PromptX(Math.Max(0, view.OverlayAge - 1));
-                result.Add(new($"Flipside_fla.overlaycontent_14-{index + 1}", x, yc));
+                result.Add(new(sprite, x, yc));
                 Label(title, x, yc);
             }
         }

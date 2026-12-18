@@ -56,7 +56,7 @@ internal sealed class RaceCamera(int columns, int rows, bool split)
         Fix x,
         Fix y,
         Fix angle,
-        SpriteTint tint = null,
+        SpriteTint? tint = null,
         string blend = ""
     ) =>
         Add(
@@ -90,7 +90,7 @@ internal sealed class RaceCamera(int columns, int rows, bool split)
     }
 }
 
-internal sealed class SpriteMatrix
+internal struct SpriteMatrix()
 {
     public Matrix3x2 Value = Matrix3x2.Identity;
 
@@ -101,32 +101,11 @@ internal sealed class SpriteMatrix
     public void translate(Fix x, Fix y) => Value *= Matrix3x2.CreateTranslation((float)x, (float)y);
 }
 
-internal sealed class SpriteTint
+internal readonly record struct SpriteTint(float Alpha, float RedOffset = 0)
 {
-    public float Alpha,
-        RedOffset;
-    private float red;
-
-    public SpriteTint(Fix r, Fix g, Fix b, Fix alpha)
-    {
-        red = (float)r;
-        Alpha = (float)alpha;
-    }
-
     public static SpriteTint WhiteOut(Fix t)
     {
         Fix color = t > 0.5 ? (t - 0.5) * 2 : 0;
-        var result = new SpriteTint(color, color, color, t > 0.5 ? 1 : t * 2);
-        result.RedOffset = (float)(255 - color * 255);
-        return result;
-    }
-
-    public void concat(SpriteTint after)
-    {
-        if (after is null)
-            return;
-        RedOffset += red * after.RedOffset;
-        red *= after.red;
-        Alpha *= after.Alpha;
+        return new((float)(t > 0.5 ? 1 : t * 2), (float)(255 - color * 255));
     }
 }

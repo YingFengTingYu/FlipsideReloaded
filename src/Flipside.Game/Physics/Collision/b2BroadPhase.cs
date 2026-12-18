@@ -29,7 +29,7 @@ public class b2BroadPhase
     public static bool s_validate;
 
     public readonly b2PairManager m_pairManager = new();
-    public readonly b2Proxy[] m_proxyPool = new b2Proxy[b2Settings.b2_maxPairs];
+    public readonly b2Proxy[] m_proxyPool = new b2Proxy[b2Settings.b2_maxProxies];
     public readonly b2Bound[][] m_bounds =
     [
         new b2Bound[2 * b2Settings.b2_maxProxies],

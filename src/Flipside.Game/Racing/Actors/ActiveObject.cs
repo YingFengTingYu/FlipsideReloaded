@@ -16,20 +16,15 @@ internal class ActiveObject
 
     public static void applyGravity(b2Body body, b2Vec2 direction = null)
     {
-        b2Vec2 force = new b2Vec2();
-        if (!body.IsSleeping() && !body.IsStatic())
+        if (body.IsSleeping() || body.IsStatic())
+            return;
+        // Gravity acts at the center of mass, so it contributes no torque.
+        if (direction == null)
+            body.m_force.y += 10 * body.GetMass();
+        else
         {
-            if (direction == null)
-            {
-                force.x = 0;
-                force.y = 10 * body.GetMass();
-            }
-            else
-            {
-                force.x = direction.x * 10 * body.m_mass;
-                force.y = direction.y * 10 * body.m_mass;
-            }
-            body.ApplyForce(force, body.GetWorldCenter());
+            body.m_force.x += direction.x * 10 * body.m_mass;
+            body.m_force.y += direction.y * 10 * body.m_mass;
         }
     }
 

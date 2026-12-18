@@ -14,9 +14,5 @@
     "Flipside.Game",
     "WindEngine",
     "Flipside.Network"
-  ],
-  "SnapshotDictionaries": [
-    "System.Void Flipside.Client.Presentation.AssetBank::BeginSpriteFrame(System.String,System.Nullable`1<System.Int32>)",
-    "System.Void Flipside.Client.Presentation.AssetBank::RetireSprite(System.String,Flipside.Client.Presentation.AssetBank/ImageLease,WindEngine.DisposalBatch)"
   ]
 }

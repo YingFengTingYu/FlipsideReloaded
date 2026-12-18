@@ -132,62 +132,34 @@ internal class LaserEmitterBlock : ActiveObject
 
     public override void render(RaceCamera camera)
     {
-        Fix animationFrame = 1 + game.frameNumber % 2;
-        Fix screenX = tileX * 64 - camera.scrollX;
-        Fix screenY = tileY * 64 - camera.scrollY;
+        bool first = game.frameNumber % 2 == 0;
+        int screenX = (int)tileX * 64 - camera.scrollX;
+        int screenY = (int)tileY * 64 - camera.scrollY;
         camera.blit(blockImage, screenX, screenY);
         if (hasHorizontalBeam)
         {
-            Fix beamTileX = tileX - horizontalBeamLength;
-            while (beamTileX < tileX)
+            string end = first ? "laserBeamEnd-1" : "laserBeamEnd-2";
+            string middle = first ? "laserBeamMiddle-1" : "laserBeamMiddle-2";
+            int length = (int)horizontalBeamLength;
+            for (int i = length; i > 0; i--)
             {
-                screenX = beamTileX * 64 - camera.scrollX;
-                screenY = tileY * 64 + 32 - camera.scrollY;
-                if (beamTileX == tileX - horizontalBeamLength)
-                {
-                    camera.blit("laserBeamEnd-" + animationFrame, screenX, screenY);
-                }
-                else if (beamTileX == tileX - 1)
-                {
-                    camera.drawRotated(
-                        "laserBeamEnd-" + animationFrame,
-                        screenX + 64,
-                        screenY + 1,
-                        FixMath.PI
-                    );
-                }
+                if (i == 1 && length > 1)
+                    camera.drawRotated(end, screenX, screenY + 33, FixMath.PI);
                 else
-                {
-                    camera.blit("laserBeamMiddle-" + animationFrame, screenX, screenY);
-                }
-                beamTileX++;
+                    camera.blit(i == length ? end : middle, screenX - i * 64, screenY + 32);
             }
         }
         if (hasVerticalBeam)
         {
-            Fix beamTileY = tileY - verticalBeamLength;
-            while (beamTileY < tileY)
+            string end = first ? "laserBeam2End-1" : "laserBeam2End-2";
+            string middle = first ? "laserBeam2Middle-1" : "laserBeam2Middle-2";
+            int length = (int)verticalBeamLength;
+            for (int i = length; i > 0; i--)
             {
-                screenX = tileX * 64 + 32 - camera.scrollX;
-                screenY = beamTileY * 64 - camera.scrollY;
-                if (beamTileY == tileY - verticalBeamLength)
-                {
-                    camera.blit("laserBeam2End-" + animationFrame, screenX, screenY);
-                }
-                else if (beamTileY == tileY - 1)
-                {
-                    camera.drawRotated(
-                        "laserBeam2End-" + animationFrame,
-                        screenX - 1,
-                        screenY + 64,
-                        FixMath.PI
-                    );
-                }
+                if (i == 1 && length > 1)
+                    camera.drawRotated(end, screenX + 31, screenY, FixMath.PI);
                 else
-                {
-                    camera.blit("laserBeam2Middle-" + animationFrame, screenX, screenY);
-                }
-                beamTileY++;
+                    camera.blit(i == length ? end : middle, screenX + 32, screenY - i * 64);
             }
         }
     }

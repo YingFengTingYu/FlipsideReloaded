@@ -327,7 +327,16 @@ public class b2PolygonShape : b2Shape, IB2SupportMap
 
     public b2Vec2 GetFirstVertex(b2XForm xf)
     {
-        return b2Math.b2MulX(xf, m_coreVertices[0]);
+        var result = new b2Vec2();
+        GetFirstVertex(xf, result);
+        return result;
+    }
+
+    internal void GetFirstVertex(b2XForm xf, b2Vec2 destination)
+    {
+        destination.SetV(m_coreVertices[0]);
+        destination.MulM(xf.R);
+        destination.Add(xf.position);
     }
 
     public b2Vec2 Centroid(b2XForm xf)

@@ -22,6 +22,9 @@ if (args.FirstOrDefault() == "layout")
 TrackContent.LoadInstalled();
 switch (args.FirstOrDefault())
 {
+    case "perf":
+        PerformanceChecks.Run(args[1..]);
+        return;
     case "ai":
         AiChecks.Run();
         return;

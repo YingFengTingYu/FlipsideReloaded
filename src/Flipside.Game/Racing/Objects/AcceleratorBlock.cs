@@ -20,6 +20,7 @@ internal class AcceleratorBlock : ActiveObject
     public Fix lastFrame = 0;
 
     public string spriteName;
+    private string[] frames;
 
     public AcceleratorBlock(RaceContext game, Fix gridX, Fix gridY)
         : base(game)
@@ -59,13 +60,14 @@ internal class AcceleratorBlock : ActiveObject
         {
             return;
         }
-        b2Vec2 force = boostDirection.Copy();
+        Fix forceX = boostDirection.x, forceY = boostDirection.y;
         if (
             RaceMath.Truth(contactedBody.m_userData)
             && RaceMath.Truth(((BodyTags)contactedBody.m_userData).chunk)
         )
         {
-            force.Multiply(0.05);
+            forceX *= 0.05;
+            forceY *= 0.05;
         }
         if (
             RaceMath.Truth(contactedBody.m_userData)
@@ -74,7 +76,7 @@ internal class AcceleratorBlock : ActiveObject
         {
             contactedBody = ((BodyTags)contactedBody.m_userData).car.axle;
         }
-        contactedBody.ApplyForce(force, contactedBody.GetWorldCenter());
+        contactedBody.ApplyCenterForce(forceX, forceY);
         if (
             RaceMath.Truth(contactedBody.m_userData)
             && RaceMath.Truth(((BodyTags)contactedBody.m_userData).car)
@@ -101,6 +103,7 @@ internal class AcceleratorBlock : ActiveObject
             "accelerator"
             + new[] { "Floor", "RHWall", "Ceiling", "LHWall" }[(int)direction]
             + (reverse ? "2" : "1");
+        frames = game.BlockFrames(spriteName);
 
         Fix strength = 200;
         boostDirection = new b2Vec2(
@@ -122,8 +125,8 @@ internal class AcceleratorBlock : ActiveObject
     {
         Fix screenX = tileX * 64 - camera.scrollX;
         Fix screenY = tileY * 64 - camera.scrollY;
-        Fix animationFrame = glow > 0 ? 9 - glow : game.frameNumber % 2 + 1;
-        camera.blit(spriteName + "-" + animationFrame.ToString(), screenX, screenY);
+        int frame = glow > 0 ? 8 - (int)glow : game.frameNumber % 2;
+        camera.blit(frames[frame], screenX, screenY);
     }
 
     public override void contactHeld(b2ContactPoint contact)

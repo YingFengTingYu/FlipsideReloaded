@@ -23,36 +23,35 @@ namespace Flipside.Game.Racing;
 
 public class b2Mat22
 {
+    private Fix lastAngle = Fix.NaN, sine, cosine;
+
     public b2Mat22(Fix angle = default, b2Vec2 c1 = null, b2Vec2 c2 = null)
     {
-        Fix c = Fix.NaN;
-        Fix s = Fix.NaN;
         if (c1 != null && c2 != null)
-        {
-            col1.SetV(c1);
-            col2.SetV(c2);
-        }
+            SetVV(c1, c2);
         else
-        {
-            c = FixMath.Cos(angle);
-            s = FixMath.Sin(angle);
-            col1.x = c;
-            col2.x = -s;
-            col1.y = s;
-            col2.y = c;
-        }
+            Set(angle);
     }
 
     public void Set(Fix angle)
     {
-        Fix c = Fix.NaN;
-        Fix s = Fix.NaN;
-        c = FixMath.Cos(angle);
-        s = FixMath.Sin(angle);
-        col1.x = c;
-        col2.x = -s;
-        col1.y = s;
-        col2.y = c;
+        if (lastAngle != angle)
+        {
+            angle.SinCos(out sine, out cosine);
+            lastAngle = angle;
+        }
+        // The columns are mutable and may have been used for a different matrix.
+        col1.Set(cosine, sine);
+        col2.Set(-sine, cosine);
+    }
+
+    // A sweep will need this rotation after the body has advanced. Copy only
+    // the cached values so Set can still check its angle and rebuild the columns.
+    internal void RememberRotation(b2Mat22 source)
+    {
+        lastAngle = source.lastAngle;
+        sine = source.sine;
+        cosine = source.cosine;
     }
 
     public void SetVV(b2Vec2 c1, b2Vec2 c2)

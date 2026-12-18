@@ -37,16 +37,6 @@ public class b2PairManager
     public b2PairManager()
     {
         Array.Fill(m_hashTable, b2Pair.b2_nullPair);
-        for (int i = 0; i < m_pairs.Length; ++i)
-        {
-            m_pairs[i] = new b2Pair
-            {
-                proxyId1 = b2Pair.b2_nullProxy,
-                proxyId2 = b2Pair.b2_nullProxy,
-                next = i + 1 < m_pairs.Length ? (uint)(i + 1) : b2Pair.b2_nullPair,
-            };
-            m_pairBuffer[i] = new b2BufferedPair();
-        }
     }
 
     public void Initialize(b2BroadPhase broadPhase, b2PairCallback callback)
@@ -79,7 +69,7 @@ public class b2PairManager
         if (pair.IsBuffered())
             return;
         pair.SetBuffered();
-        var bufferedPair = m_pairBuffer[m_pairBufferCount++];
+        var bufferedPair = m_pairBuffer[m_pairBufferCount++] ??= new b2BufferedPair();
         bufferedPair.proxyId1 = pair.proxyId1;
         bufferedPair.proxyId2 = pair.proxyId2;
     }
@@ -135,7 +125,12 @@ public class b2PairManager
         if (index == b2Pair.b2_nullPair)
             throw new InvalidOperationException("The broad-phase pair pool is exhausted.");
 
-        var pair = m_pairs[index];
+        // An unused slot links to the next index. Removed pairs keep their
+        // original free-list links, so allocation order is unchanged.
+        var pair = m_pairs[index] ??= new b2Pair
+        {
+            next = index + 1 < m_pairs.Length ? index + 1 : b2Pair.b2_nullPair,
+        };
         m_freePair = pair.next;
         pair.proxyId1 = proxyId1;
         pair.proxyId2 = proxyId2;

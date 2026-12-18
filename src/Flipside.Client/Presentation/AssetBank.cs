@@ -5,7 +5,9 @@ using WindEngine.Graphics.Imaging;
 using WindEngine.Graphics.Rendering;
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using WindEngine;
 using WindEngine.Assets;
@@ -52,6 +54,8 @@ public readonly record struct SpriteFrame(Image Image, float OffsetX, float Offs
 
     internal static Transform2D SpriteTransform(float x, float y, float rotation, float scaleX, float scaleY)
     {
+        if (rotation == 0)
+            return new(scaleX, 0, x, 0, scaleY, y, 0, 0, 1);
         var (sin, cos) = MathF.SinCos(rotation);
         return new(cos * scaleX, -sin * scaleY, x, sin * scaleX, cos * scaleY, y, 0, 0, 1);
     }
@@ -88,6 +92,7 @@ public sealed class AssetBank : IDisposable
     private readonly Dictionary<string, AssetRecord> imageRecords;
     private readonly Dictionary<string, SourceFrame[]> sprites;
     private readonly Dictionary<string, ImageLease> images = new(StringComparer.Ordinal);
+    private readonly List<string> expiredImages = [];
     private readonly Dictionary<Image, int> pageReferences = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, PixelEntry> sourcePixels = new(StringComparer.Ordinal);
     private readonly Dictionary<Image, LinkedListNode<PixelPage>> cpuPages = new(ReferenceEqualityComparer.Instance);
@@ -169,6 +174,16 @@ public sealed class AssetBank : IDisposable
 
     public bool TrySampleFrame(string name, int frame, out SpriteFrame sprite)
     {
+        if (!TryDescribeFrame(name, frame, out sprite))
+            return false;
+        _ = sprite.Image;
+        return true;
+    }
+
+    // Let the race renderer test visibility before acquiring a texture lease.
+    // Public sampling still loads the frame immediately, including for preloaders.
+    internal bool TryDescribeFrame(string name, int frame, out SpriteFrame sprite)
+    {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (!sprites.TryGetValue(name, out var frames) || frames.Length == 0)
         {
@@ -182,9 +197,21 @@ public sealed class AssetBank : IDisposable
             frame += frames.Length;
         }
         SourceFrame source = frames[frame];
-        GetSpriteImage(source.Image);
         sprite = new SpriteFrame(this, source.Image, source.X, source.Y);
         return true;
+    }
+
+    internal (int Width, int Height) SpriteSize(SpriteFrame frame)
+    {
+        if (frame.ImageResource is { } id && imageRecords.TryGetValue(id, out AssetRecord? record) &&
+            record.Properties is { } properties && properties.ContainsKey("atlas") &&
+            properties.TryGetValue("width", out string? w) && properties.TryGetValue("height", out string? h) &&
+            int.TryParse(w, NumberStyles.Integer, CultureInfo.InvariantCulture, out int width) && width > 0 &&
+            int.TryParse(h, NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) && height > 0)
+            return (width, height);
+
+        Image image = frame.Image;
+        return (image.Width, image.Height);
     }
 
     internal Image GetSpriteImage(string resource)
@@ -225,7 +252,6 @@ public sealed class AssetBank : IDisposable
         nextSweep = usageTime + SweepInterval;
 
         bool sceneSettled = usageTime - sceneChangedAt >= SceneGrace;
-        DisposalBatch? cleanup = null;
         foreach (var (resource, entry) in images)
         {
             // Protect the prior draw and allow brief transitions to reuse warm leases.
@@ -233,9 +259,16 @@ public sealed class AssetBank : IDisposable
                 continue;
             long age = usageTime - entry.LastUsedAt;
             if (age >= IdleGrace || (sceneSettled && entry.SceneVersion != sceneVersion && age >= SceneGrace))
-                RetireSprite(resource, entry, cleanup ??= new DisposalBatch());
+                expiredImages.Add(resource);
         }
-        cleanup?.ThrowIfFailed("Failed to release inactive sprite resources.");
+        // Older runtimes invalidate a dictionary enumerator on removal.
+        if (expiredImages.Count == 0)
+            return;
+        var cleanup = new DisposalBatch();
+        foreach (string resource in expiredImages)
+            RetireSprite(resource, images[resource], cleanup);
+        expiredImages.Clear();
+        cleanup.ThrowIfFailed("Failed to release inactive sprite resources.");
     }
 
     private void RetireSprite(string resource, ImageLease entry, DisposalBatch cleanup)
@@ -246,19 +279,18 @@ public sealed class AssetBank : IDisposable
             spriteRecency.Remove(node);
             cachedPixelCount -= pixels.Sprite.Width * pixels.Sprite.Height;
         }
-        foreach (var (key, texture) in whiteningTextures)
-        {
-            if (key.Resource != resource)
-                continue;
-            whiteningTextures.Remove(key);
-            cleanup.Dispose(texture);
-        }
+        // Each resource has one additive delta and at most ScreenVariantLimit
+        // tinted copies. Use the existing queue instead of scanning all textures.
+        if (whiteningTextures.Remove((resource, 0), out var delta))
+            cleanup.Dispose(delta);
         int variants = screenVariants.Count;
         for (int i = 0; i < variants; i++)
         {
             var variant = screenVariants.Dequeue();
             if (variant.Resource != resource)
                 screenVariants.Enqueue(variant);
+            else if (whiteningTextures.Remove(variant, out var texture))
+                cleanup.Dispose(texture);
         }
         if (pageReferences[entry.Page] == 1)
         {
@@ -306,6 +338,8 @@ public sealed class AssetBank : IDisposable
         int[] cropped = new int[checked(width * height)];
         for (int row = 0; row < height; row++)
             page.Pixels.AsSpan((y + row) * page.Stride + x, width).CopyTo(cropped.AsSpan(row * width));
+        if (page.SwapRedBlue)
+            SpritePixels.ConvertFromUpload(cropped);
         SpritePixels owned = new(width, height, cropped, width, 0, 0);
         while (spriteRecency.Last is { } oldest && cachedPixelCount > CpuPixelBudget - cropped.Length)
         {
@@ -345,15 +379,19 @@ public sealed class AssetBank : IDisposable
         int width = source.PixelWidth;
         int height = source.PixelHeight;
         int count = checked(width * height);
+        int[]? pixels = null;
         while (pixelRecency.Last is { } oldest && readbackPixelCount > ReadbackPixelBudget - count)
         {
+            // Sprite pixels are cropped copies, so the evicted page has no live views.
+            if (oldest.Value.Pixels.Length == count)
+                pixels = oldest.Value.Pixels;
             readbackPixelCount -= oldest.Value.Pixels.Length;
             cpuPages.Remove(oldest.Value.Image);
             pixelRecency.RemoveLast();
         }
 
-        var pixels = new int[count];
-        if (!TryReadImmutablePage(resource, width, height, pixels))
+        pixels ??= new int[count];
+        if (!TryReadImmutablePage(resource, width, height, pixels, out bool swapRedBlue))
         {
             try
             {
@@ -364,17 +402,18 @@ public sealed class AssetBank : IDisposable
                 unreadablePages.Add(source);
                 return null;
             }
-            SpritePixels.ConvertFromUpload(pixels);
+            swapRedBlue = true;
         }
 
-        var page = new PixelPage(source, width, pixels);
+        var page = new PixelPage(source, width, pixels, swapRedBlue);
         cpuPages.Add(source, pixelRecency.AddFirst(page));
         readbackPixelCount += count;
         return page;
     }
 
-    private bool TryReadImmutablePage(string resource, int width, int height, Span<int> pixels)
+    private bool TryReadImmutablePage(string resource, int width, int height, int[] pixels, out bool swapRedBlue)
     {
+        swapRedBlue = false;
         if (!imageRecords.TryGetValue(resource, out AssetRecord? record))
             return false;
 
@@ -397,18 +436,23 @@ public sealed class AssetBank : IDisposable
         // them from the bundle lets software composition leave GPU frame state alone.
         var descriptor = new ResourceDescriptor(new ResourceId(PackageName, record.Id), record.Type,
             record.Version, record.Group, record.Id, record.Properties);
-        using ResourcePayload payload = package.Acquire(descriptor);
-        ReadOnlySpan<byte> bytes = payload.Bytes.Span.Slice(checked((int)mip.Offset), mip.Length);
-        bool rgba = texture.Encoding == "rgba8888";
+        using ResourcePayload payload = package.Acquire(descriptor, ResourcePayloadUsage.Transient);
+        var data = payload.Bytes.Slice(checked((int)mip.Offset), mip.Length);
+        swapRedBlue = texture.Encoding == "rgba8888";
+        // Keep the original channel order until a sprite is sampled. The
+        // common tightly packed page only needs a single contiguous copy.
+        if (BitConverter.IsLittleEndian && mip.RowPitch == width * 4 &&
+            data.Length / 4 >= pixels.Length && MemoryMarshal.TryGetArray(data, out var bytes))
+        {
+            System.Buffer.BlockCopy(bytes.Array!, bytes.Offset, pixels, 0, pixels.Length * 4);
+            return true;
+        }
         for (int y = 0; y < height; y++)
         {
-            ReadOnlySpan<byte> row = bytes.Slice(y * mip.RowPitch, width * 4);
-            Span<int> target = pixels.Slice(y * width, width);
+            ReadOnlySpan<byte> row = data.Span.Slice(y * mip.RowPitch, width * 4);
+            Span<int> target = pixels.AsSpan(y * width, width);
             for (int x = 0; x < width; x++)
-            {
-                int color = BinaryPrimitives.ReadInt32LittleEndian(row.Slice(x * 4, 4));
-                target[x] = rgba ? SpritePixels.ToUpload((uint)color) : color;
-            }
+                target[x] = BinaryPrimitives.ReadInt32LittleEndian(row.Slice(x * 4, 4));
         }
         return true;
     }
@@ -456,7 +500,7 @@ public sealed class AssetBank : IDisposable
 
     internal void BeginCompositeDraw() => nextCompositeTexture = 0;
 
-    internal void DrawCompositeRegion(DrawingContext graphics, Rect region, int[] paddedPixels)
+    internal void DrawCompositeRegion(DrawingContext graphics, Rect region, byte[] paddedPixels)
     {
         if (nextCompositeTexture == 0 && compositeTextures.Count > 0)
             graphics.Context.FlushDraws();
@@ -534,7 +578,7 @@ public sealed class AssetBank : IDisposable
 
     private readonly record struct SourceFrame(string Image, float X, float Y);
     private readonly record struct PixelEntry(SpritePixels Sprite, LinkedListNode<string>? OwnedNode);
-    private sealed record PixelPage(Image Image, int Stride, int[] Pixels);
+    private sealed record PixelPage(Image Image, int Stride, int[] Pixels, bool SwapRedBlue);
     private sealed class ImageLease(ResourceLease<Image> lease, Image texture, Image page)
     {
         public ResourceLease<Image> Lease { get; } = lease;

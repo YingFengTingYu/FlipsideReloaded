@@ -96,10 +96,10 @@ public class b2Island
             b.m_force.SetZero();
             b.m_torque = 0.0;
 
-            b.m_linearVelocity.Multiply(
-                b2Math.b2Clamp(1.0 - step.dt * b.m_linearDamping, 0.0, 1.0)
-            );
-            b.m_angularVelocity *= b2Math.b2Clamp(1.0 - step.dt * b.m_angularDamping, 0.0, 1.0);
+            if (b.m_linearDamping != 0)
+                b.m_linearVelocity.Multiply(b2Math.b2Clamp(1 - step.dt * b.m_linearDamping, 0, 1));
+            if (b.m_angularDamping != 0)
+                b.m_angularVelocity *= b2Math.b2Clamp(1 - step.dt * b.m_angularDamping, 0, 1);
 
             if ((b.m_linearVelocity.LengthSquared()) > b2Settings.b2_maxLinearVelocitySquared)
             {
@@ -151,14 +151,7 @@ public class b2Island
             if (b.IsStatic())
                 continue;
 
-            b.m_sweep.c0.SetV(b.m_sweep.c);
-            b.m_sweep.a0 = b.m_sweep.a;
-
-            b.m_sweep.c.x += step.dt * b.m_linearVelocity.x;
-            b.m_sweep.c.y += step.dt * b.m_linearVelocity.y;
-            b.m_sweep.a += step.dt * b.m_angularVelocity;
-
-            b.SynchronizeTransform();
+            b.IntegratePosition(step.dt);
         }
 
         if (correctPositions)
@@ -267,14 +260,7 @@ public class b2Island
             if (b.IsStatic())
                 continue;
 
-            b.m_sweep.c0.SetV(b.m_sweep.c);
-            b.m_sweep.a0 = b.m_sweep.a;
-
-            b.m_sweep.c.x += subStep.dt * b.m_linearVelocity.x;
-            b.m_sweep.c.y += subStep.dt * b.m_linearVelocity.y;
-            b.m_sweep.a += subStep.dt * b.m_angularVelocity;
-
-            b.SynchronizeTransform();
+            b.IntegratePosition(subStep.dt);
         }
 
         k_toiBaumgarte = 0.75;
@@ -308,7 +294,7 @@ public class b2Island
         int k = default;
         b2ManifoldPoint point = default;
         b2ContactConstraintPoint ccp = default;
-        if (m_listener == null)
+        if (m_listener == null || !m_listener.NeedsResult)
         {
             return;
         }
@@ -331,7 +317,7 @@ public class b2Island
                 {
                     point = manifold.points[k];
                     ccp = cc.points[k];
-                    cr.position = b1.GetWorldPoint(point.localPoint1);
+                    b1.GetWorldPoint(point.localPoint1, cr.position);
 
                     cr.normalImpulse = ccp.normalImpulse;
                     cr.tangentImpulse = ccp.tangentImpulse;
