@@ -89,7 +89,7 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。RISC-V64 和 LoongArch64 还需要在包源准备对应的 .NET 目标包。 [WindEngine 发布 SDK](../WindEngine/tools/WindEngine.Publish/README.md)
 
-推送 `v` 开头的标签会在全部 18 个包构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。其中包括 Windows Legacy x86 和 x64 的 ZIP、WP7 的 XAP 和 PS Vita 的 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
+推送 `v` 开头的标签会在全部 17 个包构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。Windows Legacy 以单个 AnyCPU 包 `Flipside-win-legacy.zip` 支持 x86 和 x64。WP7 和 PS Vita 分别提供 XAP 和 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
 
 Android 在 `main` 和 `v*` 标签的构建中使用 `android-signing` 环境。签名作业读取 `ANDROID_SIGNING_KEYSTORE_BASE64` 和 `ANDROID_SIGNING_PASSWORD` 两个 Secret，以及 `ANDROID_SIGNING_CERT_SHA256` 变量。密钥库格式为 PKCS#12，别名为 `flipside`。密码同时用于密钥库和密钥，证书摘要为 64 个十六进制字符。后续版本使用同一签名证书才能覆盖安装。
 

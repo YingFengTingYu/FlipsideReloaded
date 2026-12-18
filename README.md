@@ -13,7 +13,7 @@
 | 设备 | 下载项 | 怎么打开 |
 | --- | --- | --- |
 | Windows（x64） | `package-win-x64` | 解压下载包，再完整解压里面的 `Flipside-win-x64.zip`。双击 `Flipside.exe`，把 `Game.content` 留在同一文件夹。 |
-| Windows Legacy | `package-win-legacy-x86` 或 `package-win-legacy-x64` | 启用 .NET Framework 3.5，完整解压后运行 `Flipside.exe`。 |
+| Windows Legacy（x86、x64） | `package-win-legacy` | 启用 .NET Framework 3.5，完整解压 `Flipside-win-legacy.zip` 后运行 `Flipside.exe`。 |
 | Windows Phone 7.1 | `package-wp7` | 用兼容的部署工具安装 `Flipside-wp7.xap`。 |
 | PS Vita | `package-vita-arm` | 在支持自制软件的设备上安装 `Flipside-vita-arm.vpk`。 |
 | Linux（glibc） | `package-linux-<架构>` | 选择 x64、ARM64、RISC-V64 或 LoongArch64 的包。解压后运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |

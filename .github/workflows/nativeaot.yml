@@ -48,8 +48,7 @@ jobs:
       matrix:
         include:
           - { platform: Windows, rid: win-x64, runner: windows-2025 }
-          - { platform: WindowsLegacy, rid: win-legacy-x86, arch: x86, runner: windows-2025 }
-          - { platform: WindowsLegacy, rid: win-legacy-x64, arch: x64, runner: windows-2025 }
+          - { platform: WindowsLegacy, rid: win-legacy, runner: windows-2025 }
           - { platform: WP7, rid: wp7, runner: windows-2025 }
           - { platform: Vita, rid: vita-arm, runner: windows-2025, sdk: '11.0.101' }
           - { platform: Linux, rid: linux-x64, runner: windows-2025 }
@@ -158,7 +157,7 @@ jobs:
         shell: pwsh
         env:
           WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
-        run: ./scripts/ci/build-windows-legacy.ps1 -Architecture ${{ matrix.arch }} -WindEngine $env:WINDENGINE_SOURCE -OutputDirectory dist
+        run: ./scripts/ci/build-windows-legacy.ps1 -WindEngine $env:WINDENGINE_SOURCE -OutputDirectory dist
 
       - name: Build and verify Windows Phone 7.1 XAP
         if: matrix.platform == 'WP7'

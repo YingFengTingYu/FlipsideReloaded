@@ -7,8 +7,7 @@ cd "${1:?Pass the directory containing the platform packages.}"
 tag=$GITHUB_REF_NAME
 packages=(
   Flipside-win-x64.zip
-  Flipside-win-legacy-x86.zip
-  Flipside-win-legacy-x64.zip
+  Flipside-win-legacy.zip
   Flipside-wp7.xap
   Flipside-vita-arm.vpk
   Flipside-linux-x64.tar.gz

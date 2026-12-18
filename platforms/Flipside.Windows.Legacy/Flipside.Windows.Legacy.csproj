@@ -3,6 +3,7 @@
     <WindEngineAppPlatform>windows</WindEngineAppPlatform>
     <TargetFramework>net35</TargetFramework>
     <OutputType>WinExe</OutputType>
+    <PlatformTarget Condition="'$(PlatformTarget)' == ''">AnyCPU</PlatformTarget>
     <AssemblyName>Flipside</AssemblyName>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
