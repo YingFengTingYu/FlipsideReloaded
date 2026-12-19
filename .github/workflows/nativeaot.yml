@@ -247,10 +247,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  # This job produces test IPAs only. Keep the existing tag release inputs unchanged.
   ios-legacy:
-    name: iOS Legacy / ARMv7, ARM64 and universal
-    if: github.ref_type != 'tag'
+    name: iOS Legacy
     needs: resolve-windengine
     runs-on: xcode-27
     timeout-minutes: 75
@@ -275,19 +273,24 @@ jobs:
         with:
           platform: iOS.Legacy
           revision: ${{ needs.resolve-windengine.outputs.revision }}
-      - name: Publish and audit unsigned iOS Legacy IPAs
+      - name: Publish and audit the universal iOS Legacy IPA
+        shell: bash
+        run: bash scripts/ci/package-ioslegacy.sh ioslegacy-universal dist
+      - name: Test single-architecture iOS Legacy IPAs
+        if: github.ref_type != 'tag'
         shell: bash
         run: |
-          for rid in ioslegacy-arm ioslegacy-arm64 ioslegacy-universal; do
-            bash scripts/ci/package-ioslegacy.sh "$rid" dist
-          done
+          bash scripts/ci/package-ioslegacy.sh ioslegacy-arm dist
+          bash scripts/ci/package-ioslegacy.sh ioslegacy-arm64 dist
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref_type != 'tag'
         with:
           name: package-ioslegacy-arm
           path: dist/Flipside-ioslegacy-arm-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref_type != 'tag'
         with:
           name: package-ioslegacy-arm64
           path: dist/Flipside-ioslegacy-arm64-unsigned.ipa
@@ -393,7 +396,7 @@ jobs:
 
   release:
     name: Publish platform packages
-    needs: [build, sign-android]
+    needs: [build, ios-legacy, sign-android]
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     permissions:

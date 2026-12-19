@@ -21,6 +21,7 @@ packages=(
   Flipside-switch-arm64.nro
   Flipside-android-arm64.apk
   Flipside-ios-arm64-unsigned.ipa
+  Flipside-ioslegacy-universal-unsigned.ipa
   Flipside-osx-arm64-unsigned.zip
   Flipside-visionos-arm64-unsigned.ipa
   Flipside-visionossimulator-arm64-unsigned.zip

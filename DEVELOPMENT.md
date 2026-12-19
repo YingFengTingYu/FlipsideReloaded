@@ -58,14 +58,14 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 在 Apple 芯片 Mac 上使用 Xcode 27.2、同一目录下的 arm64 .NET 10 SDK 和 11.0.100 SDK、Python 3.9+ 及 PowerShell 7.2+。目标是 `net11.0-ioslegacy`，部署下限为 iOS 7.0。旧版模拟器不受支持。保留现有 iOS 项目用于现代系统。
 
-在 Flipside 根目录执行以下命令。安装脚本校验 [9.3.5 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/ioslegacy-9.3.5-preview.1) 的 SHA-256，再创建独立 CLI。CI 使用已在 iPhoneOS 9.3 上编译的原生对象和受限的系统导入表。修改原生源码或扩展系统接口时，按 SDK 文档用自己的 iPhoneOS9.3.sdk 安装完整工具链。引擎版本固定在已验证的提交，CI 使用同一次构建解析的 WindEngine 主线提交。
+在 Flipside 根目录执行以下命令。安装脚本校验 [9.3.7 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/ioslegacy-9.3.7-preview.1) 的 SHA-256，再创建独立 CLI。CI 使用已在 iPhoneOS 9.3 上编译的原生对象和受限的系统导入表。修改原生源码或扩展系统接口时，按 SDK 文档用自己的 iPhoneOS9.3.sdk 安装完整工具链。引擎版本固定在已验证的提交，CI 使用同一次构建解析的 WindEngine 主线提交。
 
 ```sh
 kit="$PWD/artifacts/ioslegacy"
 bash scripts/ci/setup-ioslegacy.sh "$kit/cli"
 source "$kit/cli/activate.sh"
 pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform iOS.Legacy \
-  -Revision 45e02e984e9778ae070001c243eb94336306a7ba -OutputDirectory "$kit/engine"
+  -Revision 9ba1732e13430716a9b18fef44f964425ace35c8 -OutputDirectory "$kit/engine"
 ```
 
 上面的安装和引擎打包只需执行一次，两个输出目录都应使用新路径。后续构建可在新终端运行以下命令。
@@ -82,9 +82,9 @@ dotnet publish "$app" -c Release -r ioslegacy-arm
 dotnet publish "$app" -c Release -r ioslegacy-arm64
 ```
 
-在分支推送、拉取请求和手动构建中，iOS Legacy 任务对三个 RID 分别运行 `bash scripts/ci/package-ioslegacy.sh <rid> dist`，检查 IPA 的架构、部署版本、签名、资源和 NativeAOT 代码，上传 `package-ioslegacy-arm`、`package-ioslegacy-arm64` 和 `package-ioslegacy-universal`。它们只作为测试产物提供，游戏的标签发版清单保持不变。
+在分支推送、拉取请求和非标签的手动构建中，iOS Legacy 任务对三个 RID 分别运行 `bash scripts/ci/package-ioslegacy.sh <rid> dist`，检查 IPA 的架构、部署版本、签名、资源和 NativeAOT 代码，上传 `package-ioslegacy-arm`、`package-ioslegacy-arm64` 和 `package-ioslegacy-universal`。推送 `v*` 标签时，iOS Legacy 只构建并发布 `Flipside-ioslegacy-universal-unsigned.ipa`，内含 ARMv7 和 ARM64。
 
-也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。普通构建默认选择 ARM64 真机，发布默认生成 ARMv7 和 ARM64 通用 IPA。安装前需要自行签名。使用工作负载 9.3.7 时，APP 保留在构建目录，发布目录包含 IPA 和 dSYM 副本。`-p:BuildIpa=false` 关闭 IPA 打包，`-p:CopyDSYMToPublishDirectory=false` 关闭符号复制。上述安装脚本固定的旧版工作负载会将 APP 一并放入发布目录。
+也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。普通构建默认选择 ARM64 真机，发布默认生成 ARMv7 和 ARM64 通用 IPA。安装前需要自行签名。使用工作负载 9.3.7 时，APP 保留在构建目录，发布目录包含 IPA 和 dSYM 副本。`-p:BuildIpa=false` 关闭 IPA 打包，`-p:CopyDSYMToPublishDirectory=false` 关闭符号复制。
 
 旧版入口默认使用独立应用标识 `org.windengine.flipside.legacy`。两个单架构包需要并排测试时，给各自的发布命令加上不同的 `-p:ApplicationId=...` 和 `-p:ApplicationTitle=...`。在设备上检查标题、Play → 1 Player → 1、触屏摇杆、跳跃、声音和后台恢复，再检查双人分屏。
 
@@ -207,7 +207,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 
 Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。RISC-V64 和 LoongArch64 还需要在包源准备对应的 .NET 目标包。 [WindEngine 发布 SDK](../WindEngine/tools/WindEngine.Publish/README.md)
 
-推送 `v` 开头的标签会在全部 17 个包构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。Windows Legacy 以单个 AnyCPU 包 `Flipside-win-legacy.zip` 支持 x86 和 x64。WP7 和 PS Vita 分别提供 XAP 和 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
+推送 `v` 开头的标签会在各平台构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。Windows Legacy 以单个 AnyCPU 包 `Flipside-win-legacy.zip` 支持 x86 和 x64。WP7 和 PS Vita 分别提供 XAP 和 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
 
 Android 在 `main` 和 `v*` 标签的构建中使用 `android-signing` 环境。签名作业读取 `ANDROID_SIGNING_KEYSTORE_BASE64` 和 `ANDROID_SIGNING_PASSWORD` 两个 Secret，以及 `ANDROID_SIGNING_CERT_SHA256` 变量。密钥库格式为 PKCS#12，别名为 `flipside`。密码同时用于密钥库和密钥，证书摘要为 64 个十六进制字符。后续版本使用同一签名证书才能覆盖安装。
 
