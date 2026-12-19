@@ -1,0 +1,15 @@
+Entry Name : Entry Type(Size / Max Size) = Entry Value
+APP_TYPE : Integer(4/4) = 0x00000001
+APP_VER : Utf8(6/8) = 01.00
+ATTRIBUTE : Integer(4/4) = 0x00000000
+CATEGORY : Utf8(3/4) = gd
+CONTENT_ID : Utf8(37/48) = IV0000-FLIP00001_00-FLIPSIDEPS400001
+DOWNLOAD_DATA_SIZE : Integer(4/4) = 0x00000000
+PUBTOOLINFO : Utf8(83/512) = c_date=20261219,img0_l0_size=52,img0_l1_size=0,img0_sc_ksize=512,img0_pc_ksize=832
+PUBTOOLVER : Integer(4/4) = 0x02890000
+SYSTEM_VER : Integer(4/4) = 0x00000000
+TITLE : Utf8(9/128) = Flipside
+TITLE_01 : Utf8(9/128) = Flipside
+TITLE_11 : Utf8(31/128) = Flipside · 双人旋转赛车
+TITLE_ID : Utf8(10/12) = FLIP00001
+VERSION : Utf8(6/8) = 01.00

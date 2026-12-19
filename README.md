@@ -30,7 +30,7 @@
 
 Windows Phone 7.1 版仍在试验中，目前已在 WPR 兼容层验证启动和菜单操作。开发者可参阅 [Windows Legacy](DEVELOPMENT.md#windowslegacy-客户端)、[WP7](DEVELOPMENT.md#windows-phone-71-客户端) 和 [PS Vita](platforms/Flipside.Vita.Homebrew/README.md) 的构建说明。
 
-PS4 社区版可按[本地构建说明](DEVELOPMENT.md#ps4-客户端)生成 `eboot.bin`。已在 shadPS4 验证离线双人回放，真机未验证，暂未提供自动下载包。
+PS4 社区版按[本地构建说明](DEVELOPMENT.md#ps4-客户端)默认生成 `Flipside.PS4.pkg`，也可单独发布 `eboot.bin` 和资源。已在 shadPS4 验证离线双人回放，真机未验证，暂未提供自动下载包。
 
 ## 怎么开车
 

@@ -3,17 +3,17 @@
     <TargetFramework>net11.0-openorbis</TargetFramework>
     <OutputType>Exe</OutputType>
     <FlipsidePlatform>PS4</FlipsidePlatform>
-    <!-- A loose OpenOrbis eboot has no package icon. -->
-    <WindEngineAppIconBackground />
-    <WindEngineAppIconDarkBackground />
-    <WindEngineAppIconForeground />
+    <WindEngineAppPlatform>ps4</WindEngineAppPlatform>
+    <OpenOrbisTitleId>FLIP00001</OpenOrbisTitleId>
+    <OpenOrbisContentId>IV0000-FLIP00001_00-FLIPSIDEPS400001</OpenOrbisContentId>
+    <OpenOrbisVersion>01.00</OpenOrbisVersion>
     <OpenOrbisGcRegionSizeMiB>1024</OpenOrbisGcRegionSizeMiB>
     <!-- Reuse the deterministic two-player fixture already compiled by Flipside.Client. -->
     <DefineConstants Condition="'$(FlipsideSwitchReplay)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_REPLAY</DefineConstants>
     <DefineConstants Condition="'$(FlipsidePS4Readback)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_READBACK</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(FlipsideGnmEffects)' != 'false'">
-    <WindGnmAssetRoot>$(FlipsideContentRoot)</WindGnmAssetRoot>
+    <WindGnmAssetRoot Condition="'$(FlipsidePS4PackedAssets)' == ''">$(FlipsideContentRoot)</WindGnmAssetRoot>
     <WindGnmAssetProperty>FlipsideContentRoot</WindGnmAssetProperty>
     <DefineConstants>$(DefineConstants);FLIPSIDE_PS4_GNM_EFFECTS</DefineConstants>
   </PropertyGroup>

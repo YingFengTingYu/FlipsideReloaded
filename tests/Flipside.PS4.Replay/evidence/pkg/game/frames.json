@@ -1,0 +1,16 @@
+{
+  "title": {
+    "width": 1280,
+    "height": 720,
+    "format": "RGBA8",
+    "sampledColors": 1946,
+    "sha256": "6302B3870BDCD0EF37FB0B58F94B413BDE124A5CA42F42C1137A345A4C219F2E"
+  },
+  "race": {
+    "width": 1280,
+    "height": 720,
+    "format": "RGBA8",
+    "sampledColors": 1833,
+    "sha256": "554184AFD0120F1AE97463C537E8BA56BC04A103F5CEE71A15A66778B1963DDC"
+  }
+}

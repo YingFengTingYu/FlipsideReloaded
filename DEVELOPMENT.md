@@ -136,18 +136,33 @@ xcrun simctl launch --terminate-running-process "$VISION_SIM" org.windengine.fli
 
 ## PS4 客户端
 
-Windows x64 使用 [NativeAOT_OpenOrbis 预览版](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.1)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK，再在解压目录执行 `./install.ps1 -Root $Sdk -WithEmulator`。以下命令中的 `$Sdk` 是安装目录。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+Windows x64 使用 [NativeAOT_OpenOrbis 预览版](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.2)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK，再在解压目录执行 `./install.ps1 -Root $Sdk -WithEmulator`。以下命令中的 `$Sdk` 是安装目录。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
 
 ```powershell
 . "$Sdk/activate.ps1"
-$version = '0.1.0-dev.99.ps4.3'
+$version = '0.1.0-dev.99.ps4.5'
 ../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version
-./scripts/publish.ps1 PS4 -Property "WindEngineVersion=$version"
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version"
 ```
 
-也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+已安装同版本系统 workload 时，发布可省略激活步骤。也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
 
-使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，将 `wind-assets` 放在它旁边。画面固定为 1280 × 720，使用 GNM 双缓冲。默认有声，设置写入 `/data/Flipside`。默认键盘映射下，方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
+默认输出 `artifacts/player/PS4/Flipside.PS4.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。运行 `./tests/Flipside.PS4.Replay/test-player.ps1 -Sdk $Sdk` 可让独立版 SDK 验证包、解包并在 shadPS4 里启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
+
+```powershell
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version","OpenOrbisFormat=Eboot"
+```
+
+使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，保留同目录中的 `wind-assets`。两种格式默认共用输出目录。如需保留两份，请分别指定不同的 `-ArtifactsPath`。
+
+已有相同素材、资源 ID 和 GNM 特效的 PS4 构建时，可直接复用自己生成的 `Flipside.Game` 中间目录，避免重新编码 BC7。将 `$assets` 指向**上一次构建**的绝对路径。该目录必须含 `flipside.pack.g.cs`、`assets/Flipside.catalog`、`assets/Flipside.catalog.files` 清单和相应的资源包。构建会编译其中的 C# 代码，逐个核对资源包哈希，缺失或损坏时报错。只使用可信目录。源素材或特效变化后应去掉这个参数重新构建。
+
+```powershell
+$assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "WindEngineVersion=$version","FlipsidePS4PackedAssets=$assets"
+```
+
+画面固定为 1280 × 720，使用 GNM 双缓冲。默认有声，设置写入 `/data/Flipside`。默认键盘映射下，方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
 
 当前验证范围是离线游戏。模拟器只验证了第一个虚拟手柄。双人比赛使用确定性输入回放。联机、两个实体手柄、音响听感和 PS4 真机均未验证。公开 SDK 尚不支持 .NET 套接字和安全随机数。参阅[普通版启动与双人回放验收](tests/Flipside.PS4.Replay)。
 

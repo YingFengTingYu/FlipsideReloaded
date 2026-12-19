@@ -1,11 +1,38 @@
 <Project>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Flipside.Game'">
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
-    <WindResource Include="$(FlipsideContentRoot)/flipside.pack.json" LogicalName="Flipside.catalog" />
+    <WindResource Include="$(FlipsideContentRoot)/flipside.pack.json" LogicalName="Flipside.catalog"
+                  Condition="'$(FlipsidePS4PackedAssets)' == ''" />
   </ItemGroup>
   <Target Name="FlipsideCheckContentManifest" BeforeTargets="WindEnginePrepareResources"
-          Condition="'$(MSBuildProjectName)' == 'Flipside.Game'">
+          Condition="'$(MSBuildProjectName)' == 'Flipside.Game' and '$(FlipsidePS4PackedAssets)' == ''">
     <Error Condition="!Exists('$(FlipsideContentRoot)/flipside.pack.json')"
            Text="Missing Flipside content manifest. Run tools/content/build_manifest.py with the source directory '$(FlipsideContentRoot)'." />
+  </Target>
+  <!-- Explicit reuse of an existing, trusted Flipside.Game PS4 build. Keep the
+       generated asset IDs together with the catalog and its exact bundle list. -->
+  <Target Name="FlipsideUsePackedPS4Assets" BeforeTargets="AssignTargetPaths;CoreCompile;GetCopyToOutputDirectoryItems"
+          Condition="'$(MSBuildProjectName)' == 'Flipside.Game' and '$(FlipsidePS4PackedAssets)' != ''">
+    <PropertyGroup>
+      <_PS4Wind>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(FlipsidePS4PackedAssets)'))</_PS4Wind>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_PS4Wind)flipside.pack.g.cs') or !Exists('$(_PS4Wind)assets/Flipside.catalog') or !Exists('$(_PS4Wind)assets/Flipside.catalog.files')"
+           Text="FlipsidePS4PackedAssets must point to the wind directory from a previous PS4 build of Flipside.Game." />
+    <ReadLinesFromFile File="$(_PS4Wind)assets/Flipside.catalog.files">
+      <Output TaskParameter="Lines" ItemName="_PS4Bundle" />
+    </ReadLinesFromFile>
+    <Error Condition="'@(_PS4Bundle)' == '' or !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PS4Bundle.Identity)', '^[a-fA-F0-9]{64}\.bundle$'))"
+           Text="Invalid Flipside PS4 bundle list." />
+    <GetFileHash Files="@(_PS4Bundle->'$(_PS4Wind)assets/%(Identity)')" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_PS4Verified" />
+    </GetFileHash>
+    <Error Condition="'%(_PS4Verified.FileHash)' != '%(_PS4Verified.Filename)'" Text="Flipside PS4 bundle checksum mismatch." />
+    <ItemGroup>
+      <Compile Include="$(_PS4Wind)flipside.pack.g.cs" Link="flipside.pack.g.cs" />
+      <_PS4Asset Include="$(_PS4Wind)assets/Flipside.catalog;@(_PS4Verified)" />
+      <None Include="@(_PS4Asset)" Link="wind-assets/%(_PS4Asset.Filename)%(_PS4Asset.Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
+    </ItemGroup>
+    <Message Importance="high" Text="Reusing packed Flipside PS4 assets from $(_PS4Wind)" />
   </Target>
 </Project>
