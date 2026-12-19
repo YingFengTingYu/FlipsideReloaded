@@ -142,14 +142,14 @@ pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Prope
 
 ## PS4 客户端
 
-Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.3](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.3)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
 
-已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.3#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.3`。
+已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.4#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.4`。
 
 也可以用独立版。在解压目录中运行 `./install.ps1 -Root $Sdk -WithEmulator`，其中 `$Sdk` 为自行选择的安装目录。每个新终端先运行 `. "$Sdk/activate.ps1"`。
 
 ```powershell
-$version = '0.1.0-dev.99.ps4.6'
+$version = '0.1.0-dev.99.sdk.4'
 ../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version"
 ```
@@ -233,7 +233,7 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 ## 发布
 
-在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.3) 后，在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活独立 CLI。
+在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 后，系统版直接用 `dotnet`。独立版在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活对应 CLI。[Switch 回放说明](tests/SwitchReplay/README.md)
 
 ```powershell
 ./scripts/publish.ps1 Linux -RuntimeIdentifier linux-musl-riscv64

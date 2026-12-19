@@ -1,12 +1,12 @@
 # Flipside for PS Vita
 
-在 Windows x64 上安装 [NativeAOT_vita 11.0.1-dev.2](https://github.com/YingFengTingYu/NativeAOT_vita/releases/tag/vita-v11.0.1-dev.2) 工作负载。将 WindEngine 和 Flipside 放在同一父目录下，Flipside 的 NuGet 配置会使用相邻的 WindEngine 本地包源。
+在 Windows x64 上安装 [NativeAOT_vita 11.0.1-dev.3](https://github.com/YingFengTingYu/NativeAOT_vita/releases/tag/vita-v11.0.1-dev.3) 工作负载。将 WindEngine 和 Flipside 放在同一父目录下，Flipside 的 NuGet 配置会使用相邻的 WindEngine 本地包源。
 
 从 WindEngine 根目录执行以下 PowerShell 命令。
 
 ```powershell
-$v = ([xml](Get-Content ./Directory.Build.props -Raw)).Project.PropertyGroup.Version
-./build/pack-local.ps1 -Platforms Vita
+$v = '0.1.0-dev.99.sdk.4'
+./build/pack-local.ps1 -Platforms Vita -Version $v
 Set-Location ../Flipside
 dotnet publish platforms/Flipside.Vita.Homebrew -c Release "-p:WindEngineVersion=$v"
 ```

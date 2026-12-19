@@ -1,8 +1,8 @@
 # Flipside PS4 验收
 
-使用[社区 SDK](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.3) 和 shadPS4 v.0.21.0 Windows SDL。先按[PS4 构建步骤](../../DEVELOPMENT.md#ps4-客户端)准备本地引擎包并生成普通客户端。下列命令从 Flipside 根目录运行。每次测试使用独立的模拟器配置和日志目录。
+使用[社区 SDK](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4) 和 shadPS4 v.0.21.0 Windows SDL。先按[PS4 构建步骤](../../DEVELOPMENT.md#ps4-客户端)准备本地引擎包并生成普通客户端。下列命令从 Flipside 根目录运行。每次测试使用独立的模拟器配置和日志目录。
 
-**系统 workload** 直接使用系统的 `dotnet`。将同版本的 [NativeAOT_OpenOrbis 源码](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.3) 放在相邻目录，运行器可从系统 workload 自动定位打包工具。以下命令会下载并校验模拟器。已有同版本时可在 `install-shadps4.ps1` 后加 `-Directory` 指向它的目录。
+**系统 workload** 直接使用系统的 `dotnet`。将同版本的 [NativeAOT_OpenOrbis 源码](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.4) 放在相邻目录，运行器可从系统 workload 自动定位打包工具。以下命令会下载并校验模拟器。已有同版本时可在 `install-shadps4.ps1` 后加 `-Directory` 指向它的目录。
 
 ```powershell
 $eng = '../NativeAOT_OpenOrbis/eng'
@@ -20,7 +20,7 @@ $runner = "$Sdk/run-shadps4.ps1"
 **验收命令** 两种方式通用。
 
 ```powershell
-$version = '0.1.0-dev.99.ps4.6'
+$version = '0.1.0-dev.99.sdk.4'
 $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 ./tests/Flipside.PS4.Replay/test-player.ps1 -Runner $runner
 ./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -WindEngineVersion $version -PackedAssets $assets

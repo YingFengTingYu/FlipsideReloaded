@@ -86,10 +86,10 @@ jobs:
         if: matrix.platform == 'Vita'
         shell: pwsh
         run: |
-          $release = 'https://github.com/YingFengTingYu/NativeAOT_vita/releases/download/vita-v11.0.1-dev.2'
+          $release = 'https://github.com/YingFengTingYu/NativeAOT_vita/releases/download/vita-v11.0.1-dev.3'
           $installer = Join-Path $env:RUNNER_TEMP install-vita.ps1
           Invoke-WebRequest "$release/install-vita.ps1" -OutFile $installer -MaximumRetryCount 3
-          if ((Get-FileHash $installer).Hash -ne '9914585156331b22f9a9492825b883e7e6a9960f3c9faf95dc4d24391f67a89d') {
+          if ((Get-FileHash $installer).Hash -ne 'e3f77a0b15fd3af74a501db47afa809bf7e2b8c9256cd1c7756c199f69a42b5a') {
             throw 'Unexpected Vita installer digest.'
           }
           # The installer checks the workload archive's pinned SHA-256 as well.
@@ -104,10 +104,10 @@ jobs:
         if: matrix.platform == 'Switch'
         shell: pwsh
         run: |
-          $release = 'https://github.com/YingFengTingYu/NativeAOT_libnx/releases/download/v11.0.1-preview.3'
+          $release = 'https://github.com/YingFengTingYu/NativeAOT_libnx/releases/download/v11.0.1-preview.4'
           $kit = Join-Path $env:RUNNER_TEMP libnx-kit
           Invoke-WebRequest "$release/NativeAOT.Libnx.Workload.win-x64.zip" -OutFile "$kit.zip" -MaximumRetryCount 3
-          if ((Get-FileHash "$kit.zip").Hash -ne 'a1566a8582c919d5a12be3d7d88d219ff31e2e4b8ab4e2e99cf315d4c174e056') {
+          if ((Get-FileHash "$kit.zip").Hash -ne '01c09e2f21ac61bec57e404df260dc7b378b347aaa417c23c908918ed3611701') {
             throw 'Unexpected libnx workload digest.'
           }
           Expand-Archive "$kit.zip" -DestinationPath $kit
