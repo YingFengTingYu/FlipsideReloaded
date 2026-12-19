@@ -87,7 +87,11 @@ if ($Platform -eq 'Switch' -and (!$IsWindows -or $RuntimeIdentifier)) {
 $originalPath = $env:PATH
 $originalEmscriptenConfig = $env:EM_CONFIG
 try {
-    if ($Platform -eq 'Web') {
+    $command = 'publish'
+    if ($Platform -eq 'visionOS' -and $RuntimeIdentifier -eq 'visionossimulator-arm64') {
+        $command = 'build'
+        $options += "-p:AppBundleDir=$(Join-Path $output 'Flipside.visionOS.app')"
+    } elseif ($Platform -eq 'Web') {
         if ($RuntimeIdentifier) { throw 'The Web project selects browser-wasm automatically.' }
         $options += "-p:WindEngineWebSiteDirectory=$output"
         $webProperties = @($options | Where-Object { $_ -like '-p:*' }) + '-p:Configuration=Release'
@@ -106,8 +110,8 @@ try {
         $options += @('-o', $publishDirectory)
     }
 
-    dotnet publish $project @options
-    if ($LASTEXITCODE) { throw "dotnet publish failed for $Platform." }
+    dotnet $command $project @options
+    if ($LASTEXITCODE) { throw "dotnet $command failed for $Platform." }
 } finally {
     $env:PATH = $originalPath
     $env:EM_CONFIG = $originalEmscriptenConfig

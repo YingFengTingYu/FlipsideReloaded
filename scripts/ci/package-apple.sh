@@ -33,7 +33,7 @@ fi
 rid=$1
 case "$rid" in
     ios-arm64) platform=iOS; arch=arm64; extension=ipa ;;
-    visionos-arm64) platform=visionOS; arch=arm64; extension=zip; mach_platform=VISIONOS ;;
+    visionos-arm64) platform=visionOS; arch=arm64; extension=ipa; mach_platform=VISIONOS ;;
     visionossimulator-arm64) platform=visionOS; arch=arm64; extension=zip; mach_platform=VISIONOSSIMULATOR ;;
     osx-arm64) platform=macOS; arch=arm64; extension=zip ;;
     osx-x64) platform=macOS; arch=x86_64; extension=zip ;;
@@ -50,48 +50,47 @@ trap 'rm -rf "$work"' EXIT
 name="Flipside-$rid-unsigned.$extension"
 archive="$work/$name"
 app="$work/Flipside.app"
-if [[ $platform == iOS ]]; then
-    package_args=(-p:BuildIpa=true "-p:IpaPackagePath=$archive")
-elif [[ $platform == visionOS ]]; then
-    # NativeAOT_Apple signs the staging bundle ad hoc. Never use a developer identity here.
-    package_args=(-p:CodesignKey=- -p:CodesignProvision= -p:CodesignEntitlements=)
+dotnet_command=publish
+package_args=(-o "$work/publish")
+if [[ $extension == ipa ]]; then
+    package_args+=(-p:BuildIpa=true "-p:IpaPackagePath=$archive")
+elif [[ $rid == visionossimulator-arm64 ]]; then
+    dotnet_command=build
+    app="$work/Flipside.visionOS.app"
+    package_args=("-p:AppBundleDir=$app")
 else
-    package_args=(-p:CreatePackage=false "-p:AppBundleDir=$app")
+    package_args+=(-p:CreatePackage=false "-p:AppBundleDir=$app")
 fi
 
 cd "$repo"
 # The Release app projects enable NativeAOT. A command-line PublishAot would also
 # enable it on the net10.0 library references, which cannot be published for iOS.
-dotnet publish "platforms/Flipside.$platform/Flipside.$platform.csproj" \
-    -c Release -r "$rid" --artifacts-path "$work/build" -o "$work/publish" \
+dotnet "$dotnet_command" "platforms/Flipside.$platform/Flipside.$platform.csproj" \
+    -c Release -r "$rid" --artifacts-path "$work/build" \
     -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false \
     "${package_args[@]}"
 
-if [[ $platform == iOS ]]; then
+if [[ $extension == ipa ]]; then
     [[ -s $archive ]] || fail "The .NET Apple SDK did not create $name."
     /usr/bin/ditto -x -k "$archive" "$work/ipa"
     shopt -s nullglob
     apps=("$work/ipa/Payload/"*.app)
     [[ ${#apps[@]} == 1 ]] || fail "Expected exactly one application in the IPA payload."
     app=${apps[0]}
-    bundle=$app
-    executable_dir=$bundle
-    assets="$bundle/wind-assets"
-elif [[ $platform == visionOS ]]; then
-    app="$work/publish/Flipside.visionOS.app"
-    bundle="$app"
-    executable_dir="$app"
-    assets="$app/wind-assets"
-    /usr/bin/codesign --verify --strict "$app"
-    /usr/bin/codesign --remove-signature "$app"
-    if [[ -d $app/_CodeSignature ]]; then rmdir "$app/_CodeSignature"; fi
-    for resource in Assets.car en.lproj/InfoPlist.strings zh.lproj/InfoPlist.strings licenses/dotnet/LICENSE.TXT; do
-        [[ -s $app/$resource ]] || fail "Missing visionOS resource: $resource"
-    done
-else
+fi
+if [[ $platform == macOS ]]; then
     bundle="$app/Contents"
     executable_dir="$bundle/MacOS"
     assets="$bundle/Resources/wind-assets"
+else
+    bundle=$app
+    executable_dir=$bundle
+    assets="$bundle/wind-assets"
+fi
+if [[ $platform == visionOS ]]; then
+    for resource in Assets.car en.lproj/InfoPlist.strings zh.lproj/InfoPlist.strings licenses/dotnet/LICENSE.TXT; do
+        [[ -s $app/$resource ]] || fail "Missing visionOS resource: $resource"
+    done
 fi
 
 plist="$bundle/Info.plist"
@@ -126,14 +125,16 @@ awk '
     END { exit !aot }
 ' "$work/sections" || fail "Missing NativeAOT machine code in $binary"
 
-if [[ $platform == iOS ]]; then
-    check_mach_o_signatures "$work/ipa" strip
-    # Package the IPA staging directory's contents so Payload stays at the archive root.
-    /usr/bin/ditto -c -k --norsrc "$work/ipa" "$work/repacked.ipa"
-    mv -f "$work/repacked.ipa" "$archive"
+if [[ $extension == ipa ]]; then
+    # The visionOS workload produces a fully unsigned IPA. Keep it intact, including Symbols.
+    if [[ $platform == iOS ]]; then
+        check_mach_o_signatures "$work/ipa" strip
+        /usr/bin/ditto -c -k --norsrc "$work/ipa" "$work/repacked.ipa"
+        mv -f "$work/repacked.ipa" "$archive"
+    fi
     archived_app="Payload/${app##*/}"
 else
-    check_mach_o_signatures "$app" strip
+    if [[ $platform == macOS ]]; then check_mach_o_signatures "$app" strip; fi
     /usr/bin/ditto -c -k --keepParent --sequesterRsrc "$app" "$archive"
     archived_app=${app##*/}
 fi

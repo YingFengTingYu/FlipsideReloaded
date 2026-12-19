@@ -22,7 +22,7 @@
 | Android（ARM64） | `package-android-arm64` | 从下载包解出 `Flipside-android-arm64.apk`，打开后按系统提示安装。 |
 | Apple 芯片的 Mac | `package-osx-arm64` | 解压后自行签名，再打开 `Flipside.app`。 |
 | iPhone | `package-ios-arm64` | 需要自行签名后安装。 |
-| Apple Vision Pro | `package-visionos-arm64` | 真机目标未签名，需要开发签名和描述文件。尚未在实体头显上验证。 |
+| Apple Vision Pro | `package-visionos-arm64` | `Flipside-visionos-arm64-unsigned.ipa` 需配置开发签名、权限和描述文件后才能安装。尚未在实体头显上验证。 |
 | visionOS 模拟器 | `package-visionossimulator-arm64` | 在 Apple 芯片 Mac 上解压后按[模拟器说明](DEVELOPMENT.md#visionos-客户端)签名并安装。 |
 | 鸿蒙设备（ARM64） | `package-openharmony-arm64` | 需要自行签名后安装。 |
 

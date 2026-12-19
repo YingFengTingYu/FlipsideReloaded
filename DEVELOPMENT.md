@@ -92,14 +92,14 @@ dotnet publish "$app" -c Release -r ioslegacy-universal
 
 在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.2（含 visionOS 27.2 SDK）、arm64 .NET 10 SDK 和 11.0.100 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。
 
-在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.293 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.293-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。第二步从公开 WindEngine 提交生成项目所需的 NuGet 包。下面两步只需执行一次，输出目录必须是新的。
+在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.294 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.294-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。第二步从公开 WindEngine 提交生成项目所需的 NuGet 包。下面两步只需执行一次，输出目录必须是新的。
 
 ```sh
 kit="$PWD/artifacts/visionos"
 bash scripts/ci/setup-visionos.sh "$kit/dotnet"
 source "$kit/dotnet/activate.sh"
 pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform visionOS \
-  -Revision 06f53b2a6657526f30100f69390bd2e3a53146bf -OutputDirectory "$kit/engine"
+  -Revision 83452811fe1d9905bb61a838b8a9a117884aa331 -OutputDirectory "$kit/engine"
 ```
 
 在仓库根目录激活上述 CLI 和包源。切换终端后重新执行这些命令。若更新引擎提交，使用引导脚本输出的对应版本和路径。
@@ -112,7 +112,7 @@ export RestoreConfigFile="$kit/engine/NuGet.Config"
 export NUGET_PACKAGES="$kit/engine/packages"
 ```
 
-与 Actions 相同的打包入口会生成两个未签名 ZIP。CI 使用当次工作流统一解析的引擎提交。普通分支构建将 ZIP 保存为工作流产物，推送 `v*` 标签时才会将其与校验清单一起发布。
+与 Actions 相同的打包入口会生成未签名的模拟器 ZIP 和真机 IPA。CI 使用当次工作流统一解析的引擎提交。普通分支构建将两者保存为工作流产物，推送 `v*` 标签时才会将它们与校验清单一起发布。
 
 ```sh
 bash scripts/ci/package-apple.sh visionossimulator-arm64 artifacts/packages
@@ -130,9 +130,15 @@ xcrun simctl install "$VISION_SIM" "$app"
 xcrun simctl launch --terminate-running-process "$VISION_SIM" org.windengine.flipside
 ```
 
-本地迭代可用 `pwsh -File scripts/publish.ps1 visionOS`，默认生成 `artifacts/player/visionOS/visionossimulator-arm64/Flipside.visionOS.app`。也可以直接运行 `dotnet publish platforms/Flipside.visionOS -c Release -r visionossimulator-arm64 -o artifacts/sim`。这两个入口默认生成带临时签名的模拟器应用。
+本地迭代可用 `pwsh -File scripts/publish.ps1 visionOS`，默认生成 `artifacts/player/visionOS/visionossimulator-arm64/Flipside.visionOS.app`。也可以直接运行 `dotnet build platforms/Flipside.visionOS -c Release -r visionossimulator-arm64`。这两个入口默认生成带临时签名的模拟器应用。
 
-真机包 `Flipside-visionos-arm64-unsigned.zip` 需要与应用标识匹配的开发签名、权限和描述文件才能安装到头显。
+真机用 `dotnet publish`。工作负载默认开启签名，需提供与应用标识匹配的 `CodesignKey`、`CodesignProvision` 和 `CodesignEntitlements`。没有签名材料时，可以显式关闭签名。
+
+```sh
+pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Property EnableCodeSigning=false
+```
+
+此命令在 `artifacts/player/visionOS/visionos-arm64/` 生成 `Flipside.visionOS.ipa` 和 `Flipside.visionOS.app.dSYM`。真机 `.app` 留在构建目录，IPA 内的应用位于 `Payload/Flipside.visionOS.app`。CI 保留 SDK 生成的 IPA，归档名为 `Flipside-visionos-arm64-unsigned.ipa`。未签名 IPA 需要开发签名和描述文件才能安装到头显。
 
 ## PS4 客户端
 
