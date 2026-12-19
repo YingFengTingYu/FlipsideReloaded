@@ -1,0 +1,24 @@
+{
+  "emulator": "v.0.21.0",
+  "commit": "11557f2eb60b3b00712c8887c30852de7615d6df",
+  "emulatorSha256": "a2ed2e18ec5998d23b72a627815f42575c6cb40402e61b2be4641c3a638a4324",
+  "image": "eboot.bin",
+  "imageSha256": "f6a944ea7ed17a84be054dbb5cc32a651676307b187f7700b178a6aae61204a6",
+  "readback": false,
+  "gameArguments": [
+    "--frames",
+    "0"
+  ],
+  "timeoutSeconds": 60,
+  "timedOut": false,
+  "hostExitCode": -2147483645,
+  "hostExitHex": "0x80000003",
+  "guestExitCode": 2,
+  "expectedGuestExitCode": 2,
+  "unexpectedCritical": 0,
+  "expectedMarkers": [
+    "Usage: Flipside.PS4"
+  ],
+  "missingMarkers": [],
+  "passed": true
+}

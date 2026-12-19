@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('Windows', 'Linux', 'Android', 'iOS', 'iOS.Legacy', 'macOS', 'visionOS', 'OpenHarmony', 'Web', 'Switch')]
+    [ValidateSet('Windows', 'Linux', 'Android', 'iOS', 'iOS.Legacy', 'macOS', 'visionOS', 'OpenHarmony', 'Web', 'Switch', 'PS4')]
     [string]$Platform,
     [string]$RuntimeIdentifier,
     [string[]]$Property = @(),
@@ -74,6 +74,10 @@ if ($Platform -eq 'macOS') {
     $appBundle = Join-Path $output 'Flipside.app'
     $publishDirectory = Join-Path $output 'publish'
     $options += "-p:AppBundleDir=$appBundle"
+}
+
+if ($Platform -eq 'PS4' -and (!$IsWindows -or $RuntimeIdentifier)) {
+    throw 'Publish PS4 on Windows x64 with the .NET 11 OpenOrbis workload and no explicit RID.'
 }
 
 if ($Platform -eq 'Switch' -and (!$IsWindows -or $RuntimeIdentifier)) {

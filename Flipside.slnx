@@ -26,6 +26,9 @@
     <Project Path="platforms/Flipside.Linux/Flipside.Linux.csproj">
       <Build Project="false" />
     </Project>
+    <Project Path="platforms/Flipside.PS4/Flipside.PS4.csproj">
+      <Build Project="false" />
+    </Project>
     <Project Path="platforms/Flipside.Vita.Homebrew/Flipside.Vita.Homebrew.csproj">
       <Build Project="false" />
     </Project>
@@ -44,6 +47,9 @@
     </Project>
     <Project Path="tests/Flipside.Network.Checks/Flipside.Network.Checks.csproj" />
     <Project Path="tests/Flipside.Peer.Checks/Flipside.Peer.Checks.csproj" />
+    <Project Path="tests/Flipside.PS4.Replay/Flipside.PS4.Replay.csproj">
+      <Build Project="false" />
+    </Project>
     <Project Path="tests/Flipside.Residency.Checks/Flipside.Residency.Checks.csproj">
       <Build Project="false" />
     </Project>

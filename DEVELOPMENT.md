@@ -134,6 +134,23 @@ xcrun simctl launch --terminate-running-process "$VISION_SIM" org.windengine.fli
 
 真机包 `Flipside-visionos-arm64-unsigned.zip` 需要与应用标识匹配的开发签名、权限和描述文件才能安装到头显。
 
+## PS4 客户端
+
+Windows x64 使用 [NativeAOT_OpenOrbis 预览版](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.1)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK，再在解压目录执行 `./install.ps1 -Root $Sdk -WithEmulator`。以下命令中的 `$Sdk` 是安装目录。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+
+```powershell
+. "$Sdk/activate.ps1"
+$version = '0.1.0-dev.99.ps4.3'
+../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version
+./scripts/publish.ps1 PS4 -Property "WindEngineVersion=$version"
+```
+
+也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+
+使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，将 `wind-assets` 放在它旁边。画面固定为 1280 × 720，使用 GNM 双缓冲。默认有声，设置写入 `/data/Flipside`。默认键盘映射下，方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
+
+当前验证范围是离线游戏。模拟器只验证了第一个虚拟手柄。双人比赛使用确定性输入回放。联机、两个实体手柄、音响听感和 PS4 真机均未验证。公开 SDK 尚不支持 .NET 套接字和安全随机数。参阅[普通版启动与双人回放验收](tests/Flipside.PS4.Replay)。
+
 ## Linux 客户端
 
 在 X11 或 Wayland 桌面上运行 `dotnet run --project platforms/Flipside.Linux`。窗口系统由当前会话决定。可以用 `--backend=OpenGLES`、`--backend=OpenGL` 或 `--backend=Vulkan` 指定图形后端。

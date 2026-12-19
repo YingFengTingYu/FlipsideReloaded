@@ -68,6 +68,7 @@ public sealed partial class FlipsideApp : Application
     }
 
     public int FrameLimit { get; init; }
+    public bool ShowTouchControls { get; init; } = true;
     public bool EnableRaceGpuEffects { get; init; } = true;
     public bool RequireRaceGpuEffects { get; init; }
 
@@ -223,7 +224,7 @@ public sealed partial class FlipsideApp : Application
         }
         else if (screen != "touch-layout" && race is not null)
             renderer.Draw(graphics, race, viewport, interpolateLastTick ? (float)interpolation : 1);
-        if (screen == "race")
+        if (screen == "race" && ShowTouchControls)
             DrawTouchControls(graphics);
 #if FLIPSIDE_SWITCH_REPLAY
         ReplayAfterDraw(graphics);

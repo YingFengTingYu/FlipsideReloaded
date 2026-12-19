@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-openorbis</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Reuse the existing friend assembly and the same per-tick checks as the desktop tests. -->
+    <AssemblyName>Flipside.Checks</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Flipside.Game/Flipside.Game.csproj" />
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+    <Compile Include="../Flipside.Checks/ReplayChecks.cs" Link="ReplayChecks.cs" />
+    <Content Include="../Flipside.Checks/Fixtures/track1-dual.inputs" Link="Fixtures/track1-dual.inputs"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

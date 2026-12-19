@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-openorbis</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <FlipsidePlatform>PS4</FlipsidePlatform>
+    <!-- A loose OpenOrbis eboot has no package icon. -->
+    <WindEngineAppIconBackground />
+    <WindEngineAppIconDarkBackground />
+    <WindEngineAppIconForeground />
+    <OpenOrbisGcRegionSizeMiB>1024</OpenOrbisGcRegionSizeMiB>
+    <!-- Reuse the deterministic two-player fixture already compiled by Flipside.Client. -->
+    <DefineConstants Condition="'$(FlipsideSwitchReplay)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_REPLAY</DefineConstants>
+    <DefineConstants Condition="'$(FlipsidePS4Readback)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_READBACK</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FlipsideGnmEffects)' != 'false'">
+    <WindGnmAssetRoot>$(FlipsideContentRoot)</WindGnmAssetRoot>
+    <WindGnmAssetProperty>FlipsideContentRoot</WindGnmAssetProperty>
+    <DefineConstants>$(DefineConstants);FLIPSIDE_PS4_GNM_EFFECTS</DefineConstants>
+  </PropertyGroup>
+  <Target Name="ValidatePS4Replay" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(FlipsidePS4Readback)' == 'true' and '$(FlipsideSwitchReplay)' != 'true'"
+           Text="PS4 readback checkpoints require the two-player replay fixture." />
+  </Target>
+</Project>
