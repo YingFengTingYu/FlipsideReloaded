@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'WindowsLegacy', 'WP7', 'Linux', 'Switch', 'Vita', 'Android', 'iOS', 'macOS', 'OpenHarmony', 'Web')]
+    [ValidateSet('Windows', 'WindowsLegacy', 'WP7', 'Linux', 'Switch', 'Vita', 'Android', 'iOS', 'macOS', 'visionOS', 'OpenHarmony', 'Web')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -49,6 +49,7 @@ $platformProjects = @{
     Android = @('OpenGL', 'Vulkan')
     iOS = @('OpenGL', 'Metal')
     macOS = @('OpenGL', 'Metal')
+    visionOS = @('Metal')
     OpenHarmony = @('OpenGL', 'Vulkan')
     Web = @('OpenGL', 'WebGPU')
 }
@@ -75,6 +76,7 @@ function Pack-EngineProject([string]$Project) {
         '--output', $feed, "-p:RestoreConfigFile=$publicConfig", "-p:RestorePackagesPath=$packages",
         "-p:RepositoryUrl=$engineRepository", "-p:RepositoryCommit=$Revision", '--nologo'
     )
+    if ($Platform -eq 'visionOS') { $arguments += '-p:WindEngineVisionOSPublish=true' }
     if ($appleTarget) { $arguments += "-p:WindEngineAppleTarget=$appleTarget" }
     Invoke-Checked dotnet $arguments
 }
@@ -115,7 +117,7 @@ $publicConfig = Join-Path $work 'public.NuGet.Config'
 
 Pack-EngineProject $coreProject
 Pack-EngineProject 'tools/WindEngine.Build/WindEngine.Build.csproj'
-if ($Platform -notin 'Vita', 'WP7', 'WindowsLegacy') {
+if ($Platform -notin 'Vita', 'WP7', 'WindowsLegacy', 'visionOS') {
     Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
     $backends = @($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique
 }

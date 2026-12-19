@@ -22,6 +22,8 @@ packages=(
   Flipside-android-arm64.apk
   Flipside-ios-arm64-unsigned.ipa
   Flipside-osx-arm64-unsigned.zip
+  Flipside-visionos-arm64-unsigned.zip
+  Flipside-visionossimulator-arm64-unsigned.zip
   Flipside-OpenHarmony-arm64-unsigned.hap
 )
 for file in "${packages[@]}"; do

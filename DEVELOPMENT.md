@@ -54,6 +54,52 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 可用 WPR 0.2.21 在隔离的离线环境中安装 XAP，点 **Play**，从主菜单进入设置并返回。WPR 会改写程序集以适配 Windows。此检查只覆盖本地启动和菜单交互，尚未验证联机、微软官方模拟器或真机。
 
+## visionOS 客户端
+
+在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.2（含 visionOS 27.2 SDK）、arm64 .NET 10 SDK 和 11.0.100 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。
+
+在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.293 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.293-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。第二步从公开 WindEngine 提交生成项目所需的 NuGet 包。下面两步只需执行一次，输出目录必须是新的。
+
+```sh
+kit="$PWD/artifacts/visionos"
+bash scripts/ci/setup-visionos.sh "$kit/dotnet"
+source "$kit/dotnet/activate.sh"
+pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform visionOS \
+  -Revision 06f53b2a6657526f30100f69390bd2e3a53146bf -OutputDirectory "$kit/engine"
+```
+
+在仓库根目录激活上述 CLI 和包源。切换终端后重新执行这些命令。若更新引擎提交，使用引导脚本输出的对应版本和路径。
+
+```sh
+kit="$PWD/artifacts/visionos"
+source "$kit/dotnet/activate.sh"
+export WindEngineVersion=0.1.0-dev.99
+export RestoreConfigFile="$kit/engine/NuGet.Config"
+export NUGET_PACKAGES="$kit/engine/packages"
+```
+
+与 Actions 相同的打包入口会生成两个未签名 ZIP。CI 使用当次工作流统一解析的引擎提交。普通分支构建将 ZIP 保存为工作流产物，推送 `v*` 标签时才会将其与校验清单一起发布。
+
+```sh
+bash scripts/ci/package-apple.sh visionossimulator-arm64 artifacts/packages
+bash scripts/ci/package-apple.sh visionos-arm64 artifacts/packages
+```
+
+先启动一个 Apple Vision Pro 模拟器。在 `xcrun simctl list devices booted` 中找到它的 UDID 并设置 `VISION_SIM`。对 Actions 下载项先解开外层压缩包，再将下面的路径指向内层 ZIP。
+
+```sh
+work=$(mktemp -d)
+ditto -x -k artifacts/packages/Flipside-visionossimulator-arm64-unsigned.zip "$work"
+app="$work/Flipside.visionOS.app"
+codesign --force --sign - "$app"
+xcrun simctl install "$VISION_SIM" "$app"
+xcrun simctl launch --terminate-running-process "$VISION_SIM" org.windengine.flipside
+```
+
+本地迭代可用 `pwsh -File scripts/publish.ps1 visionOS`，默认生成 `artifacts/player/visionOS/visionossimulator-arm64/Flipside.visionOS.app`。也可以直接运行 `dotnet publish platforms/Flipside.visionOS -c Release -r visionossimulator-arm64 -o artifacts/sim`。这两个入口默认生成带临时签名的模拟器应用。
+
+真机包 `Flipside-visionos-arm64-unsigned.zip` 需要与应用标识匹配的开发签名、权限和描述文件才能安装到头显。
+
 ## Linux 客户端
 
 在 X11 或 Wayland 桌面上运行 `dotnet run --project platforms/Flipside.Linux`。窗口系统由当前会话决定。可以用 `--backend=OpenGLES`、`--backend=OpenGL` 或 `--backend=Vulkan` 指定图形后端。

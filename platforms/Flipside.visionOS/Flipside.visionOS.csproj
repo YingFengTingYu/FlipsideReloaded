@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FlipsidePlatform>visionOS</FlipsidePlatform>
+    <WindEngineAppPlatform>visionos</WindEngineAppPlatform>
+    <TargetFramework>net11.0-visionos</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+</Project>

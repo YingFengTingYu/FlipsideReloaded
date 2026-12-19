@@ -27,12 +27,14 @@ check_mach_o_signatures() {
 }
 
 if [[ $# != 2 ]]; then
-    fail "Usage: bash scripts/ci/package-apple.sh <ios-arm64|osx-arm64|osx-x64> <output-directory>"
+    fail "Usage: bash scripts/ci/package-apple.sh <ios-arm64|osx-arm64|osx-x64|visionos-arm64|visionossimulator-arm64> <output-directory>"
 fi
 
 rid=$1
 case "$rid" in
     ios-arm64) platform=iOS; arch=arm64; extension=ipa ;;
+    visionos-arm64) platform=visionOS; arch=arm64; extension=zip; mach_platform=VISIONOS ;;
+    visionossimulator-arm64) platform=visionOS; arch=arm64; extension=zip; mach_platform=VISIONOSSIMULATOR ;;
     osx-arm64) platform=macOS; arch=arm64; extension=zip ;;
     osx-x64) platform=macOS; arch=x86_64; extension=zip ;;
     *) fail "Unsupported Apple runtime: $rid" ;;
@@ -50,6 +52,9 @@ archive="$work/$name"
 app="$work/Flipside.app"
 if [[ $platform == iOS ]]; then
     package_args=(-p:BuildIpa=true "-p:IpaPackagePath=$archive")
+elif [[ $platform == visionOS ]]; then
+    # NativeAOT_Apple signs the staging bundle ad hoc. Never use a developer identity here.
+    package_args=(-p:CodesignKey=- -p:CodesignProvision= -p:CodesignEntitlements=)
 else
     package_args=(-p:CreatePackage=false "-p:AppBundleDir=$app")
 fi
@@ -72,6 +77,17 @@ if [[ $platform == iOS ]]; then
     bundle=$app
     executable_dir=$bundle
     assets="$bundle/wind-assets"
+elif [[ $platform == visionOS ]]; then
+    app="$work/publish/Flipside.visionOS.app"
+    bundle="$app"
+    executable_dir="$app"
+    assets="$app/wind-assets"
+    /usr/bin/codesign --verify --strict "$app"
+    /usr/bin/codesign --remove-signature "$app"
+    if [[ -d $app/_CodeSignature ]]; then rmdir "$app/_CodeSignature"; fi
+    for resource in Assets.car en.lproj/InfoPlist.strings zh.lproj/InfoPlist.strings licenses/dotnet/LICENSE.TXT; do
+        [[ -s $app/$resource ]] || fail "Missing visionOS resource: $resource"
+    done
 else
     bundle="$app/Contents"
     executable_dir="$bundle/MacOS"
@@ -126,6 +142,10 @@ fi
 /usr/bin/ditto -x -k "$archive" "$work/verified"
 verified_binary="$work/verified/$archived_app/${binary#"$app"/}"
 [[ -f $verified_binary && -x $verified_binary ]] || fail "Missing executable or executable permission in $name"
+if [[ $platform == visionOS ]]; then
+    actual=$(xcrun vtool -show-build "$verified_binary" | awk '$1 == "platform" {print $2}')
+    [[ $actual == "$mach_platform" ]] || fail "Expected $mach_platform in $name, got $actual"
+fi
 check_mach_o_signatures "$work/verified" verify
 signing_files=$(find "$work/verified" \( -name _CodeSignature -o -name embedded.mobileprovision -o \
     -name embedded.provisionprofile \) -print)

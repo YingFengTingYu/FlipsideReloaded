@@ -22,6 +22,7 @@ After checkout, install the job's .NET SDK and platform workload. Pass the resol
 | `Android` | Same tools, plus the Android workload and its Java/Android SDK prerequisites |
 | `iOS` | macOS, compatible Xcode, the iOS workload, Git and PowerShell 7.2+ |
 | `macOS` | macOS, compatible Xcode, the macOS workload, Git and PowerShell 7.2+ |
+| `visionOS` | Apple Silicon, Xcode 27.2 with both visionOS SDKs, .NET 10 and 11.0.100, Git, Python 3 and PowerShell 7.2+. Run [setup-visionos.sh](setup-visionos.sh) before the [engine bootstrap](../../DEVELOPMENT.md#visionos-客户端). |
 | `OpenHarmony` | Git, PowerShell 7.2+, .NET 10 or compatible later SDK |
 
 Platform publication can need additional tools, such as Windows Native AOT tools or the OpenHarmony compiler and SDK. The action builds the managed host packages without those publication toolchains.

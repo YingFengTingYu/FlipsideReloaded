@@ -22,6 +22,8 @@
 | Android（ARM64） | `package-android-arm64` | 从下载包解出 `Flipside-android-arm64.apk`，打开后按系统提示安装。 |
 | Apple 芯片的 Mac | `package-osx-arm64` | 解压后自行签名，再打开 `Flipside.app`。 |
 | iPhone | `package-ios-arm64` | 需要自行签名后安装。 |
+| Apple Vision Pro | `package-visionos-arm64` | 真机目标未签名，需要开发签名和描述文件。尚未在实体头显上验证。 |
+| visionOS 模拟器 | `package-visionossimulator-arm64` | 在 Apple 芯片 Mac 上解压后按[模拟器说明](DEVELOPMENT.md#visionos-客户端)签名并安装。 |
 | 鸿蒙设备（ARM64） | `package-openharmony-arm64` | 需要自行签名后安装。 |
 
 点一下画面或按空格跳过片头，然后点主菜单的 **Play**。自己玩选单人，两个人共用一台设备就选双人分屏。单人赛拿第一就能解锁下一关，选关时可以看到自己的最快夺冠时间。
