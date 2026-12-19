@@ -54,6 +54,40 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 可用 WPR 0.2.21 在隔离的离线环境中安装 XAP，点 **Play**，从主菜单进入设置并返回。WPR 会改写程序集以适配 Windows。此检查只覆盖本地启动和菜单交互，尚未验证联机、微软官方模拟器或真机。
 
+## iOS Legacy 客户端
+
+在 Apple 芯片 Mac 上使用 Xcode 27.2、同一目录下的 arm64 .NET 10 SDK 和 11.0.100 SDK、Python 3.9+ 及 PowerShell 7.2+。目标是 `net11.0-ioslegacy`，部署下限为 iOS 7.0。旧版模拟器不受支持。保留现有 iOS 项目用于现代系统。
+
+在 Flipside 根目录执行以下命令。安装脚本校验 [9.3.5 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/ioslegacy-9.3.5-preview.1) 的 SHA-256，再创建独立 CLI。CI 使用已在 iPhoneOS 9.3 上编译的原生对象和受限的系统导入表。修改原生源码或扩展系统接口时，按 SDK 文档用自己的 iPhoneOS9.3.sdk 安装完整工具链。引擎版本固定在已验证的提交，CI 使用同一次构建解析的 WindEngine 主线提交。
+
+```sh
+kit="$PWD/artifacts/ioslegacy"
+bash scripts/ci/setup-ioslegacy.sh "$kit/cli"
+source "$kit/cli/activate.sh"
+pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform iOS.Legacy \
+  -Revision 45e02e984e9778ae070001c243eb94336306a7ba -OutputDirectory "$kit/engine"
+```
+
+上面的安装和引擎打包只需执行一次，两个输出目录都应使用新路径。后续构建可在新终端运行以下命令。
+
+```sh
+kit="$PWD/artifacts/ioslegacy"
+source "$kit/cli/activate.sh"
+export WindEngineVersion=0.1.0-dev.99
+export RestoreConfigFile="$kit/engine/NuGet.Config" NUGET_PACKAGES="$kit/engine/packages"
+app=platforms/Flipside.iOS.Legacy
+dotnet build "$app"
+dotnet publish "$app" -c Release -r ioslegacy-arm
+dotnet publish "$app" -c Release -r ioslegacy-arm64
+dotnet publish "$app" -c Release -r ioslegacy-universal
+```
+
+在分支推送、拉取请求和手动构建中，iOS Legacy 任务对三个 RID 分别运行 `bash scripts/ci/package-ioslegacy.sh <rid> dist`，检查 IPA 的架构、部署版本、签名、资源和 NativeAOT 代码，上传 `package-ioslegacy-arm`、`package-ioslegacy-arm64` 和 `package-ioslegacy-universal`。它们只作为测试产物提供，游戏的标签发版清单保持不变。
+
+也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。默认 RID 是 ARM64。普通构建生成 APP，发布默认另生成 IPA。两者默认关闭签名，安装前需自行签名。使用 `-p:BuildIpa=false` 可仅发布 APP。
+
+旧版入口默认使用独立应用标识 `org.windengine.flipside.legacy`。两个单架构包需要并排测试时，给各自的发布命令加上不同的 `-p:ApplicationId=...` 和 `-p:ApplicationTitle=...`。在设备上检查标题、Play → 1 Player → 1、触屏摇杆、跳跃、声音和后台恢复，再检查双人分屏。
+
 ## visionOS 客户端
 
 在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.2（含 visionOS 27.2 SDK）、arm64 .NET 10 SDK 和 11.0.100 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。

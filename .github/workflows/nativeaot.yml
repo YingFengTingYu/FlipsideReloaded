@@ -247,6 +247,59 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  # This job produces test IPAs only. Keep the existing tag release inputs unchanged.
+  ios-legacy:
+    name: iOS Legacy / ARMv7, ARM64 and universal
+    if: github.ref_type != 'tag'
+    needs: resolve-windengine
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+      - name: Install the iOS Legacy workload
+        shell: bash
+        run: |
+          xcodebuild -version
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
+          bash scripts/ci/setup-ioslegacy.sh "$RUNNER_TEMP/ioslegacy-cli"
+      - uses: ./.github/actions/windengine
+        with:
+          platform: iOS.Legacy
+          revision: ${{ needs.resolve-windengine.outputs.revision }}
+      - name: Publish and audit unsigned iOS Legacy IPAs
+        shell: bash
+        run: |
+          for rid in ioslegacy-arm ioslegacy-arm64 ioslegacy-universal; do
+            bash scripts/ci/package-ioslegacy.sh "$rid" dist
+          done
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: package-ioslegacy-arm
+          path: dist/Flipside-ioslegacy-arm-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: package-ioslegacy-arm64
+          path: dist/Flipside-ioslegacy-arm64-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: package-ioslegacy-universal
+          path: dist/Flipside-ioslegacy-universal-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+
   android:
     name: Android / android-arm64
     needs: resolve-windengine

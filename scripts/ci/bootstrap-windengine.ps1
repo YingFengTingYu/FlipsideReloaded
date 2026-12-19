@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Resolve')]
     [switch]$ResolveRevision,
     [Parameter(Mandatory, ParameterSetName = 'Pack')]
-    [ValidateSet('Windows', 'WindowsLegacy', 'WP7', 'Linux', 'Switch', 'Vita', 'Android', 'iOS', 'macOS', 'visionOS', 'OpenHarmony', 'Web')]
+    [ValidateSet('Windows', 'WindowsLegacy', 'WP7', 'Linux', 'Switch', 'Vita', 'Android', 'iOS', 'iOS.Legacy', 'macOS', 'visionOS', 'OpenHarmony', 'Web')]
     [string]$Platform,
     [Parameter(ParameterSetName = 'Pack')]
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
@@ -48,6 +48,7 @@ $platformProjects = @{
     Switch = @('OpenGL', 'Deko3d')
     Android = @('OpenGL', 'Vulkan')
     iOS = @('OpenGL', 'Metal')
+    'iOS.Legacy' = @('OpenGL')
     macOS = @('OpenGL', 'Metal')
     visionOS = @('Metal')
     OpenHarmony = @('OpenGL', 'Vulkan')
@@ -117,7 +118,7 @@ $publicConfig = Join-Path $work 'public.NuGet.Config'
 
 Pack-EngineProject $coreProject
 Pack-EngineProject 'tools/WindEngine.Build/WindEngine.Build.csproj'
-if ($Platform -notin 'Vita', 'WP7', 'WindowsLegacy', 'visionOS') {
+if ($Platform -notin 'Vita', 'WP7', 'WindowsLegacy', 'visionOS', 'iOS.Legacy') {
     Pack-EngineProject 'tests/WindEngine.Testing/WindEngine.Testing.csproj'
     $backends = @($backends) + @('Direct3D11', 'OpenGL') | Select-Object -Unique
 }

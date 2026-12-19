@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('Windows', 'Linux', 'Android', 'iOS', 'macOS', 'visionOS', 'OpenHarmony', 'Web', 'Switch')]
+    [ValidateSet('Windows', 'Linux', 'Android', 'iOS', 'iOS.Legacy', 'macOS', 'visionOS', 'OpenHarmony', 'Web', 'Switch')]
     [string]$Platform,
     [string]$RuntimeIdentifier,
     [string[]]$Property = @(),
@@ -22,6 +22,7 @@ $defaultRids = @{
     Linux = 'linux-x64'
     Android = 'android-arm64'
     iOS = 'ios-arm64'
+    'iOS.Legacy' = 'ioslegacy-arm64'
     macOS = 'osx-arm64'
     visionOS = 'visionossimulator-arm64'
     OpenHarmony = 'linux-musl-arm64'

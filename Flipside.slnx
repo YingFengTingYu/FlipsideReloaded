@@ -11,6 +11,9 @@
     <Project Path="platforms/Flipside.iOS/Flipside.iOS.csproj">
       <Build Project="false" />
     </Project>
+    <Project Path="platforms/Flipside.iOS.Legacy/Flipside.iOS.Legacy.csproj">
+      <Build Project="false" />
+    </Project>
     <Project Path="platforms/Flipside.visionOS/Flipside.visionOS.csproj">
       <Build Project="false" />
     </Project>
