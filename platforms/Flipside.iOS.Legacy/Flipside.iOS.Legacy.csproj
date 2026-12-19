@@ -5,6 +5,7 @@
     <TargetFramework>net11.0-ioslegacy</TargetFramework>
     <OutputType>Exe</OutputType>
     <ApplicationId>org.windengine.flipside.legacy</ApplicationId>
+    <RuntimeIdentifier Condition="'$(_IsPublishing)' == 'true' and '$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == ''">ioslegacy-universal</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == ''">ioslegacy-arm64</RuntimeIdentifier>
     <EnableCodeSigning Condition="'$(EnableCodeSigning)' == ''">false</EnableCodeSigning>
   </PropertyGroup>

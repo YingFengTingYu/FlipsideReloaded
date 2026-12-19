@@ -77,14 +77,14 @@ export WindEngineVersion=0.1.0-dev.99
 export RestoreConfigFile="$kit/engine/NuGet.Config" NUGET_PACKAGES="$kit/engine/packages"
 app=platforms/Flipside.iOS.Legacy
 dotnet build "$app"
+dotnet publish "$app"
 dotnet publish "$app" -c Release -r ioslegacy-arm
 dotnet publish "$app" -c Release -r ioslegacy-arm64
-dotnet publish "$app" -c Release -r ioslegacy-universal
 ```
 
 在分支推送、拉取请求和手动构建中，iOS Legacy 任务对三个 RID 分别运行 `bash scripts/ci/package-ioslegacy.sh <rid> dist`，检查 IPA 的架构、部署版本、签名、资源和 NativeAOT 代码，上传 `package-ioslegacy-arm`、`package-ioslegacy-arm64` 和 `package-ioslegacy-universal`。它们只作为测试产物提供，游戏的标签发版清单保持不变。
 
-也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。默认 RID 是 ARM64。普通构建生成 APP，发布默认另生成 IPA。两者默认关闭签名，安装前需自行签名。使用 `-p:BuildIpa=false` 可仅发布 APP。
+也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。普通构建默认选择 ARM64 真机，发布默认生成 ARMv7 和 ARM64 通用 IPA。安装前需要自行签名。使用工作负载 9.3.7 时，APP 保留在构建目录，发布目录包含 IPA 和 dSYM 副本。`-p:BuildIpa=false` 关闭 IPA 打包，`-p:CopyDSYMToPublishDirectory=false` 关闭符号复制。上述安装脚本固定的旧版工作负载会将 APP 一并放入发布目录。
 
 旧版入口默认使用独立应用标识 `org.windengine.flipside.legacy`。两个单架构包需要并排测试时，给各自的发布命令加上不同的 `-p:ApplicationId=...` 和 `-p:ApplicationTitle=...`。在设备上检查标题、Play → 1 Player → 1、触屏摇杆、跳跃、声音和后台恢复，再检查双人分屏。
 
