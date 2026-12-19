@@ -142,24 +142,29 @@ pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Prope
 
 ## PS4 客户端
 
-Windows x64 使用 [NativeAOT_OpenOrbis 预览版](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.2)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK，再在解压目录执行 `./install.ps1 -Root $Sdk -WithEmulator`。以下命令中的 `$Sdk` 是安装目录。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.3](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.3)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+
+已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.3#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.3`。
+
+也可以用独立版。在解压目录中运行 `./install.ps1 -Root $Sdk -WithEmulator`，其中 `$Sdk` 为自行选择的安装目录。每个新终端先运行 `. "$Sdk/activate.ps1"`。
 
 ```powershell
-. "$Sdk/activate.ps1"
-$version = '0.1.0-dev.99.ps4.5'
+$version = '0.1.0-dev.99.ps4.6'
 ../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version"
 ```
 
-已安装同版本系统 workload 时，发布可省略激活步骤。也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
 
-默认输出 `artifacts/player/PS4/Flipside.PS4.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。运行 `./tests/Flipside.PS4.Replay/test-player.ps1 -Sdk $Sdk` 可让独立版 SDK 验证包、解包并在 shadPS4 里启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
+默认输出 `artifacts/player/PS4/Flipside.PS4.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。按[模拟器验收说明](tests/Flipside.PS4.Replay/README.md)选择系统或独立版运行器，可以验证包、解包并启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
 
 ```powershell
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version","OpenOrbisFormat=Eboot"
 ```
 
 使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，保留同目录中的 `wind-assets`。两种格式默认共用输出目录。如需保留两份，请分别指定不同的 `-ArtifactsPath`。
+
+默认沿用共用资源清单的 RGBA8 图集。首次制作压缩图集时可以在 PS4 发布命令里加 `-p:FlipsidePS4TextureFormat=bc7` 或 `-p:FlipsidePS4TextureFormat=bc3`。引擎从中间目录的清单读取选项，共用清单与其他平台保持原样。首次编码 BC7 较慢。已有缓存时只用下方的复用选项，同时指定两项会报错。
 
 已有相同素材、资源 ID 和 GNM 特效的 PS4 构建时，可直接复用自己生成的 `Flipside.Game` 中间目录，避免重新编码 BC7。将 `$assets` 指向**上一次构建**的绝对路径。该目录必须含 `flipside.pack.g.cs`、`assets/Flipside.catalog`、`assets/Flipside.catalog.files` 清单和相应的资源包。构建会编译其中的 C# 代码，逐个核对资源包哈希，缺失或损坏时报错。只使用可信目录。源素材或特效变化后应去掉这个参数重新构建。
 
@@ -168,9 +173,39 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "WindEngineVersion=$version","FlipsidePS4PackedAssets=$assets"
 ```
 
-画面固定为 1280 × 720，使用 GNM 双缓冲。默认有声，设置写入 `/data/Flipside`。默认键盘映射下，方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
+游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/Flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
 
-当前验证范围是离线游戏。模拟器只验证了第一个虚拟手柄。双人比赛使用确定性输入回放。联机、两个实体手柄、音响听感和 PS4 真机均未验证。公开 SDK 尚不支持 .NET 套接字和安全随机数。参阅[普通版启动与双人回放验收](tests/Flipside.PS4.Replay)。
+下列启动参数都可选，放在 `--host` 或 `--join` 前。通过 SDK 运行器时，将游戏参数放到 `-GameArguments` 数组中。
+
+| 启动参数 | 效果 |
+| --- | --- |
+| `--1080p` | 输出 1920 × 1080，游戏逻辑分辨率不变 |
+| `--hid` | 开启键盘和鼠标，运行器也需传 `-Keyboard -Mouse`。键盘按美式布局输入 ASCII |
+| `--ime` | 使用手柄操作系统软键盘，和 `--hid` 互斥。模拟器可能记录输入内容，请勿输入敏感信息 |
+| `--touchpad` | 将触摸板接触点映射到屏幕，显示触控按钮 |
+| `--savedata` | 使用当前用户的 `Flipside` SaveData 槽，和原 `/data` 存档相互独立，不自动迁移 |
+| `--frames N` | 静音运行指定绘制帧数后退出，用于自动验收 |
+
+### 在本机验证 PS4 联机
+
+仅在可信的 Windows 主机上使用自己构建的游戏和 SDK 运行器。WebSocket 握手和客户端帧掩码需要安全随机数。shadPS4 的独立 GUI 启动不会提供该来源，运行器的 `-HostEntropy` 选项会在本机为这次运行提供 Windows 随机源。这个选项只用于模拟器测试，请勿用于线上服务。已验证的是回环地址上的明文 `ws://`，未验证公网或真机，当前不支持 `wss://`，也不会自动降级。
+
+从 Flipside 根目录在一个终端启动中继，第二个终端运行游戏。默认中继只监听 `127.0.0.1`。
+
+```powershell
+./run-relay.ps1 --urls http://127.0.0.1:5088
+```
+
+```powershell
+# 系统版用验收说明中设置的 $runner，独立版激活后设 $runner = "$Sdk/run-shadps4.ps1"
+$player = './artifacts/player/PS4/Flipside.PS4.pkg'
+$room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
+& $runner $player -HostEntropy -GameArguments $room -TimeoutSeconds 1800
+```
+
+示例由 PS4 创建房间并选第 2 条赛道。用同一台电脑上的桌面版进入联机大厅，填写相同的中继地址和房间码后加入。PS4 也可传 `@('--join','ws://127.0.0.1:5088/race','Flipside-01')` 以客人身份加入。创建房间可省略赛道编号，默认第 1 条，允许 1 到 15。房间码允许 1 到 24 个英文字母、数字、连字符或下划线。
+
+只传 `-HostEntropy` 并省略 `-GameArguments` 时，从主菜单的 Play → Online 进入大厅。PS4 预填 `Flipside-01`，用 L1 / R1（默认 Q / U）在 01 到 99 之间切换，不需要键盘输入房间码。选择创建或加入后即可比赛。测试脚本会另外检查逐秒状态、重赛、断线返回和模拟器退出码，见[PS4 验收记录](tests/Flipside.PS4.Replay)。两个实体手柄、音响听感和 PS4 真机仍未验证。
 
 ## Linux 客户端
 

@@ -1,0 +1,37 @@
+[
+  {
+    "gameArguments": [
+      "--frames",
+      "0"
+    ],
+    "guestExitCode": 2,
+    "passed": true
+  },
+  {
+    "gameArguments": [
+      "--host",
+      "ws://127.0.0.1:5088/race",
+      "ROOM",
+      "16"
+    ],
+    "guestExitCode": 2,
+    "passed": true
+  },
+  {
+    "gameArguments": [
+      "--join",
+      "wss://127.0.0.1:5088/race",
+      "ROOM"
+    ],
+    "guestExitCode": 2,
+    "passed": true
+  },
+  {
+    "gameArguments": [
+      "--hid",
+      "--ime"
+    ],
+    "guestExitCode": 2,
+    "passed": true
+  }
+]

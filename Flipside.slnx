@@ -50,6 +50,9 @@
     <Project Path="tests/Flipside.PS4.Replay/Flipside.PS4.Replay.csproj">
       <Build Project="false" />
     </Project>
+    <Project Path="tests/Flipside.PS4.Replay/Online/Flipside.PS4.Opponent.csproj">
+      <Build Project="false" />
+    </Project>
     <Project Path="tests/Flipside.Residency.Checks/Flipside.Residency.Checks.csproj">
       <Build Project="false" />
     </Project>

@@ -1,0 +1,30 @@
+{
+  "dotnet": "System",
+  "sdk": "11.0.101",
+  "workload": "openorbis 11.0.1/11.0.100 SDK 11.0.100",
+  "pack": "11.0.1-preview.3",
+  "activation": false,
+  "packages": [
+    {
+      "id": "WindEngine",
+      "version": "0.1.0-dev.99.ps4.6",
+      "sha256": "13E6776625165F11229EDF7136AFE4F4AE5669869BDEBCA4A20CE720165A1F91"
+    },
+    {
+      "id": "WindEngine.Build",
+      "version": "0.1.0-dev.99.ps4.6",
+      "sha256": "B5C25FF395A60992859A097BCEF5AC3D0AE701546BF7D730B6815C0BB3984C4C"
+    },
+    {
+      "id": "WindEngine.Graphics.Gnm",
+      "version": "0.1.0-dev.99.ps4.6",
+      "sha256": "C84F6E87FC5831A40E6BBC68F82572927F6BA82030D83EF2E30839A02F27D40A"
+    },
+    {
+      "id": "WindEngine.Platforms.PS4",
+      "version": "0.1.0-dev.99.ps4.6",
+      "sha256": "47369D6BF19B035B844A8CE7DE23E4B0C7E846DB5D6C4CAF2326EB21417BE80D"
+    }
+  ],
+  "catalog": "19015EC4F1CD8D14065C4FEF9EB0E411E7964B81EB425AD5BDA68720F9AD2AAC"
+}

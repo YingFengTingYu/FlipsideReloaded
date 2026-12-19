@@ -11,6 +11,7 @@
     <!-- Reuse the deterministic two-player fixture already compiled by Flipside.Client. -->
     <DefineConstants Condition="'$(FlipsideSwitchReplay)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_REPLAY</DefineConstants>
     <DefineConstants Condition="'$(FlipsidePS4Readback)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_READBACK</DefineConstants>
+    <DefineConstants Condition="'$(FlipsidePS4OnlineTest)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_ONLINE_TEST;FLIPSIDE_PS4_REPLAY</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(FlipsideGnmEffects)' != 'false'">
     <WindGnmAssetRoot Condition="'$(FlipsidePS4PackedAssets)' == ''">$(FlipsideContentRoot)</WindGnmAssetRoot>
@@ -18,7 +19,32 @@
     <DefineConstants>$(DefineConstants);FLIPSIDE_PS4_GNM_EFFECTS</DefineConstants>
   </PropertyGroup>
   <Target Name="ValidatePS4Replay" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(FlipsidePS4OnlineTest)' == 'true' and '$(FlipsideSwitchReplay)' == 'true'"
+           Text="Choose one replay mode: offline or online." />
     <Error Condition="'$(FlipsidePS4Readback)' == 'true' and '$(FlipsideSwitchReplay)' != 'true'"
            Text="PS4 readback checkpoints require the two-player replay fixture." />
+  </Target>
+  <!-- Keep the shared source manifest and the other platforms' atlas choices intact.
+       Stage before GNM adds its shader variants and passes the root to Flipside.Game. -->
+  <Target Name="PrepareFlipsidePS4Textures" BeforeTargets="PrepareForBuild;AssignProjectConfiguration"
+          Condition="'$(FlipsidePS4TextureFormat)' != ''">
+    <Error Condition="'$(FlipsidePS4PackedAssets)' != ''"
+           Text="FlipsidePS4PackedAssets already has encoded textures. Omit FlipsidePS4TextureFormat to reuse it." />
+    <Error Condition="'$(FlipsidePS4TextureFormat)' != 'rgba8888' and '$(FlipsidePS4TextureFormat)' != 'bc3' and '$(FlipsidePS4TextureFormat)' != 'bc7'"
+           Text="Choose rgba8888, bc3 or bc7 for FlipsidePS4TextureFormat." />
+    <PropertyGroup>
+      <_PS4Textures>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'flipside-$(FlipsidePS4TextureFormat)'))</_PS4Textures>
+      <WindGnmAssetRoot Condition="'$(FlipsideGnmEffects)' != 'false'">$(_PS4Textures)</WindGnmAssetRoot>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PS4Content Include="$(FlipsideContentRoot)/**/*" Exclude="$(FlipsideContentRoot)/flipside.pack.json" />
+      <ProjectReference Condition="'$(FlipsideGnmEffects)' == 'false'">
+        <AdditionalProperties>%(ProjectReference.AdditionalProperties);FlipsideContentRoot=$(_PS4Textures)</AdditionalProperties>
+      </ProjectReference>
+      <FileWrites Include="@(_PS4Content->'$(_PS4Textures)%(RecursiveDir)%(Filename)%(Extension)');$(_PS4Textures)flipside.pack.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PS4Content)" DestinationFiles="@(_PS4Content->'$(_PS4Textures)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)/set-texture-format.ps1&quot; -Source &quot;$(FlipsideContentRoot)/flipside.pack.json&quot; -Destination &quot;$(_PS4Textures)flipside.pack.json&quot; -Format $(FlipsidePS4TextureFormat)" />
   </Target>
 </Project>

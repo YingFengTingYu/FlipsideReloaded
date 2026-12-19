@@ -68,6 +68,8 @@ public sealed partial class FlipsideApp : Application
     }
 
     public int FrameLimit { get; init; }
+    public OnlineRaceRequest? StartOnline { get; init; }
+    public bool UseGamepadRoomCodes { get; init; }
     public bool ShowTouchControls { get; init; } = true;
     public bool EnableRaceGpuEffects { get; init; } = true;
     public bool RequireRaceGpuEffects { get; init; }
@@ -93,11 +95,18 @@ public sealed partial class FlipsideApp : Application
         lobby = new OnlineLobby(UI, onlineStrings, titleFont, uiFont, tracks, QueueConnection, () =>
             QueueAction("cancel-online")
         );
+        if (UseGamepadRoomCodes) lobby.EnableRoomPresets();
         ApplyViewport();
         Input.EventReceived += ReceiveInput;
         Input.GamepadsPolled += ReceiveGamepads;
         UpdateAudioVolumes();
         LoadBoard();
+        if (StartOnline is { } request)
+        {
+            OpenLobby();
+            lobby.Start(request);
+            return;
+        }
         ShowScreen("mtv");
         PrepareDemo();
     }

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants Condition="'$(FlipsidePS4OnlineTest)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_ONLINE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Opponent.cs" />
+    <Compile Include="../../../platforms/Flipside.PS4/LaunchOptions.cs" Link="LaunchOptions.cs" />
+    <ProjectReference Include="../../../src/Flipside.Client/Flipside.Client.csproj" />
+    <ProjectReference Include="../../../tools/Flipside.Server/Flipside.Server.csproj" />
+    <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
+    <None Include="../../Flipside.Checks/Fixtures/track1-dual.inputs" Link="Fixtures/track1-dual.inputs"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Only the optional two-desktop-client control needs a headless renderer. -->
+  <ItemGroup Condition="'$(FlipsidePS4OnlineTest)' == 'true'">
+    <Compile Include="../../Flipside.Checks/TestDisplay.cs" Link="TestDisplay.cs" />
+    <PackageReference Include="WindEngine.Testing" Version="$(WindEngineVersion)" />
+  </ItemGroup>
+</Project>

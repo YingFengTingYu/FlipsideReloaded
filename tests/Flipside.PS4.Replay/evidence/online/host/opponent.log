@@ -1,0 +1,4 @@
+[DESKTOP] PASS launch arguments valid=7 invalid=15
+[RELAY] ready ws://127.0.0.1:64875/race room=PS4-check
+[PLAYER] track=2 frames=250 left=18 right=9 jump=18
+[RELAY] PASS upgrades=2 rounds=0

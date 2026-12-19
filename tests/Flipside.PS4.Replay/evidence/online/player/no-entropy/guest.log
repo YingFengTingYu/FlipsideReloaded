@@ -1,0 +1,1 @@
+[Tty] <Error> (Game:Main) logger.cpp:60 log_flush: [stderr] [PS4] Online races need secure randomness. For a trusted local shadPS4 test, use run-shadps4.ps1 -HostEntropy.

@@ -6,15 +6,25 @@ param(
     [string]$CompilerCache,
     [string]$PackedAssets,
     [string]$Out = "$PSScriptRoot/../../artifacts/ps4-test/$(Get-Date -Format yyyyMMdd-HHmmssfff)",
-    [ValidateSet('Both','Simulation','Game')][string]$Test = 'Both',
+    [ValidateSet('Both','Simulation','Game','Online','OnlineHost','DesktopOnline','Formats')][string]$Test = 'Both',
+    [ValidateRange(1,12)][int]$Rounds = 1,
     [switch]$DisableEffects,
-    [ValidateRange(60,3600)][int]$TimeoutSeconds = 1200
+    [switch]$FullHd,
+    [ValidateRange(60,3600)][int]$TimeoutSeconds = 1200,
+    [string]$Runner
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-if (!$Sdk) { throw 'Pass -Sdk or activate the installed OpenOrbis workload.' }
-$Sdk = (Resolve-Path -LiteralPath $Sdk).Path
-. "$Sdk/activate.ps1"
+$desktopDotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source
+if ($Test -ne 'DesktopOnline' -and !$Runner -and $Sdk) {
+    $Sdk = (Resolve-Path -LiteralPath $Sdk).Path
+    . "$Sdk/activate.ps1"
+    $Runner = "$Sdk/run-shadps4.ps1"
+}
+if ($Test -notin 'DesktopOnline','Formats') {
+    if (!$Runner) { throw 'Pass -Runner for the system workload or -Sdk for a standalone installation.' }
+    $Runner = (Resolve-Path -LiteralPath $Runner).Path
+}
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 if (Test-Path -LiteralPath $Out) { throw "Choose a new output directory: $Out" }
 $Out = (New-Item -ItemType Directory $Out).FullName
@@ -22,7 +32,37 @@ $common = @('-c','Release','-m:2','-p:NuGetAudit=false')
 if ($WindEngineVersion) { $common += "-p:WindEngineVersion=$WindEngineVersion" }
 if ($CompilerCache) { $common += "-p:WindGnmCompilerCache=$([IO.Path]::GetFullPath($CompilerCache, $PWD.ProviderPath))" }
 if ($PackedAssets) { $common += "-p:FlipsidePS4PackedAssets=$((Resolve-Path -LiteralPath $PackedAssets).Path)" }
-$runner = "$Sdk/run-shadps4.ps1"
+
+if ($Test -eq 'Formats') {
+    if ($PackedAssets) { throw 'Format checks operate on staged manifests, not a packed catalog.' }
+    $source = "$root/assets/flipside.pack.json"
+    $sourceHash = (Get-FileHash -LiteralPath $source).Hash
+    $project = "$root/platforms/Flipside.PS4/Flipside.PS4.csproj"
+    $properties = @($common | Where-Object { $_ -like '-p:*' })
+    $properties += @('-p:Configuration=Release',"-p:ArtifactsPath=$Out/build")
+    $projectObj = "$Out/build/obj/Flipside.PS4/release"
+    # End before project compilation. In particular, do not encode any BC7 pages here.
+    foreach ($format in 'rgba8888','bc3','bc7') {
+        dotnet msbuild $project -m:2 -nologo -restore '-t:PrepareForBuild;WindGnmPrepareAssets' @properties "-p:FlipsidePS4TextureFormat=$format"
+        $staged = "$projectObj/wind-gnm/flipside.pack.json"
+        $manifest = [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText($staged))
+        if ($manifest.get_Item('textureFormat').ToString() -cne $format -or
+            (Get-FileHash -LiteralPath $source).Hash -cne $sourceHash) { throw 'Unexpected PS4 manifest or changed source.' }
+        "PASS staged $format, shared source unchanged" | Tee-Object -FilePath "$Out/formats.log" -Append
+    }
+    $PSNativeCommandUseErrorActionPreference = $false
+    foreach ($case in 'unsupported','conflict') {
+        [string[]]$bad = if ($case -eq 'unsupported') { '-p:FlipsidePS4TextureFormat=unknown' }
+            else { @('-p:FlipsidePS4TextureFormat=bc7',"-p:FlipsidePS4PackedAssets=$Out") }
+        $expected = if ($case -eq 'unsupported') { 'Choose rgba8888, bc3 or bc7' } else { 'already has encoded textures' }
+        dotnet msbuild $project -m:2 -nologo -t:PrepareFlipsidePS4Textures @properties @bad *> "$Out/$case.log"
+        if (!$LASTEXITCODE -or !(Select-String -LiteralPath "$Out/$case.log" -SimpleMatch $expected)) {
+            throw "Missing rejection for $case."
+        }
+        "PASS rejected $case" | Tee-Object -FilePath "$Out/formats.log" -Append
+    }
+    return
+}
 
 function Publish-Replay([string]$Project, [string]$Dir, [string[]]$Options) {
     [void][IO.Directory]::CreateDirectory($Dir)
@@ -60,7 +100,7 @@ function Confirm-ReplayPackage([string]$Dir) {
         (Get-FileHash -LiteralPath "$app/wind-assets/Flipside.catalog").Hash) { throw 'The cached catalog changed.' }
 }
 
-if ($Test -ne 'Game') {
+if ($Test -in 'Both','Simulation') {
     $sim = "$Out/simulation"
     Publish-Replay "$PSScriptRoot/Flipside.PS4.Replay.csproj" $sim @()
     & $runner "$sim/app/Flipside.Checks.pkg" -Output "$sim/run" -TimeoutSeconds 180 -Expect @(
@@ -68,7 +108,7 @@ if ($Test -ne 'Game') {
         'Final state 239D3D68', 'REPLAY.CS PASS exit=0')
     Confirm-ReplayPackage $sim
 }
-if ($Test -ne 'Simulation') {
+if ($Test -in 'Both','Game') {
     $game = "$Out/game"
     $options = @('-p:FlipsideSwitchReplay=true','-p:FlipsidePS4Readback=true')
     if ($DisableEffects) { $options += '-p:FlipsideGnmEffects=false' }
@@ -78,9 +118,13 @@ if ($Test -ne 'Simulation') {
         if (!$map[$module].Count) { throw "The game did not use the SDK's $module imports." }
     }
     $gpu = !$DisableEffects
-    & $runner "$game/app/Flipside.PS4.pkg" -Readback -Output "$game/run" -TimeoutSeconds $TimeoutSeconds -Expect @(
-        '[PS4] ready 1280x720', "[REPLAY] driver=GnmGraphicsDriver requestedEffects=$gpu",
-        '[PS4] captured title pixels=921600', "[REPLAY] tick=250 gpu=$gpu", '[PS4] captured race pixels=921600',
+    $width, $height = if ($FullHd) { 1920, 1080 } else { 1280, 720 }
+    $pixelCount = $width * $height
+    $extra = @{}
+    if ($FullHd) { $extra.GameArguments = @('--1080p') }
+    & $runner "$game/app/Flipside.PS4.pkg" -Readback -Output "$game/run" -TimeoutSeconds $TimeoutSeconds @extra -Expect @(
+        "[PS4] ready $($width)x$height", "[REPLAY] driver=GnmGraphicsDriver requestedEffects=$gpu",
+        "[PS4] captured title pixels=$pixelCount", "[REPLAY] tick=250 gpu=$gpu", "[PS4] captured race pixels=$pixelCount",
         '[REPLAY] finish=2660 winner=0 score=1331 checksum=239D3D68', "[REPLAY] effects gpu=$gpu",
         '[REPLAY] PASS returned to title', '[PS4] host disposed')
     Confirm-ReplayPackage $game
@@ -98,13 +142,35 @@ if ($Test -ne 'Simulation') {
     foreach ($name in 'title','race') {
         $file = "$game/run/user/temp/$titleId/flipside-$name.rgba"
         $bytes = [IO.File]::ReadAllBytes($file)
-        if ($bytes.Length -ne 1280 * 720 * 4) { throw "Incomplete $name frame" }
+        if ($bytes.Length -ne $pixelCount * 4) { throw "Incomplete $name frame" }
         $colors = [Collections.Generic.HashSet[uint]]::new()
         for ($i = 0; $i -lt $bytes.Length; $i += 388) { [void]$colors.Add([BitConverter]::ToUInt32($bytes, $i)) }
         if ($colors.Count -lt 32) { throw "Too few distinct colors in $name frame." }
-        $frames[$name] = [ordered]@{ width=1280; height=720; format='RGBA8'; sampledColors=$colors.Count; sha256=(Get-FileHash $file).Hash }
+        $frames[$name] = [ordered]@{ width=$width; height=$height; format='RGBA8'; sampledColors=$colors.Count; sha256=(Get-FileHash $file).Hash }
     }
     if ($frames.title.sha256 -eq $frames.race.sha256) { throw 'The two checkpoints are identical.' }
     $frames | ConvertTo-Json | Set-Content "$game/frames.json" -Encoding utf8NoBOM
 }
-Write-Host "PS4 verification passed. See $Out"
+if ($Test -in 'Online','OnlineHost','DesktopOnline') {
+    $online = @{
+        Dotnet=$desktopDotnet
+        Out=$Out
+        Rounds=$Rounds
+        Assets=$PackedAssets
+        TimeoutSeconds=$TimeoutSeconds
+        FullHd=$FullHd
+        WindEngineVersion=$WindEngineVersion
+    }
+    if ($Test -ne 'DesktopOnline') {
+        $options = @()
+        if ($Test -eq 'Online') { $options += '-p:FlipsidePS4OnlineTest=true' }
+        else { $online.Rounds = 0 }
+        if ($DisableEffects) { $options += '-p:FlipsideGnmEffects=false' }
+        Publish-Replay "$root/platforms/Flipside.PS4/Flipside.PS4.csproj" $Out $options
+        $online.Runner = $runner
+        if (!$PackedAssets) { $online.Assets = "$Out/build/obj/Flipside.Game/release/wind" }
+    }
+    & "$PSScriptRoot/Online/verify.ps1" @online
+    if ($Test -ne 'DesktopOnline') { Confirm-ReplayPackage $Out }
+}
+Write-Host "$Test verification passed. See $Out"

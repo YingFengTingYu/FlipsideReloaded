@@ -180,6 +180,9 @@ public sealed partial class FlipsideApp
         {
             currentRace.Tick(frame.PlayerOneInput, frame.PlayerTwoInput);
             currentRace.DrainAudio(playRaceAudio);
+#if FLIPSIDE_PS4_ONLINE_TEST
+            CheckOnlineFrame(active, frame);
+#endif
             bool checkpoint = frame.Tick % LockstepClient.TickRate == LockstepClient.TickRate - 1;
             if (checkpoint || currentRace.Finished)
             {

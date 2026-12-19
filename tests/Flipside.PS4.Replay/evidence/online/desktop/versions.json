@@ -1,0 +1,12 @@
+{
+  "sdk": "11.0.101",
+  "target": "net10.0",
+  "packages": [
+    "WindEngine/0.1.0-dev.99.ps4.5",
+    "WindEngine.Build/0.1.0-dev.99.ps4.5",
+    "WindEngine.Graphics.Direct3D11/0.1.0-dev.99.packs.1",
+    "WindEngine.Graphics.OpenGL/0.1.0-dev.99.packs.1",
+    "WindEngine.Testing/0.1.0-dev.99.packs.1"
+  ],
+  "catalog": "19015EC4F1CD8D14065C4FEF9EB0E411E7964B81EB425AD5BDA68720F9AD2AAC"
+}

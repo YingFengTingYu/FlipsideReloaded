@@ -1,0 +1,32 @@
+{
+  "emulator": "v.0.21.0",
+  "commit": "11557f2eb60b3b00712c8887c30852de7615d6df",
+  "emulatorSha256": "a2ed2e18ec5998d23b72a627815f42575c6cb40402e61b2be4641c3a638a4324",
+  "image": "eboot.bin",
+  "imageSha256": "49cb11ea486e38d388f372ca73922a5fbaed1df8f9be3780791f938eab7b5679",
+  "readback": false,
+  "gameArguments": [
+    "--1080p",
+    "--join",
+    "ws://127.0.0.1:60604/race",
+    "PS4-check"
+  ],
+  "timeoutSeconds": 900,
+  "timedOut": false,
+  "hostExitCode": -2147483645,
+  "hostExitHex": "0x80000003",
+  "guestExitCode": 0,
+  "expectedGuestExitCode": 0,
+  "unexpectedCritical": 0,
+  "expectedMarkers": [
+    "[PS4] ready 1920x1080",
+    "[GUEST] round=1 seat=1 track=1 seed=37 laps=3",
+    "[GUEST] PASS rounds=4 rematchFrames=50 disconnect=PeerLeft returned=lobby",
+    "[PS4] host disposed"
+  ],
+  "missingMarkers": [],
+  "passed": true,
+  "packageSha256": "844908a8ba84ebc2dab466a5bcb9958447dd38951338b34207ffe0f48d927048",
+  "hostRandomBlocks": 3,
+  "processStarted": true
+}

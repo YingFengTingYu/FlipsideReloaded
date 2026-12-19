@@ -6,6 +6,7 @@
     <AssemblyName>Flipside.Checks</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Online/**/*.cs" />
     <ProjectReference Include="../../src/Flipside.Game/Flipside.Game.csproj" />
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />
     <Compile Include="../Flipside.Checks/ReplayChecks.cs" Link="ReplayChecks.cs" />

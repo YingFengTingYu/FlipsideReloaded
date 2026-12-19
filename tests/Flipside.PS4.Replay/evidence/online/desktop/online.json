@@ -1,0 +1,18 @@
+{
+  "guest": "Windows headless",
+  "relay": "127.0.0.1",
+  "webSocketUpgrades": 2,
+  "rounds": 2,
+  "framesPerRound": 2660,
+  "matchedCheckpoints": 214,
+  "finalHash": "239D3D68",
+  "score": "2-0",
+  "rematchFrames": 50,
+  "disconnect": "PeerLeft",
+  "returnedToLobby": true,
+  "postGcManagedBytes": [
+    137231304,
+    128216616
+  ],
+  "opponentExitCode": 0
+}

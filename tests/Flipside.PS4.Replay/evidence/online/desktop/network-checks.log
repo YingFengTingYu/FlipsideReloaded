@@ -1,0 +1,12 @@
+Rejected protocol version 3 across a fragmented handshake.
+Client and relay agreed on official tracks 0 through 14 and laps 1 through 9. Invalid requests created no rooms.
+Rejected an operation frame sent before both peers were ready.
+Kept the room alive through 21 seconds of uneven loading and started after both peers were ready.
+Confirmed 50 ordered two-seat frames in 2.01s and verified the shared result.
+Both players approved a rematch, received the same 1–1 score and started a recreated room at 0–0.
+Detected a checkpoint mismatch and ended both connections.
+Rejected a disputed winner even with matching final tick and checksum.
+Reported peer disconnect during loading and released the room code.
+Reported peer disconnect during the race and released the room code.
+Timed out a missing input without advancing either simulation.
+All network checks passed.

@@ -1,0 +1,35 @@
+{
+  "emulator": "v.0.21.0",
+  "commit": "11557f2eb60b3b00712c8887c30852de7615d6df",
+  "emulatorSha256": "a2ed2e18ec5998d23b72a627815f42575c6cb40402e61b2be4641c3a638a4324",
+  "image": "eboot.bin",
+  "imageSha256": "a0a0cf829d7af0d428db49e5d22624cc66d150663df16eb32c2186f47cd0b250",
+  "readback": false,
+  "gameArguments": [
+    "--frames",
+    "180",
+    "--1080p",
+    "--savedata",
+    "--touchpad",
+    "--hid"
+  ],
+  "timeoutSeconds": 120,
+  "timedOut": false,
+  "hostExitCode": -2147483645,
+  "hostExitHex": "0x80000003",
+  "guestExitCode": 0,
+  "expectedGuestExitCode": 0,
+  "unexpectedCritical": 0,
+  "expectedMarkers": [
+    "[PS4] ready 1920x1080",
+    "[PS4] host disposed",
+    "[PS4] frames=180"
+  ],
+  "missingMarkers": [],
+  "passed": true,
+  "packageSha256": "dc03b3715bd38e76268d577bb4ce564c86f93f7ba713f9aed0491ddd66fd4113",
+  "input": {
+    "use_mice_as_mice": true,
+    "use_keyboard_as_keyboard": true
+  }
+}

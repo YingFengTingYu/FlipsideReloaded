@@ -7,6 +7,13 @@
   <PropertyGroup Condition="'$(FlipsideSwitchReplay)' == 'true'">
     <DefineConstants>$(DefineConstants);FLIPSIDE_SWITCH_REPLAY</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(FlipsidePS4OnlineTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);FLIPSIDE_PS4_ONLINE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FlipsidePS4OnlineTest)' == 'true'">
+    <Compile Include="../../tests/Flipside.PS4.Replay/Online/OnlineReplay.cs" Link="OnlineReplay.cs" />
+    <EmbeddedResource Include="../../tests/Flipside.Checks/Fixtures/track1-dual.inputs" LogicalName="track1-dual.inputs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(FlipsideSwitchReplay)' == 'true'">
     <Compile Include="../../tests/SwitchReplay/Replay.cs" Link="SwitchReplay.cs" />
     <EmbeddedResource Include="../../tests/Flipside.Checks/Fixtures/track1-dual.inputs" LogicalName="track1-dual.inputs" />

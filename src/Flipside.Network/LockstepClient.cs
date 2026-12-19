@@ -35,6 +35,9 @@ public sealed class LockstepClient : IDisposable
     public LockstepErrorCode ErrorCode { get { lock (gate) return errorCode; } }
     public int ErrorTick { get { lock (gate) return errorTick; } }
     public int LocalSeat { get { lock (gate) return localSeat; } }
+#if FLIPSIDE_PS4_ONLINE_TEST
+    public int NextReplayTick { get { lock (gate) return nextInput; } }
+#endif
     public RoomScore Score { get { lock (gate) return score; } }
     public bool RematchRequested { get { lock (gate) return rematchRequested; } }
     /// <summary>Shared race settings, available from PreparingRace onward.</summary>
@@ -149,9 +152,11 @@ public sealed class LockstepClient : IDisposable
 
     private async Task RunAsync(Uri endpoint, string room, RaceSetup? hostSetup)
     {
-        using var socket = new ClientWebSocket();
         try
         {
+            // Some AOT platforms report an unavailable transport during construction.
+            // The caller polls State, so route that failure through the same close path.
+            using var socket = new ClientWebSocket();
             CancellationToken token = lifetime.Token;
             await socket.ConnectAsync(endpoint, token).ConfigureAwait(false);
             byte[] buffer = new byte[Wire.PacketCapacity];
@@ -296,6 +301,10 @@ public sealed class LockstepClient : IDisposable
     {
         lock (gate)
         {
+#if FLIPSIDE_PS4_ONLINE_TEST
+            if (state != LockstepState.Closed)
+                Console.Error.WriteLine($"[TRANSPORT] state={state} {exception}");
+#endif
             LockstepErrorCode code = exception switch
             {
                 InvalidDataException => LockstepErrorCode.InvalidRelayPacket,
@@ -311,7 +320,8 @@ public sealed class LockstepClient : IDisposable
     }
 
     private static bool IsTransportFailure(Exception error) =>
-        error is WebSocketException or HttpRequestException or IOException or InvalidDataException or OperationCanceledException or ObjectDisposedException;
+        error is WebSocketException or HttpRequestException or IOException or InvalidDataException or OperationCanceledException
+            or ObjectDisposedException or PlatformNotSupportedException or System.Net.Sockets.SocketException;
 
     private void Stop(LockstepErrorCode code = LockstepErrorCode.None, int tick = -1)
     {

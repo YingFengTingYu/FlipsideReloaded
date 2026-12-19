@@ -1,0 +1,5 @@
+[Lib.Keyboard] <Error> (Game:Main) keyboard.cpp:61 sceKeyboardInit: (STUBBED) called
+[Lib.Keyboard] <Error> (Game:Main) keyboard.cpp:71 sceKeyboardOpen: (STUBBED) called
+[Lib.Mouse] <Warning> (Game:Main) mouse.cpp:88 sceMouseOpen: (DUMMY) called, uid: 1000, type: 0, index: 0
+[Lib.Keyboard] <Error> (Game:Main) keyboard.cpp:16 sceKeyboardClose: (STUBBED) called
+[Lib.Mouse] <Info> (Game:Main) mouse.cpp:25 sceMouseClose: (DUMMY) called, handle: 0

@@ -1,0 +1,5 @@
+PASS staged rgba8888, shared source unchanged
+PASS staged bc3, shared source unchanged
+PASS staged bc7, shared source unchanged
+PASS rejected unsupported
+PASS rejected conflict

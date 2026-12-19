@@ -27,6 +27,8 @@ internal static partial class OnlineChecks
         try
         {
             var address = new UriBuilder(relay.Urls.Single()) { Scheme = "ws", Path = "/race" }.Uri;
+            using (var console = new Peer(1280, 720, gamepadRooms: true))
+                console.CheckRoomPresets();
             using var host = new Peer(960, 540);
             using var guest = new Peer(368, 720);
             host.PrepareWide(address);
@@ -123,7 +125,7 @@ internal static partial class OnlineChecks
         private object? Field(string name) =>
             typeof(FlipsideApp).GetField(name, Private)!.GetValue(App);
 
-        public Peer(int width, int height)
+        public Peer(int width, int height, bool gamepadRooms = false)
         {
             var storage = GameStorage.InDirectory(
                 Path.Combine(
@@ -138,12 +140,31 @@ internal static partial class OnlineChecks
                 {
                     Storage = storage,
                 }
-            );
+            ) { UseGamepadRoomCodes = gamepadRooms };
             Resize(550, 400);
             App.Initialize();
             Action("skip");
             Action("play");
             Action("online");
+        }
+
+        public void CheckRoomPresets()
+        {
+            var room = LobbyField<UiTextInputNode>("room");
+            Require(room.Text == "Flipside-01", "No default room for controller-only play.");
+            Press(InputGamePadButtons.LeftShoulder);
+            Press(InputGamePadButtons.LeftShoulder);
+            Require(room.Text == "Flipside-99", "Held shoulder buttons must select one room and wrap.");
+            Press(InputGamePadButtons.None);
+            Press(InputGamePadButtons.RightShoulder);
+            Require(room.Text == "Flipside-01", "Right shoulder did not return to the first room.");
+            Console.WriteLine("PASS controller room presets, edge detection and wraparound.");
+
+            void Press(InputGamePadButtons buttons)
+            {
+                Input.Gamepads = new InputGamePadFrame(new InputGamePadState(1, buttons, default));
+                Step();
+            }
         }
 
         public void PrepareWide(Uri endpoint)

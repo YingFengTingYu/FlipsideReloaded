@@ -14,7 +14,8 @@ using WindEngine.UI.Scrolling;
 
 namespace Flipside.Client;
 
-internal readonly record struct OnlineRaceRequest(Uri Endpoint, string RoomCode, byte? HostTrack);
+/// <summary>Launch into a relay room. Use a zero-based track to host, or null to join.</summary>
+public readonly record struct OnlineRaceRequest(Uri Endpoint, string RoomCode, byte? HostTrack);
 
 internal sealed class OnlineLobby : IDisposable
 {
@@ -51,6 +52,7 @@ internal sealed class OnlineLobby : IDisposable
     private UiRect safeBounds;
     private UiRootHandle? handle;
     private int selectedTrack;
+    private int roomPreset;
     private bool busy;
 
     public OnlineLobby(
@@ -290,6 +292,31 @@ internal sealed class OnlineLobby : IDisposable
         handle.SetFocused();
         bool canShowWholeForm = scroll.ContentSize.Height <= scroll.ViewportSize.Height;
         handle.InputRouter.SetFocus(canShowWholeForm ? createRoom : relay);
+    }
+
+    public void Start(OnlineRaceRequest request)
+    {
+        if (request.HostTrack is byte index && index >= trackNames.Length)
+            throw new ArgumentOutOfRangeException(nameof(request));
+        selectedTrack = request.HostTrack ?? 0;
+        SetTrackName();
+        relay.Text = request.Endpoint.AbsoluteUri;
+        room.Text = request.RoomCode;
+        Connect(request.HostTrack.HasValue);
+    }
+
+    public void EnableRoomPresets()
+    {
+        roomLabel.Text += "  L1 / R1";
+        SelectRoom(0);
+    }
+
+    public void SelectRoom(int direction)
+    {
+        if (busy) return;
+        roomPreset = (roomPreset + direction + 99) % 99;
+        room.Text = FormattableString.Invariant($"Flipside-{roomPreset + 1:00}");
+        room.SetCursorIndex(room.Text.Length);
     }
 
     public void Hide()

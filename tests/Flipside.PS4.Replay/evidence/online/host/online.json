@@ -1,0 +1,14 @@
+{
+  "host": "shadPS4",
+  "relay": "127.0.0.1",
+  "webSocketUpgrades": 2,
+  "track": 2,
+  "confirmedFrames": 250,
+  "left": 18,
+  "right": 9,
+  "jump": 18,
+  "guestExitCode": 0,
+  "hostExitHex": "0x80000003",
+  "hostRandomBlocks": 1,
+  "opponentExitCode": 0
+}

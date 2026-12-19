@@ -1,0 +1,32 @@
+{
+  "emulator": "v.0.21.0",
+  "commit": "11557f2eb60b3b00712c8887c30852de7615d6df",
+  "emulatorSha256": "a2ed2e18ec5998d23b72a627815f42575c6cb40402e61b2be4641c3a638a4324",
+  "image": "eboot.bin",
+  "imageSha256": "3bcd4ac05db6685f6be69e6ca821c19125f7c71e9f53d2a0fb0b294d1048cb23",
+  "readback": true,
+  "gameArguments": [
+    "--1080p"
+  ],
+  "timeoutSeconds": 1200,
+  "timedOut": false,
+  "hostExitCode": -2147483645,
+  "hostExitHex": "0x80000003",
+  "guestExitCode": 0,
+  "expectedGuestExitCode": 0,
+  "unexpectedCritical": 0,
+  "expectedMarkers": [
+    "[PS4] ready 1920x1080",
+    "[REPLAY] driver=GnmGraphicsDriver requestedEffects=True",
+    "[PS4] captured title pixels=2073600",
+    "[REPLAY] tick=250 gpu=True",
+    "[PS4] captured race pixels=2073600",
+    "[REPLAY] finish=2660 winner=0 score=1331 checksum=239D3D68",
+    "[REPLAY] effects gpu=True",
+    "[REPLAY] PASS returned to title",
+    "[PS4] host disposed"
+  ],
+  "missingMarkers": [],
+  "passed": true,
+  "packageSha256": "72303da81caf7f7af65fa54885c6967297d80b1344d1cb5c79955de1078c67f7"
+}

@@ -1,0 +1,24 @@
+{
+  "titleId": "FLIP00001",
+  "contentId": "IV0000-FLIP00001_00-FLIPSIDEPS400001",
+  "version": "01.00",
+  "titles": {
+    "TITLE": "Flipside",
+    "TITLE_11": "Flipside · 双人旋转赛车",
+    "TITLE_01": "Flipside"
+  },
+  "files": [
+    "eboot.bin",
+    "sce_sys/param.sfo",
+    "sce_sys/icon0.png",
+    "wind-assets/7abf61b43a8c7dc5a5326ec347aef64652d51cfb0fd0883eae059584ecadd9ac.bundle",
+    "wind-assets/823e441f73a1b68e5fc2adc88e6478569368759373630f6a95f11765430d2e86.bundle",
+    "wind-assets/d359c2468ccb60d39b97013a3a445f1e28862523c99c31803edcad4b1d2c36c8.bundle",
+    "wind-assets/engine.catalog",
+    "wind-assets/Flipside.catalog"
+  ],
+  "ebootSha256": "a0a0cf829d7af0d428db49e5d22624cc66d150663df16eb32c2186f47cd0b250",
+  "iconSha256": "b52a0d2e625f8690e8c4b0e1da68a13d9f56b66eaafe3d2aade4ac9203588d0c",
+  "pkgSha256": "dc03b3715bd38e76268d577bb4ce564c86f93f7ba713f9aed0491ddd66fd4113",
+  "checks": 28
+}

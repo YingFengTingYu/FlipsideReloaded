@@ -12,6 +12,7 @@ public sealed partial class FlipsideApp
         InputGamePadButtons.Start | InputGamePadButtons.Back;
     private InputKeyboardState keyboard = InputKeyboardState.Empty;
     private bool gamepadPauseHeld;
+    private InputGamePadButtons roomButtons;
     private byte firstJumpEdge;
     private byte secondJumpEdge;
 
@@ -40,6 +41,7 @@ public sealed partial class FlipsideApp
                 break;
             case InputEventKind.Reset:
                 gamepadPauseHeld = false;
+                roomButtons = 0;
                 ResetRaceInput();
                 touchEditor?.CancelDrag();
                 break;
@@ -89,6 +91,17 @@ public sealed partial class FlipsideApp
 
     private void ReceiveGamepads(InputGamePadFrame frame)
     {
+        if (UseGamepadRoomCodes)
+        {
+            var held = frame[0].Buttons & (InputGamePadButtons.LeftShoulder | InputGamePadButtons.RightShoulder);
+            var pressed = held & ~roomButtons;
+            roomButtons = held;
+            if (lobby.IsVisible && IsActive)
+            {
+                if (pressed == InputGamePadButtons.LeftShoulder) lobby.SelectRoom(-1);
+                if (pressed == InputGamePadButtons.RightShoulder) lobby.SelectRoom(1);
+            }
+        }
         bool pausePressed = ((frame[0].Buttons | frame[1].Buttons) & PauseButtons) != 0;
         if (
             pausePressed

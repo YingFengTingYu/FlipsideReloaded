@@ -1,0 +1,3 @@
+[Tty] <Info> (Game:Main) logger.cpp:62 log_flush: [stdout] [PS4] ready 1920x1080
+[Tty] <Info> (Game:Main) logger.cpp:62 log_flush: [stdout] [PS4] host disposed
+[Tty] <Info> (Game:Main) logger.cpp:62 log_flush: [stdout] [PS4] frames=180

@@ -1,0 +1,30 @@
+{
+  "guest": "shadPS4",
+  "relay": "127.0.0.1",
+  "webSocketUpgrades": 2,
+  "rounds": 4,
+  "framesPerRound": 2660,
+  "matchedCheckpoints": 426,
+  "finalHash": "239D3D68",
+  "score": "4-0",
+  "rematchFrames": 50,
+  "disconnect": "PeerLeft",
+  "returnedToLobby": true,
+  "postGcManagedBytes": [
+    43264776,
+    43266552,
+    43271928,
+    43268080
+  ],
+  "opponentExitCode": 0,
+  "hostRandomBlocks": 3,
+  "guestExitCode": 0,
+  "hostExitHex": "0x80000003",
+  "emulator": {
+    "samples": 86,
+    "firstPrivateBytes": 1473400832,
+    "lastPrivateBytes": 1403416576,
+    "peakPrivateBytes": 1473400832.0,
+    "peakWorkingSetBytes": 1622859776.0
+  }
+}

@@ -1,0 +1,2 @@
+PASS controller room presets, edge detection and wraparound.
+PASS 207 matching two-client state hashes. Moved both cars through frame 220 and returned to the lobby after disconnect.
