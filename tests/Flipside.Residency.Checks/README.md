@@ -45,8 +45,8 @@ New-Item -ItemType Directory -Path $test | Out-Null
 Copy-Item 'tests/Flipside.Residency.Checks/*.cs' -Destination $test
 Copy-Item 'tests/Flipside.Residency.Checks/*.csproj' -Destination $test
 $windPackages = (Resolve-Path '../WindEngine/artifacts/packages').Path.Replace('\', '/')
-(Get-Content -LiteralPath (Join-Path $repo 'NuGet.Config') -Raw).Replace('../WindEngine/artifacts/packages', $windPackages) |
-    Set-Content -LiteralPath (Join-Path $source 'NuGet.Config')
+Copy-Item (Join-Path $repo 'NuGet.Config') -Destination $source -Force
+dotnet nuget add source $windPackages --name WindEngine --configfile (Join-Path $source 'NuGet.Config')
 dotnet build (Join-Path $test 'Flipside.Residency.Checks.csproj') -c Release
 $baselineProbe = Join-Path $test 'bin/Release/net10.0-windows/Flipside.Residency.Checks.dll'
 & ./tests/Flipside.Residency.Checks/Measure.ps1 -Probe $baselineProbe -OutputDirectory $before

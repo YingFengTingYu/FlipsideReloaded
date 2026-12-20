@@ -28,9 +28,14 @@ if (!$Revision) {
     $previousGitPrompt = $env:GIT_TERMINAL_PROMPT
     try {
         $env:GIT_TERMINAL_PROMPT = '0'
-        $remoteHead = Invoke-Checked git @('-c', 'credential.helper=', 'ls-remote', '--exit-code', "$engineRepository.git", 'HEAD')
-        if ($remoteHead -notmatch '^([0-9a-f]{40})\s+HEAD$') {
-            throw 'Could not resolve the WindEngine default branch.'
+        $props = [xml](Get-Content "$PSScriptRoot/../../Directory.Build.props" -Raw)
+        $version = $props.Project.PropertyGroup.WindEngineVersion.InnerText
+        $tag = "refs/tags/v$version"
+        $refs = Invoke-Checked git @('-c', 'credential.helper=', 'ls-remote', '--exit-code', "$engineRepository.git", $tag, "$tag^{}")
+        # Prefer the peeled commit when the release tag is annotated.
+        $ref = @($refs | Where-Object { $_.EndsWith("$tag^{}") }) + @($refs | Where-Object { $_.EndsWith($tag) })
+        if (!$version -or !$ref.Count -or $ref[0] -notmatch '^([0-9a-f]{40})\s+') {
+            throw "Could not resolve the WindEngine release $tag."
         }
         $Revision = $Matches[1]
     } finally {

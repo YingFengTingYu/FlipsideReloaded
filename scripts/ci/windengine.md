@@ -1,6 +1,6 @@
 # WindEngine packages on clean CI hosts
 
-The workflow resolves the latest commit on WindEngine's public default branch once per run. Every platform uses that SHA to build the upstream NuGet packages in a separate job-local feed. The workflow logs the SHA and each package build logs the upstream package version.
+Most jobs restore the version from `Directory.Build.props` directly from NuGet.org. Linux needs the cross-publishing scripts, and Windows Legacy and WP7 use source-only hosts. For these jobs the workflow resolves the matching release tag to a commit once and builds an isolated feed from that commit.
 
 After checkout, install the job's .NET SDK and platform workload. Pass the resolved commit to the composite action.
 
@@ -31,9 +31,9 @@ Windows Legacy and WP7 build their hosts from the action's `source` output. They
 
 The Linux jobs call WindEngine’s `build/prepare-linux-publish-sdk.ps1` and `build/publish-nativeaot.ps1` for each glibc and musl target. The Switch job installs the private CLI before building the engine and calls `dotnet publish platforms/Flipside.Switch.Homebrew -c Release`. The job downloads [the prebuilt .NET 11 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/download/v11.0.1-preview.4/NativeAOT.Libnx.Workload.win-x64.zip) and checks the SHA-256 pinned in the workflow.
 
-The action exports `WindEngineVersion`, `RestoreConfigFile` and `NUGET_PACKAGES` to later steps. A normal `dotnet restore`, build or publish uses the job's isolated feed. The `feed` and `nuget-config` action outputs are available for explicit integrations. Apple jobs build the Metal package for their target framework in separate job caches.
+The action exports `WindEngineVersion`, `RestoreConfigFile` and `NUGET_PACKAGES` to later steps. A normal `dotnet restore`, build or publish uses the job's isolated feed. The `feed` and `nuget-config` action outputs are available for explicit integrations.
 
-To run the bootstrap outside Actions, invoke `pwsh ./scripts/ci/bootstrap-windengine.ps1 -Platform Windows` and set the three environment variables from its output in the shell that runs the game build. Omit `-Revision` to resolve the latest commit, or pass a SHA from the workflow log to reproduce a specific run.
+To run the bootstrap outside Actions, invoke `pwsh ./scripts/ci/bootstrap-windengine.ps1 -Platform Windows` and set the three environment variables from its output in the shell that runs the game build. Omit `-Revision` to resolve the version pinned in the project, or pass a SHA from the workflow log to reproduce a specific run.
 
 ## Sources and notices
 

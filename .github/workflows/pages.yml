@@ -36,18 +36,6 @@ jobs:
           dotnet new globaljson --sdk-version 11.0.100 --roll-forward disable
           dotnet workload install wasm-tools-net10
 
-      - name: Resolve WindEngine default branch
-        id: upstream
-        shell: pwsh
-        run: |
-          $revision = & ./scripts/ci/bootstrap-windengine.ps1 -ResolveRevision
-          "revision=$revision" >> $env:GITHUB_OUTPUT
-
-      - uses: ./.github/actions/windengine
-        with:
-          platform: Web
-          revision: ${{ steps.upstream.outputs.revision }}
-
       - name: Publish the game site
         shell: pwsh
         run: ./scripts/publish.ps1 Web -ArtifactsPath "$env:RUNNER_TEMP/flipside"

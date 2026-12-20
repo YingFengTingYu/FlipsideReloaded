@@ -2,7 +2,7 @@
 
 ## Windows 客户端
 
-安装 .NET 10 SDK 或兼容的较新 SDK，并将 WindEngine 签出到相邻目录。默认从 `../WindEngine/artifacts/packages` 还原最新的 `*-dev.*` 包。可用 `-p:WindEngineVersion=<版本>` 固定版本，也可通过 CI 的引擎引导脚本准备包源。 [CI 引擎依赖](scripts/ci/windengine.md)
+安装 .NET 10 SDK 或兼容的较新 SDK。项目从 NuGet.org 还原 `Directory.Build.props` 指定版本的 WindEngine。若相邻的 `../WindEngine/artifacts/packages` 目录存在，还会使用该本地包源。可用 `-p:WindEngineVersion=<版本>` 切换版本，也可通过 CI 的引擎引导脚本准备包源。 [CI 引擎依赖](scripts/ci/windengine.md)
 
 在仓库根目录运行。
 
@@ -58,23 +58,19 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 在 Apple 芯片 Mac 上使用 Xcode 27.2、同一目录下的 arm64 .NET 10 SDK 和 11.0.100 SDK、Python 3.9+ 及 PowerShell 7.2+。目标是 `net11.0-ioslegacy`，部署下限为 iOS 7.0。旧版模拟器不受支持。保留现有 iOS 项目用于现代系统。
 
-在 Flipside 根目录执行以下命令。安装脚本校验 [9.3.7 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/ioslegacy-9.3.7-preview.1) 的 SHA-256，再创建独立 CLI。CI 使用已在 iPhoneOS 9.3 上编译的原生对象和受限的系统导入表。修改原生源码或扩展系统接口时，按 SDK 文档用自己的 iPhoneOS9.3.sdk 安装完整工具链。引擎版本固定在已验证的提交，CI 使用同一次构建解析的 WindEngine 主线提交。
+在 Flipside 根目录执行以下命令。安装脚本校验 [9.3.7 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/ioslegacy-9.3.7-preview.1) 的 SHA-256，再创建独立 CLI。CI 使用已在 iPhoneOS 9.3 上编译的原生对象和受限的系统导入表。修改原生源码或扩展系统接口时，按 SDK 文档用自己的 iPhoneOS9.3.sdk 安装完整工具链。项目和 CI 均从 NuGet.org 还原固定版本。
 
 ```sh
 kit="$PWD/artifacts/ioslegacy"
 bash scripts/ci/setup-ioslegacy.sh "$kit/cli"
 source "$kit/cli/activate.sh"
-pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform iOS.Legacy \
-  -Revision 9ba1732e13430716a9b18fef44f964425ace35c8 -OutputDirectory "$kit/engine"
 ```
 
-上面的安装和引擎打包只需执行一次，两个输出目录都应使用新路径。后续构建可在新终端运行以下命令。
+上面的安装只需执行一次，输出目录应使用新路径。后续构建可在新终端运行以下命令。
 
 ```sh
 kit="$PWD/artifacts/ioslegacy"
 source "$kit/cli/activate.sh"
-export WindEngineVersion=0.1.0-dev.99
-export RestoreConfigFile="$kit/engine/NuGet.Config" NUGET_PACKAGES="$kit/engine/packages"
 app=platforms/Flipside.iOS.Legacy
 dotnet build "$app"
 dotnet publish "$app"
@@ -92,27 +88,22 @@ dotnet publish "$app" -c Release -r ioslegacy-arm64
 
 在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.2（含 visionOS 27.2 SDK）、arm64 .NET 10 SDK 和 11.0.100 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。
 
-在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.294 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.294-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。第二步从公开 WindEngine 提交生成项目所需的 NuGet 包。下面两步只需执行一次，输出目录必须是新的。
+在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.294 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.294-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。安装只需执行一次，输出目录必须是新的。
 
 ```sh
 kit="$PWD/artifacts/visionos"
 bash scripts/ci/setup-visionos.sh "$kit/dotnet"
 source "$kit/dotnet/activate.sh"
-pwsh -NoProfile -File scripts/ci/bootstrap-windengine.ps1 -Platform visionOS \
-  -Revision 83452811fe1d9905bb61a838b8a9a117884aa331 -OutputDirectory "$kit/engine"
 ```
 
-在仓库根目录激活上述 CLI 和包源。切换终端后重新执行这些命令。若更新引擎提交，使用引导脚本输出的对应版本和路径。
+在仓库根目录激活上述 CLI。切换终端后重新执行这些命令。
 
 ```sh
 kit="$PWD/artifacts/visionos"
 source "$kit/dotnet/activate.sh"
-export WindEngineVersion=0.1.0-dev.99
-export RestoreConfigFile="$kit/engine/NuGet.Config"
-export NUGET_PACKAGES="$kit/engine/packages"
 ```
 
-与 Actions 相同的打包入口会生成未签名的模拟器 ZIP 和真机 IPA。CI 使用当次工作流统一解析的引擎提交。普通分支构建将两者保存为工作流产物，推送 `v*` 标签时才会将它们与校验清单一起发布。
+与 Actions 相同的打包入口会生成未签名的模拟器 ZIP 和真机 IPA。CI 从 NuGet.org 还原固定的引擎版本。普通分支构建将两者保存为工作流产物，推送 `v*` 标签时才会将它们与校验清单一起发布。
 
 ```sh
 bash scripts/ci/package-apple.sh visionossimulator-arm64 artifacts/packages
@@ -142,24 +133,22 @@ pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Prope
 
 ## PS4 客户端
 
-Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。将 [WindEngine](https://github.com/YingFengTingYu/WindEngine) 和本仓库放在同一父目录中，保持引擎目录名为 `WindEngine`，以便 NuGet 找到本地包。
+Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。项目从 NuGet.org 还原 PS4 宿主和 GNM 驱动。
 
 已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.4#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.4`。
 
 也可以用独立版。在解压目录中运行 `./install.ps1 -Root $Sdk -WithEmulator`，其中 `$Sdk` 为自行选择的安装目录。每个新终端先运行 `. "$Sdk/activate.ps1"`。
 
 ```powershell
-$version = '0.1.0-dev.99.sdk.4'
-../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version
-./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version"
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts
 ```
 
-也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release "-p:WindEngineVersion=$version" -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
 
 默认输出 `artifacts/player/PS4/Flipside.PS4.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。按[模拟器验收说明](tests/Flipside.PS4.Replay/README.md)选择系统或独立版运行器，可以验证包、解包并启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
 
 ```powershell
-./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "WindEngineVersion=$version","OpenOrbisFormat=Eboot"
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "OpenOrbisFormat=Eboot"
 ```
 
 使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，保留同目录中的 `wind-assets`。两种格式默认共用输出目录。如需保留两份，请分别指定不同的 `-ArtifactsPath`。
@@ -170,7 +159,7 @@ $version = '0.1.0-dev.99.sdk.4'
 
 ```powershell
 $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
-./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "WindEngineVersion=$version","FlipsidePS4PackedAssets=$assets"
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "FlipsidePS4PackedAssets=$assets"
 ```
 
 游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/Flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
