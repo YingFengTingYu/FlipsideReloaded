@@ -44,7 +44,8 @@ try {
         $extra = @{}
         if (!$Rounds) {
             # Only the SDL window owned by this new process receives these inputs.
-            . "$PSScriptRoot/../../../../WindEngine/tests/PS4Host/input.ps1"
+            $tools = & "$PSScriptRoot/../../../scripts/ci/bootstrap-windengine.ps1"
+            . "$tools/tests/PS4Host/input.ps1"
             $gameArgs = @('--frames','1200','--host',$endpoint,'PS4-check','2')
             $markers = @('[PS4] ready','[PS4] host disposed','[PS4] frames=1200')
             $extra.InputBindings = @('pad_left:1 = a','pad_right:1 = d','cross:1 = n')

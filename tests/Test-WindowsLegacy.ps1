@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot/..").Path
+& "$root/scripts/ci/bootstrap-windengine.ps1" | Out-Null
 $project = 'Flipside.Windows.Legacy'
 foreach ($arch in 'x86','x64') {
     $stage = "$root/artifacts/windows-legacy/$arch"

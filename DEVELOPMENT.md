@@ -2,7 +2,7 @@
 
 ## Windows 客户端
 
-安装 .NET 10 SDK 或兼容的较新 SDK。项目从 NuGet.org 还原 `Directory.Build.props` 指定版本的 WindEngine。若相邻的 `../WindEngine/artifacts/packages` 目录存在，还会使用该本地包源。可用 `-p:WindEngineVersion=<版本>` 切换版本，也可通过 CI 的引擎引导脚本准备包源。 [CI 引擎依赖](scripts/ci/windengine.md)
+安装 .NET 10 SDK 或兼容的较新 SDK。项目通过 `Directory.Build.props` 中的 `*-*` 从 NuGet.org 还原最新的 WindEngine 包，包含预览版。[CI 引擎依赖](scripts/ci/windengine.md)
 
 在仓库根目录运行。
 
@@ -19,7 +19,7 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 
 ## Windows.Legacy 客户端
 
-在 64 位 Windows 上按上面的步骤准备 .NET 10 SDK、相邻的 WindEngine 源码和开发包。另需 PowerShell 7、.NET Framework 3.5 及其引用程序集。确认引擎目录中有 `src/platforms/WindEngine.Platforms.Windows.Legacy`。在 Flipside 根目录运行以下命令。
+在 64 位 Windows 上准备 .NET 10 SDK、PowerShell 7、.NET Framework 3.5 及其引用程序集。首次运行时脚本会下载尚未打包的旧版宿主源码。
 
 ```powershell
 ./run.ps1 -Legacy
@@ -30,6 +30,7 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 开发构建从 `wind-assets` 加载资源。发布时用以下命令生成 AnyCPU 版本，可加 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
 
 ```powershell
+./scripts/ci/bootstrap-windengine.ps1
 dotnet publish platforms/Flipside.Windows.Legacy -c Release -o artifacts/Flipside.Legacy
 ```
 
@@ -41,7 +42,7 @@ dotnet publish platforms/Flipside.Windows.Legacy -c Release -o artifacts/Flipsid
 
 ## Windows Phone 7.1 客户端
 
-在 Windows 上按上面的步骤准备 .NET 10 SDK 和 WindEngine 开发包。相邻的 WindEngine 源码需要包含 `WindEngine.Platforms.WP7` 的 `XnaApplicationGame`。安装 PowerShell 7，将 Windows Phone 7.1 SDK 和手机端 XNA 4 的引用程序集放在同一个目录，所需文件见引擎的 `src/platforms/WindEngine.Platforms.WP7/Phone.props`。
+在 Windows 上准备 .NET 10 SDK。打包脚本会自动下载 WP7 宿主源码。安装 PowerShell 7，将 Windows Phone 7.1 SDK 和手机端 XNA 4 的引用程序集放在同一个目录，所需文件见引擎的 `src/platforms/WindEngine.Platforms.WP7/Phone.props`。
 
 在 Flipside 根目录运行以下命令。若引擎位于其他目录，可在脚本后加 `-WindEngine <引擎根目录>`。
 
@@ -222,14 +223,14 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 ## 发布
 
-在 Windows x64 上，Linux 端使用相邻包源里的 `WindEngine.Publish.<Linux RID>`。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 后，系统版直接用 `dotnet`。独立版在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活对应 CLI。[Switch 回放说明](tests/SwitchReplay/README.md)
+在 Windows x64 上，Linux x64 从 NuGet.org 还原发布 SDK。其他 Linux 目标使用 CI 脚本准备对应的交叉发布工具。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 后，系统版直接用 `dotnet`。独立版在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活对应 CLI。[Switch 回放说明](tests/SwitchReplay/README.md)
 
 ```powershell
-./scripts/publish.ps1 Linux -RuntimeIdentifier linux-musl-riscv64
+./scripts/ci/build-linux.ps1 -RuntimeIdentifier linux-musl-riscv64 -OutputDirectory dist
 ./scripts/publish.ps1 Switch
 ```
 
-Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。RISC-V64 和 LoongArch64 还需要在包源准备对应的 .NET 目标包。 [WindEngine 发布 SDK](../WindEngine/tools/WindEngine.Publish/README.md)
+Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。脚本会为 RISC-V64 和 LoongArch64 准备对应的 .NET 目标包。 [WindEngine 发布 SDK](https://github.com/YingFengTingYu/WindEngine/blob/main/tools/WindEngine.Publish/README.md)
 
 推送 `v` 开头的标签会在各平台构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。Windows Legacy 以单个 AnyCPU 包 `Flipside-win-legacy.zip` 支持 x86 和 x64。WP7 和 PS Vita 分别提供 XAP 和 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
 

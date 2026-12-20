@@ -13,9 +13,9 @@ $work = Join-Path ([IO.Path]::GetTempPath()) ('flipside-linux-' + [guid]::NewGui
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 
 $player = Join-Path $work "player/Linux/$RuntimeIdentifier"
-if ($env:WINDENGINE_SOURCE -and $env:WINDENGINE_FEED) {
-    & "$env:WINDENGINE_SOURCE/build/publish-nativeaot.ps1" -Project "$PSScriptRoot/../../platforms/Flipside.Linux/Flipside.Linux.csproj" `
-        -Target $RuntimeIdentifier -PackageFeed $env:WINDENGINE_FEED -OutputDirectory $player -ArtifactsPath $work
+if ($IsWindows) {
+    $project = (Resolve-Path "$PSScriptRoot/../../platforms/Flipside.Linux/Flipside.Linux.csproj").Path
+    & "$PSScriptRoot/publish-linux.ps1" -Project $project -RuntimeIdentifier $RuntimeIdentifier -OutputDirectory $player -ArtifactsPath $work
 } else {
     & "$PSScriptRoot/../publish.ps1" Linux -ArtifactsPath $work -RuntimeIdentifier $RuntimeIdentifier -DisableBuildServers
 }

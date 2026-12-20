@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- The shared platform targets reference net10.0 directly. The phone needs the converted DLLs. -->
     <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
-    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)../WindEngine/</WindEngineRoot>
+    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)artifacts/windengine-source/</WindEngineRoot>
     <PhonePlatform>$(WindEngineRoot)/src/platforms/WindEngine.Platforms.WP7</PhonePlatform>
   </PropertyGroup>
   <Import Project="$(PhonePlatform)/Phone.props" />

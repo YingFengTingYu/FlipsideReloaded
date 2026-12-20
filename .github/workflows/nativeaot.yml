@@ -20,34 +20,8 @@ env:
   DOTNET_NOLOGO: '1'
 
 jobs:
-  resolve-windengine:
-    name: Resolve the pinned WindEngine release
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      revision: ${{ steps.upstream.outputs.revision }}
-      legacy: ${{ steps.upstream.outputs.legacy }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Resolve WindEngine release tag
-        id: upstream
-        shell: pwsh
-        run: |
-          $revision = & ./scripts/ci/bootstrap-windengine.ps1 -ResolveRevision
-          Write-Host "WindEngine revision $revision"
-          "revision=$revision" >> $env:GITHUB_OUTPUT
-          # The preview.1 tag predates the WP7 and CLR 2 gamepad indexer fix.
-          $legacy = $revision
-          if ($revision -eq 'c9d8205730b38a0a4913c5976d3cdc2298525fbd') {
-            $legacy = 'c6ce09cf4ea4c55d2fa4e7bb9acdf5e9de75c16f'
-          }
-          "legacy=$legacy" >> $env:GITHUB_OUTPUT
-
   build:
     name: ${{ matrix.platform }} / ${{ matrix.rid }}
-    needs: resolve-windengine
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     strategy:
@@ -146,13 +120,6 @@ jobs:
             dotnet workload install "$(echo "$WORKLOAD" | tr '[:upper:]' '[:lower:]')" --version 11.0.100.1 --source https://api.nuget.org/v3/index.json
           fi
 
-      - uses: ./.github/actions/windengine
-        id: windengine
-        if: matrix.platform == 'Linux' || matrix.platform == 'WindowsLegacy' || matrix.platform == 'WP7'
-        with:
-          platform: ${{ matrix.platform }}
-          revision: ${{ matrix.platform == 'Linux' && needs.resolve-windengine.outputs.revision || needs.resolve-windengine.outputs.legacy }}
-
       - name: Verify deterministic replay and networking
         if: matrix.platform == 'Windows'
         shell: pwsh
@@ -169,19 +136,15 @@ jobs:
       - name: Package Windows Legacy
         if: matrix.platform == 'WindowsLegacy'
         shell: pwsh
-        env:
-          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
-        run: ./scripts/ci/build-windows-legacy.ps1 -WindEngine $env:WINDENGINE_SOURCE -OutputDirectory dist
+        run: ./scripts/ci/build-windows-legacy.ps1 -OutputDirectory dist
 
       - name: Build and verify Windows Phone 7.1 XAP
         if: matrix.platform == 'WP7'
         shell: pwsh
-        env:
-          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
         run: |
           $sdk = Join-Path $env:RUNNER_TEMP wp71
           ./scripts/ci/setup-wp7.ps1 -Directory $sdk
-          ./platforms/Flipside.WP7/Build-Xap.ps1 -PhoneRefs "$sdk/refs" -WindEngine $env:WINDENGINE_SOURCE
+          ./platforms/Flipside.WP7/Build-Xap.ps1 -PhoneRefs "$sdk/refs"
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item artifacts/wp7/Flipside-Full.xap dist/Flipside-wp7.xap
 
@@ -199,28 +162,7 @@ jobs:
         shell: pwsh
         env:
           LINUX_RID: ${{ matrix.rid }}
-          WINDENGINE_SOURCE: ${{ steps.windengine.outputs.source }}
-          WINDENGINE_FEED: ${{ steps.windengine.outputs.feed }}
         run: |
-          if ($env:LINUX_RID -like 'linux-musl-*') {
-            # Use the same COPYRIGHT bytes when git.musl-libc.org drops runner connections.
-            $licenses = Join-Path $env:WINDENGINE_SOURCE 'tools/WindEngine.Publish/licenses.json'
-            $source = Get-Content -LiteralPath $licenses -Raw
-            $source.Replace('https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.5',
-              'https://raw.githubusercontent.com/ifduyue/musl/v1.2.5/COPYRIGHT') |
-              Set-Content -LiteralPath $licenses -Encoding utf8NoBOM -NoNewline
-          }
-          if ($env:LINUX_RID -eq 'linux-loongarch64') {
-            # Debian rotated this package out of the live mirror. Keep WindEngine's SHA-256 pin.
-            $manifest = Join-Path $env:WINDENGINE_SOURCE 'tools/WindEngine.Publish/syslibs.json'
-            $package = 'pool/main/o/openssl/libssl3t64_3.6.5-1_loong64.deb'
-            $source = Get-Content -LiteralPath $manifest -Raw
-            $source.Replace("https://deb.debian.org/debian/$package",
-              "https://snapshot.debian.org/archive/debian/20260930T023522Z/$package") |
-              Set-Content -LiteralPath $manifest -Encoding utf8NoBOM -NoNewline
-          }
-          & "$env:WINDENGINE_SOURCE/build/prepare-linux-publish-sdk.ps1" `
-            -Feed $env:WINDENGINE_FEED -RuntimeIdentifier $env:LINUX_RID
           ./scripts/ci/build-linux.ps1 -OutputDirectory dist -RuntimeIdentifier $env:LINUX_RID
 
       - name: Package Switch NRO

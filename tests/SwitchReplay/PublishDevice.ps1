@@ -1,6 +1,6 @@
 #requires -Version 7
 param(
-    [string]$WindEngineVersion = '0.1.0-dev.99',
+    [string]$WindEngineVersion,
     [string]$Output = "$PSScriptRoot/../../artifacts/libnx/device"
 )
 $ErrorActionPreference = 'Stop'
@@ -13,10 +13,11 @@ foreach ($backend in 'OpenGL','Deko3d') {
     New-Item -ItemType Directory -Force "$Output/$name" | Out-Null
     $options = @(
         '-c', 'Release', '-o', $publish,
-        "-p:WindEngineVersion=$WindEngineVersion", "-p:FlipsideSwitchBackend=$backend",
+        "-p:FlipsideSwitchBackend=$backend",
         '-p:FlipsideSwitchReplay=true', '-p:FlipsideSwitchDeviceTest=true',
         '-p:FlipsideSwitchGpuEffects=true', "-p:LibnxTitle=Flipside-$backend-FX"
     )
+    if ($WindEngineVersion) { $options += "-p:WindEngineVersion=$WindEngineVersion" }
     dotnet publish $project @options
     if ($LASTEXITCODE) { throw "Publish failed for $backend" }
     Copy-Item -LiteralPath "$publish/Flipside.Switch.Homebrew.nro" -Destination "$Output/$name/$name.nro" -Force

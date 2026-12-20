@@ -8,7 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
-    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)../WindEngine</WindEngineRoot>
+    <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)artifacts/windengine-source</WindEngineRoot>
   </PropertyGroup>
   <Import Project="$(WindEngineRoot)/src/platforms/WindEngine.Platforms.Windows.Legacy/Windows.Legacy.targets" />
   <ItemGroup>

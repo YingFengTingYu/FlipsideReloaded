@@ -30,7 +30,7 @@ $probe = 'tests/Flipside.Residency.Checks/bin/Release/net10.0-windows/Flipside.R
 
 `stages.log` 每阶段记录一个 JSON 对象，内容包括 Wind 当前页和租约、图集估算、软件像素缓存字节与 DXGI 当前用量。Windows 提供 GPU Process Memory 计数器时，`wddm.jsonl` 另存本进程的 dedicated/shared 用量，按 UTC 时间与阶段对应。进程退出时的样本属于释放步骤，阶段对照取退出前的样本。快速暂停和恢复会检查 Wind 的页面加载序号，以识别页面重载。标题和比赛切换会检查确有旧页和精灵退出驻留集合。
 
-以下命令用同一个探针复测改动前的 `c7f12f8`，沿用当前仓库的 WindEngine 本地 NuGet 源。
+以下命令用同一个探针复测改动前的 `c7f12f8`，让基准代码也从 NuGet.org 还原最新的 WindEngine 包。
 
 ```powershell
 $repo = (Get-Location).Path
@@ -44,10 +44,8 @@ $test = Join-Path $source 'tests/Flipside.Residency.Checks'
 New-Item -ItemType Directory -Path $test | Out-Null
 Copy-Item 'tests/Flipside.Residency.Checks/*.cs' -Destination $test
 Copy-Item 'tests/Flipside.Residency.Checks/*.csproj' -Destination $test
-$windPackages = (Resolve-Path '../WindEngine/artifacts/packages').Path.Replace('\', '/')
 Copy-Item (Join-Path $repo 'NuGet.Config') -Destination $source -Force
-dotnet nuget add source $windPackages --name WindEngine --configfile (Join-Path $source 'NuGet.Config')
-dotnet build (Join-Path $test 'Flipside.Residency.Checks.csproj') -c Release
+dotnet build (Join-Path $test 'Flipside.Residency.Checks.csproj') -c Release '-p:WindEngineVersion=*-*' '-p:WindEngineBuildVersion=*-*'
 $baselineProbe = Join-Path $test 'bin/Release/net10.0-windows/Flipside.Residency.Checks.dll'
 & ./tests/Flipside.Residency.Checks/Measure.ps1 -Probe $baselineProbe -OutputDirectory $before
 ```

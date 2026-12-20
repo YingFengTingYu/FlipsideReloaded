@@ -1,13 +1,10 @@
 # Flipside 的 Switch 回放测试
 
-在仓库根目录用 PowerShell 7 运行。示例使用系统安装的 .NET 11 libnx 工作负载和相邻的 NativeAOT_libnx、WindEngine 仓库。使用独立版 CLI 时先执行安装目录里的 `activate.ps1`。本次验证使用 [libnx 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 和 [WindEngine 2ebb97d0](https://github.com/YingFengTingYu/WindEngine/commit/2ebb97d0ce8623846f81310ee66c2f8bf60c96bb)。
+在仓库根目录用 PowerShell 7 运行。示例使用系统安装的 .NET 11 libnx 工作负载和相邻的 NativeAOT_libnx 仓库，WindEngine 从 NuGet.org 还原。使用独立版 CLI 时先执行安装目录里的 `activate.ps1`。本次验证使用 [libnx 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 和 [WindEngine 2ebb97d0](https://github.com/YingFengTingYu/WindEngine/commit/2ebb97d0ce8623846f81310ee66c2f8bf60c96bb)。
 
 ```powershell
-$version = '0.1.0-dev.99.sdk.4'
-# 本机源已有同一版本的引擎包时跳过这一步。
-../WindEngine/build/pack-local.ps1 -Platforms Switch -Version $version
-dotnet publish platforms/Flipside.Switch.Homebrew -c Release "-p:WindEngineVersion=$version" -o artifacts/libnx/play
-dotnet publish platforms/Flipside.Switch.Homebrew -c Release "-p:WindEngineVersion=$version" -p:FlipsideSwitchReplay=true -o artifacts/libnx/replay
+dotnet publish platforms/Flipside.Switch.Homebrew -c Release -o artifacts/libnx/play
+dotnet publish platforms/Flipside.Switch.Homebrew -c Release -p:FlipsideSwitchReplay=true -o artifacts/libnx/replay
 ```
 
 第一个 NRO 使用普通手柄输入。仅第二次构建会包含 `Replay.cs` 和 `track1-dual.inputs`。这两个项目配置都使用已激活的 .NET 11 libnx 工作负载。

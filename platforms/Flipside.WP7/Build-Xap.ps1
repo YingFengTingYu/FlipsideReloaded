@@ -1,27 +1,23 @@
 param(
     [string]$PhoneRefs = $env:WP71ReferenceAssemblies,
-    [string]$WindEngine = "$PSScriptRoot/../../../WindEngine"
+    [string]$WindEngine
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (!$PhoneRefs) { throw 'Supply -PhoneRefs or set WP71ReferenceAssemblies.' }
 $PhoneRefs = (Resolve-Path -LiteralPath $PhoneRefs).Path
+if (!$WindEngine) { $WindEngine = & "$PSScriptRoot/../../scripts/ci/bootstrap-windengine.ps1" }
 $WindEngine = (Resolve-Path -LiteralPath $WindEngine).Path
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $project = "$PSScriptRoot/Flipside.WP7.csproj"
 $properties = @("-p:PhoneRefs=$PhoneRefs", "-p:WindEngineRoot=$WindEngine")
-$previousSources = $env:RestoreSources
 $previousTargets = $env:CustomBeforeMicrosoftCommonTargets
 try {
     # ILBackport launches a separate MSBuild process for the engine conversion.
     $env:CustomBeforeMicrosoftCommonTargets = "$PSScriptRoot/PhoneEngine.targets"
-    if (!$previousSources -and !$env:RestoreConfigFile -and $WindEngine -ne [IO.Path]::GetFullPath("$root/../WindEngine")) {
-        $env:RestoreSources = "$WindEngine/artifacts/packages;https://api.nuget.org/v3/index.json"
-    }
     dotnet build $project -c Release @properties
     if ($LASTEXITCODE) { throw 'WP7 build failed.' }
 } finally {
-    $env:RestoreSources = $previousSources
     $env:CustomBeforeMicrosoftCommonTargets = $previousTargets
 }
 

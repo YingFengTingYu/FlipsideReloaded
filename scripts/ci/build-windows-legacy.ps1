@@ -1,12 +1,13 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$WindEngine,
+    [string]$WindEngine,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
+if (!$WindEngine) { $WindEngine = & "$PSScriptRoot/bootstrap-windengine.ps1" }
 $work = "$root/artifacts/windows-legacy/anycpu"
 $package = "$work/package"
 $dist = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName

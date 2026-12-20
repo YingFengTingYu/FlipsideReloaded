@@ -20,10 +20,9 @@ $runner = "$Sdk/run-shadps4.ps1"
 **验收命令** 两种方式通用。
 
 ```powershell
-$version = '0.1.0-dev.99.sdk.4'
 $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 ./tests/Flipside.PS4.Replay/test-player.ps1 -Runner $runner
-./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -WindEngineVersion $version -PackedAssets $assets
+./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -PackedAssets $assets
 ```
 
 - `test-player.ps1` 可用 `-Player` 指定普通版的 PKG 或独立文件目录。默认运行 180 帧，再检查帧数 0、越界赛道、`wss://`、冲突的键盘选项均以 2 退出，无安全随机源的直接联机请求以 4 退出。可传 `-FullHd -Hid -Touchpad -SaveData` 启用附加功能，也可用 `-Ime` 替代 `-Hid` 单测软键盘模式的启动。
@@ -36,8 +35,9 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 
 ```powershell
 $out = "./artifacts/ps4-1080-$(Get-Date -Format yyyyMMdd-HHmmss)"
-./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -Test Game -WindEngineVersion $version -PackedAssets $assets -FullHd -Out $out
-../WindEngine/tests/OpenOrbisGnmBc/check-flipside.ps1 -Game "$out/game" -Encoding rgba8888
+./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -Test Game -PackedAssets $assets -FullHd -Out $out
+$tools = & ./scripts/ci/bootstrap-windengine.ps1
+& "$tools/tests/OpenOrbisGnmBc/check-flipside.ps1" -Game "$out/game" -Encoding rgba8888
 ```
 
 ## 本机联机验收
@@ -46,22 +46,19 @@ $out = "./artifacts/ps4-1080-$(Get-Date -Format yyyyMMdd-HHmmss)"
 
 ```powershell
 $test = './tests/Flipside.PS4.Replay/test.ps1'
-& $test -Runner $runner -Test OnlineHost -WindEngineVersion $version -PackedAssets $assets
-& $test -Runner $runner -Test Online -WindEngineVersion $version -PackedAssets $assets -FullHd -Rounds 4
+& $test -Runner $runner -Test OnlineHost -PackedAssets $assets
+& $test -Runner $runner -Test Online -PackedAssets $assets -FullHd -Rounds 4
 ```
 
-- **OnlineHost** 发布普通 PS4 游戏，由 PS4 创建第 2 条赛道的房间，Windows 端加入。使用相邻 WindEngine 仓库的 `tests/PS4Host/input.ps1`，仅向本次启动的模拟器 SDL 窗口发送按键。Windows 对手必须从中继的 250 个确认帧里观察到左、右和跳跃三种操作。PS4 在绘制 1,200 帧后退出。整个游戏未编入录制手柄。
+- **OnlineHost** 发布普通 PS4 游戏，由 PS4 创建第 2 条赛道的房间，Windows 端加入。脚本按需下载 WindEngine 的 `tests/PS4Host/input.ps1`，仅向本次启动的模拟器 SDL 窗口发送按键。Windows 对手必须从中继的 250 个确认帧里观察到左、右和跳跃三种操作。PS4 在绘制 1,200 帧后退出。整个游戏未编入录制手柄。
 - **Online** 使用 Windows 对手创建固定种子 37、三圈的第 1 条赛道，PS4 测试版以客人身份加入。两端分别读取[双人输入](../Flipside.Checks/Fixtures/track1-dual.inputs)中属于自己的部分。[测试手柄](Online/OnlineReplay.cs)实现引擎的 `IInputSource`，比赛使用正常的取样、发送、加载和渲染路径。两端核对每个确认帧的输入，每 25 帧比较状态哈希，并检查第 2,660 帧、胜者、分数与房间累计胜场。最后重赛 50 帧，由 Windows 对手断开，PS4 必须收到 `PeerLeft`、清空上局状态并返回大厅。
 - `-Rounds` 默认为 1，可用 1 到 12。每轮至少约 107 秒，较长测试可设 `-TimeoutSeconds 3600`。每轮结束后记录一次强制回收后的托管内存。`run/emulator.csv` 每 5 秒记录一次模拟器进程的专用字节数和工作集，含模拟器自身的内存。两项数据可供对比趋势，无法单独排除泄漏。
 - 联机脚本将中继及 Windows 对手输出写到 `opponent.log`，客体的输出与退出状态位于 `run/guest.log`、`run/result.json`，`online.json` 保存比较结果。测试完成后可保留这些日志、审计和发布清单，删除专用输出目录中的 `build`、`app`、`desktop`、`run/package` 与 `run/user`。如需复用本次生成的图集，先保留 `build/obj/Flipside.Game/release/wind`。
 
-可选的 **DesktopOnline** 不需要 PS4 SDK，使用同一份游戏代码和录制手柄在 Windows 做无窗口对照。只有此项需要 `WindEngine.Testing`。在已打包引擎核心和构建工具的基础上，以下命令可补齐桌面测试依赖。
+可选的 **DesktopOnline** 不需要 PS4 SDK，使用同一份游戏代码和录制手柄在 Windows 做无窗口对照。只有此项需要 `WindEngine.Testing`。该依赖会从 NuGet.org 自动还原。
 
 ```powershell
-foreach ($project in 'src/graphics/WindEngine.Graphics.Direct3D11','src/graphics/WindEngine.Graphics.OpenGL','tests/WindEngine.Testing') {
-    dotnet pack "../WindEngine/$project" -c Release "-p:Version=$version" -o ../WindEngine/artifacts/packages
-}
-& $test -Test DesktopOnline -WindEngineVersion $version -Rounds 2
+& $test -Test DesktopOnline -Rounds 2
 ```
 
 ## 本轮对照记录
