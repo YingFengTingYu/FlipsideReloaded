@@ -297,7 +297,7 @@ public sealed partial class FlipsideApp
         {
             for (int i = 0; i < shape.Length; i++)
                 vertices[i] = new((int)MathF.Round(center.X + size * shape[i].X), (int)MathF.Round(center.Y + size * shape[i].Y));
-            g.SetColor(color);
+            g.Color = color;
             g.PolyFill(vertices, shape.Length, convex);
         }
     }

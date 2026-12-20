@@ -229,9 +229,9 @@ public sealed partial class FlipsideApp
             {
                 UiRect pane = Pane(seat);
                 ArrangeSeat(seat);
-                g.SetColor(new Color(24, 37, 55));
+                g.Color = new Color(24, 37, 55);
                 g.FillRect(pane.ToRect());
-                g.SetColor(new Color(68, 95, 114));
+                g.Color = new Color(68, 95, 114);
                 g.DrawRect(pane.ToRect());
                 if (Split)
                 {

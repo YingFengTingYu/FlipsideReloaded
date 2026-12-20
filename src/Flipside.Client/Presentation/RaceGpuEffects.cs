@@ -210,7 +210,7 @@ internal sealed class RaceGpuEffects : IDisposable
         {
             Transform2D sourceTransform = transform;
             sourceTransform.M02 += paneWidth;
-            atlasGraphics.SetDrawMode(DrawMode.Normal);
+            atlasGraphics.DrawMode = DrawMode.Normal;
             if (white > 0)
                 DrawWhite(atlasGraphics, frame, sourceTransform, opacity, white);
             else

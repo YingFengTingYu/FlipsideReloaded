@@ -133,7 +133,7 @@ internal static class SceneChecks
             try
             {
                 sourceGraphics.Clear(new Color(255, 0, 0));
-                sourceGraphics.SetColor(foreground);
+                sourceGraphics.Color = foreground;
                 sourceGraphics.FillRect(0, 0, 2, 2);
                 destination.Clear(Color.Transparent);
                 RenderEffect effect = destination.GetEffect(definition);

@@ -399,15 +399,15 @@ public sealed partial class ScreenLayer : IDisposable
                 Rect bounds = GetAbsoluteBounds().ToRect();
                 if (DimBackground)
                 {
-                    clipped.SetDrawMode(DrawMode.Normal);
-                    clipped.SetColor(new Color(0, 0, 0, 72));
+                    clipped.DrawMode = DrawMode.Normal;
+                    clipped.Color = new Color(0, 0, 0, 72);
                     clipped.FillRect(bounds);
                 }
                 base.DrawChildren(clipped);
                 if (Fade > 0)
                 {
-                    clipped.SetDrawMode(DrawMode.Normal);
-                    clipped.SetColor(new Color(0, 0, 0, (int)MathF.Round(Fade * 255)));
+                    clipped.DrawMode = DrawMode.Normal;
+                    clipped.Color = new Color(0, 0, 0, (int)MathF.Round(Fade * 255));
                     clipped.FillRect(bounds);
                 }
             }
@@ -682,7 +682,7 @@ public sealed partial class ScreenLayer : IDisposable
             var sprite = active ? hovered ?? normal : normal;
             if (Item.NativeButton)
             {
-                g.SetColor(!Node.Enabled ? new Color(30, 36, 54) : active ? new Color(52, 78, 105) : new Color(33, 91, 100));
+                g.Color = !Node.Enabled ? new Color(30, 36, 54) : active ? new Color(52, 78, 105) : new Color(33, 91, 100);
                 g.FillRect(Node.GetAbsoluteBounds().ToRect());
             }
             if (sprite is SpriteFrame frame)
@@ -690,17 +690,15 @@ public sealed partial class ScreenLayer : IDisposable
                 var previousMode = g.DrawMode;
                 bool screenBlend = Item.Key == "intro-trails";
                 if (screenBlend)
-                    g.SetDrawMode(DrawMode.Screen);
+                    g.DrawMode = DrawMode.Screen;
                 DrawArtwork(g, frame, displaySpriteTransform, itemClip, tint, artworkLayout, panelExtension);
                 if (screenBlend)
-                    g.SetDrawMode(previousMode);
+                    g.DrawMode = previousMode;
             }
             text?.Draw(g, displayLabelTransform, alignment, tint);
             if (isFocusVisible || (active && hovered is null))
             {
-                g.SetColor(
-                    isFocusVisible ? new Color(255, 233, 148) : new Color(255, 255, 255, 140)
-                );
+                g.Color = isFocusVisible ? new Color(255, 233, 148) : new Color(255, 255, 255, 140);
                 g.DrawRect(Node.GetAbsoluteBounds().ToRect());
             }
         }

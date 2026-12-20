@@ -136,8 +136,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         graphics.PushState();
         try
         {
-            graphics.SetDrawMode(DrawMode.Normal);
-            graphics.SetColor(Color.Black);
+            graphics.DrawMode = DrawMode.Normal;
+            graphics.Color = Color.Black;
             graphics.FillRect(divider.X, divider.Y, divider.Width, divider.Height);
         }
         finally
@@ -286,7 +286,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             return;
 
         DrawMode mode = command.Screen ? DrawMode.Screen : command.Additive ? DrawMode.Additive : DrawMode.Normal;
-        graphics.SetDrawMode(mode);
+        graphics.DrawMode = mode;
         if (command.IsLine)
         {
             DrawLine(graphics, command);
@@ -304,7 +304,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
                     return;
 
                 command = command with { ScaleX = command.ScaleX * intensity, ScaleY = command.ScaleY * intensity };
-                graphics.SetDrawMode(DrawMode.Screen);
+                graphics.DrawMode = DrawMode.Screen;
             }
             DrawSprite(graphics, sprite.Frame, command, remember, effects);
         }
@@ -343,7 +343,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             return;
         }
 
-        DrawMode mode = graphics.GetDrawMode();
+        DrawMode mode = graphics.DrawMode;
         if (command.Lighten && !IsLight(command))
         {
             if (lighting.DrawLighten(graphics, frame, transform, opacity, white, remember))
@@ -351,7 +351,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
             // Over an empty backdrop this is the regular source-over draw.
             mode = DrawMode.Normal;
-            graphics.SetDrawMode(mode);
+            graphics.DrawMode = mode;
         }
 
         if (mode == DrawMode.Screen && white > 0 && assets.TryGetWhiteningFrame(frame, graphics, white, out SpriteFrame screened))
@@ -366,9 +366,9 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             if (mode != DrawMode.Screen && delta > 0 && assets.TryGetWhiteningFrame(frame, graphics, 0, out SpriteFrame whitening))
             {
                 // Wind's additive blend adds the color delta while retaining destination alpha.
-                graphics.SetDrawMode(DrawMode.Additive);
+                graphics.DrawMode = DrawMode.Additive;
                 whitening.Draw(graphics, transform, new Color(255, 255, 255, (int)delta));
-                graphics.SetDrawMode(mode);
+                graphics.DrawMode = mode;
                 white = delta;
             }
         }
