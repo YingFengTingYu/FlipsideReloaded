@@ -47,8 +47,13 @@ internal sealed class WidescreenCheck(WindowsHost host, string output, int heigh
         string output = Path.GetFullPath(args[1]);
         Directory.CreateDirectory(output);
         string storage = Path.Combine(Path.GetTempPath(), "Flipside.Widescreen.Checks", Guid.NewGuid().ToString("N"));
-        using var host = new WindowsHost(new WindowOptions($"Flipside widescreen {backend}", storage,
-            Width: FlipsideApp.Width, Height: FlipsideApp.Height, Backend: backend, EnableAudio: false));
+        using var host = new WindowsHost(new WindowOptions($"Flipside widescreen {backend}", storage)
+        {
+            Width = FlipsideApp.Width,
+            Height = FlipsideApp.Height,
+            Backend = backend,
+            EnableAudio = false
+        });
         var scenario = new WidescreenCheck(host, output, height);
         WindowCapture.PreventWindowMaximization(host.WindowHandle);
         host.SetPreferredWindowSize(scenario.WideWidth, height);

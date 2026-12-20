@@ -207,7 +207,7 @@ internal static class Opponent
             throw new InvalidOperationException("PS4 launch parser rejected test arguments.");
         var storage = GameStorage.InDirectory(Path.Combine(AppContext.BaseDirectory, "desktop-data"));
         var driver = new HeadlessGraphicsDriver(new TestDisplay(550, 400));
-        using var app = new FlipsideApp(new(driver, new FlipsideApp.RecordedPad(), new UserDataRegistry(storage.UserData), _ => { }, null)
+        using var app = new FlipsideApp(new(driver, new FlipsideApp.RecordedPad(), new UserDataRegistry(storage.UserData), _ => { })
         {
             Storage = storage,
         }) { StartOnline = launch.Online, UseGamepadRoomCodes = true, ShowTouchControls = false, EnableRaceGpuEffects = false };

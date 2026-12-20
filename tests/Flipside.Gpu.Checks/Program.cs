@@ -27,7 +27,13 @@ if (screenshots is not null)
 
 string storage = Path.Combine(Path.GetTempPath(), "Flipside.Gpu.Checks");
 using var host = new WindowsHost(new WindowOptions(
-    "WindEngine GPU effect check", storage, Width: 550, Height: 400, Backend: backend, EnableAudio: false));
+    "WindEngine GPU effect check", storage)
+{
+    Width = 550,
+    Height = 400,
+    Backend = backend,
+    EnableAudio = false
+});
 host.Run(services =>
 {
     var driver = new ReadbackGuard(services.Graphics, disableEffects: forceSoftwareEffects);

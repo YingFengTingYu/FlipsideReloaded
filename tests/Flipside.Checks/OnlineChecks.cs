@@ -136,7 +136,7 @@ internal static partial class OnlineChecks
             );
             var driver = new HeadlessGraphicsDriver(new TestDisplay(width, height));
             App = new FlipsideApp(
-                new(driver, Input, new UserDataRegistry(storage.UserData), _ => { }, null)
+                new(driver, Input, new UserDataRegistry(storage.UserData), _ => { })
                 {
                     Storage = storage,
                 }

@@ -437,7 +437,7 @@ internal static class LayoutChecks
             driver = TestGraphics.Create(host);
             StorageDirectory = storageDirectory ?? Path.Combine(Path.GetTempPath(), "Flipside.LayoutChecks", Guid.NewGuid().ToString("N"));
             var storage = GameStorage.InDirectory(StorageDirectory);
-            App = new FlipsideApp(new(driver, host, new UserDataRegistry(storage.UserData), _ => { }, null) { Storage = storage });
+            App = new FlipsideApp(new(driver, host, new UserDataRegistry(storage.UserData), _ => { }) { Storage = storage });
             readInput = typeof(FlipsideApp).GetMethod("ReadLocalControls", NonPublic)!
                 .CreateDelegate<Func<bool, (byte, byte)>>(App);
             Resize(initial);

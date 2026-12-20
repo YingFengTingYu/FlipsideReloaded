@@ -20,7 +20,13 @@ var request = JsonSerializer.Deserialize<CaptureRequest>(File.ReadAllText(args[0
     ?? throw new InvalidDataException("The replay request is empty.");
 Directory.CreateDirectory(request.Output);
 using var host = new WindowsHost(new WindowOptions("Flipside visual reference",
-    request.Profile, Width: 550, Height: 400, Backend: GraphicsBackend.Direct3D11, EnableAudio: false));
+    request.Profile)
+{
+    Width = 550,
+    Height = 400,
+    Backend = GraphicsBackend.Direct3D11,
+    EnableAudio = false
+});
 host.Run(services => new CaptureApp(services, request));
 
 internal sealed record CaptureRequest(string Output, string Profile, uint Seed, CaptureTrack[] Tracks);

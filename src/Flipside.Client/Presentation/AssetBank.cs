@@ -357,7 +357,7 @@ public sealed class AssetBank : IDisposable
     {
         x = source.TextureX;
         y = source.TextureY;
-        while (source is ImageView) source = source.ParentImage;
+        while (source is ImageView { ParentImage: { } parent }) source = parent;
         return source;
     }
 

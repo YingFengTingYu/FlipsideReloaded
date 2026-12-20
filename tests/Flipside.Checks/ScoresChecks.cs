@@ -117,7 +117,7 @@ internal static class ScoresChecks
         var storage = new GameStorage(data, Path.Combine(temp, "cache"), Path.Combine(temp, "content"));
         var driver = new HeadlessGraphicsDriver(new TestDisplay(width, height));
         var app = new FlipsideApp(new AppHostServices(
-            driver, new TestInput(), new UserDataRegistry(data), _ => { }, null)
+            driver, new TestInput(), new UserDataRegistry(data), _ => { })
         {
             Storage = storage,
         });

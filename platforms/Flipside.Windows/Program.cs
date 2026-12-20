@@ -10,11 +10,13 @@ if (launch is null) return 2;
 
 var options = new WindowOptions(
     WindEngine.Generated.AppInfo.Title,
-    launch.DataRoot ?? WindowsHost.GetGameDataRoot(WindEngine.Generated.AppInfo.Id),
-    FlipsideApp.Width,
-    FlipsideApp.Height,
-    launch.Backend ?? GraphicsBackend.Direct3D11,
-    FramePacing: new FramePacingOptions(MaxFramesPerSecond: 0, InactiveFramesPerSecond: 30, VerticalSync: true));
+    launch.DataRoot ?? WindowsHost.GetGameDataRoot(WindEngine.Generated.AppInfo.Id))
+{
+    Width = FlipsideApp.Width,
+    Height = FlipsideApp.Height,
+    Backend = launch.Backend ?? GraphicsBackend.Direct3D11,
+    FramePacing = new FramePacingOptions(MaxFramesPerSecond: 0, InactiveFramesPerSecond: 30, VerticalSync: true)
+};
 using var host = new WindowsHost(options);
 host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
 host.Run(services => new FlipsideApp(services) { FrameLimit = launch.Frames });

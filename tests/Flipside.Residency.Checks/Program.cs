@@ -18,8 +18,13 @@ if (args is ["--widescreen", ..])
 
 bool requireRelease = args.Contains("--verify-released", StringComparer.Ordinal);
 string storage = Path.Combine(Path.GetTempPath(), "Flipside.Residency.Checks", Guid.NewGuid().ToString("N"));
-using var host = new WindowsHost(new WindowOptions("Flipside D3D11 atlas residency", storage, Width: 550,
-    Height: 400, Backend: GraphicsBackend.Direct3D11, EnableAudio: false));
+using var host = new WindowsHost(new WindowOptions("Flipside D3D11 atlas residency", storage)
+{
+    Width = 550,
+    Height = 400,
+    Backend = GraphicsBackend.Direct3D11,
+    EnableAudio = false
+});
 var script = new ResidencyScenario(requireRelease);
 host.Run(services =>
 {

@@ -31,9 +31,7 @@ internal static class PlayerChecks
                     driver,
                     input,
                     new UserDataRegistry(storage.UserData),
-                    _ => { },
-                    null
-                )
+                    _ => { })
                 {
                     Storage = storage,
                     SystemLanguageProvider = () => chinese ? "zh-CN" : "en",
