@@ -33,8 +33,8 @@ public sealed partial class FlipsideApp
             QueueAction("skip");
         switch (input.Kind)
         {
-            case InputEventKind.Keyboard:
-                ReceiveKeyboard(input.KeyboardState);
+            case InputEventKind.Keyboard when input.KeyboardState is { } keyboard:
+                ReceiveKeyboard(keyboard);
                 break;
             case InputEventKind.Touch:
                 ReceiveTouch(input);

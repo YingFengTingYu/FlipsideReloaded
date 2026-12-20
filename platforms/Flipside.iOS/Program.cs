@@ -15,7 +15,7 @@ internal static class Program
 [Register("GameDelegate")]
 public sealed class GameDelegate : IOSAppDelegate
 {
-    protected override IOSHostOptions HostOptions => new(FlipsideApp.Width, FlipsideApp.Height);
+    protected override IOSHostOptions HostOptions => new() { Width = FlipsideApp.Width, Height = FlipsideApp.Height };
 
     protected override Application CreateApp(AppHostServices services) => new FlipsideApp(services);
 }

@@ -425,7 +425,7 @@ public sealed class AssetBank : IDisposable
         }
 
         AssetTextureInfo? texture = record.Texture;
-        if (texture is not { Alpha: "premultiplied", Encoding: "rgba8888" or "bgra8888", Mips.Length: > 0 })
+        if (texture is not { Alpha: "premultiplied", Encoding: "rgba8888" or "bgra8888", Mips.Count: > 0 })
             return false;
 
         AssetMip mip = texture.Mips[0];

@@ -15,7 +15,7 @@ namespace Flipside.Android;
         ConfigChanges.ScreenLayout | ConfigChanges.Density)]
 public sealed class MainActivity : EngineActivity
 {
-    protected override AndroidHostOptions HostOptions => new(FlipsideApp.Width, FlipsideApp.Height);
+    protected override AndroidHostOptions HostOptions => new() { Width = FlipsideApp.Width, Height = FlipsideApp.Height };
 
     protected override WindEngine.App.Application CreateApp(AppHostServices services) => new FlipsideApp(services);
 }
