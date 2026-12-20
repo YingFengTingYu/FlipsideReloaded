@@ -1,6 +1,6 @@
 # WindEngine packages on clean CI hosts
 
-Most jobs restore the version from `Directory.Build.props` directly from NuGet.org. Linux needs the cross-publishing scripts, and Windows Legacy and WP7 use source-only hosts. For these jobs the workflow resolves the matching release tag to a commit once and builds an isolated feed from that commit.
+Most jobs restore the version from `Directory.Build.props` directly from NuGet.org. Linux needs the cross-publishing scripts, and Windows Legacy and WP7 use source-only hosts. For these jobs the workflow resolves the matching release tag to a commit once and builds an isolated feed. With `0.1.0-preview.1`, the WP7 and Windows Legacy jobs use [the source fix for gamepad indexing](https://github.com/YingFengTingYu/WindEngine/commit/c6ce09cf4ea4c55d2fa4e7bb9acdf5e9de75c16f). To reproduce them locally, pass `-Revision c6ce09cf4ea4c55d2fa4e7bb9acdf5e9de75c16f` to the bootstrap script.
 
 After checkout, install the job's .NET SDK and platform workload. Pass the resolved commit to the composite action.
 
