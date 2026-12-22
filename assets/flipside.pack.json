@@ -4,6 +4,17 @@
   "class": "FlipsideResources",
   "compress": true,
   "textureFormat": "rgba8888",
+  "variants": [
+    {
+      "id": "Online",
+      "resource": "OnlineEnglish"
+    },
+    {
+      "id": "Online",
+      "resource": "OnlineChinese",
+      "locale": "zh-Hans"
+    }
+  ],
   "resources": [
     {
       "id": "Sound0ad9d4b235b0ad77345f",

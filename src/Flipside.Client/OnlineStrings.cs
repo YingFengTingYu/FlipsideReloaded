@@ -8,14 +8,17 @@ internal sealed class OnlineStrings
 {
     private readonly Localization localization;
 
-    public OnlineStrings(Localization localization, string systemLanguage)
+    // All Chinese locales share the existing Simplified Chinese content.
+    internal static string CultureFor(string language) =>
+        new LocalizationFallback(["en"], useChineseScriptParents: false)
+            .FindBestMatch([language], ["zh", "en"]) == "zh" ? "zh-Hans" : "en";
+
+    public OnlineStrings(Localization localization, string culture)
     {
         this.localization = localization;
-        var english = new ResourceId(AssetBank.PackageName, "OnlineEnglish");
-        if (systemLanguage.Split('-')[0].Equals("zh", StringComparison.OrdinalIgnoreCase))
-            localization.SetCulture("zh-Hans", new ResourceId(AssetBank.PackageName, "OnlineChinese"), english);
-        else
-            localization.SetCulture("en", english);
+        var online = new ResourceId(AssetBank.PackageName, "Online");
+        ResourceId[] tables = culture == "en" ? [online] : [online, new(AssetBank.PackageName, "OnlineEnglish")];
+        localization.SetCulture(culture, tables);
     }
 
     public string this[string key] => localization.Translate(key);

@@ -79,8 +79,10 @@ public sealed partial class FlipsideApp : Application
         RunWhenInactive = FrameLimit > 0;
         LoadPreferences();
         LoadTouchLayouts();
+        string culture = OnlineStrings.CultureFor(GetSystemLanguage());
+        Localization.SetCulture(culture);
         assets = AssetBank.Open(Resources, Audio);
-        onlineStrings = new OnlineStrings(Localization, GetSystemLanguage());
+        onlineStrings = new OnlineStrings(Localization, culture);
         titleFont = Fonts.Create(27);
         uiFont = Fonts.Create(14);
         TrackContent.Load(Resources);

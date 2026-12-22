@@ -11,6 +11,7 @@ internal static class LanguageChecks
     {
         foreach (var (language, heading, room, create) in new[]
         {
+            ("zh-HK", "联机比赛", "房间码", "创建房间"),
             ("zh_CN", "联机比赛", "房间码", "创建房间"),
             ("en-GB", "Online race", "Room code", "Create room"),
             ("fr-FR", "Online race", "Room code", "Create room")
@@ -22,6 +23,9 @@ internal static class LanguageChecks
                 { SystemLanguageProvider = () => language, Storage = storage });
             app.Resize(550, 400, 550, 400);
             app.Initialize();
+            var choice = app.Resources.Match(new("flipside", "Online"));
+            if (choice.PhysicalId.Name != (language.StartsWith("zh") ? "OnlineChinese" : "OnlineEnglish"))
+                throw new InvalidOperationException("Unexpected resource variant for " + language);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             object lobby = typeof(FlipsideApp).GetField("lobby", flags)!.GetValue(app)!;
             T Field<T>(string field) => (T)lobby.GetType().GetField(field, flags)!.GetValue(lobby)!;

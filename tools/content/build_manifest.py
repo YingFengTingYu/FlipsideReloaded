@@ -113,6 +113,10 @@ class ContentManifest:
             "class": "FlipsideResources",
             "compress": True,
             "textureFormat": "rgba8888",
+            "variants": [
+                {"id": "Online", "resource": "OnlineEnglish"},
+                {"id": "Online", "resource": "OnlineChinese", "locale": "zh-Hans"},
+            ],
             "resources": list(self.resources.values()),
             "atlases": [{
                 "id": "SpriteAtlas",
