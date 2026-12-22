@@ -24,7 +24,7 @@ internal static class LanguageChecks
             app.Resize(550, 400, 550, 400);
             app.Initialize();
             var choice = app.Resources.Match(new("flipside", "Online"));
-            if (choice.PhysicalId.Name != (language.StartsWith("zh") ? "OnlineChinese" : "OnlineEnglish"))
+            if (choice.Id.Name != "Online" || choice.Variant?.Locale != (language.StartsWith("zh") ? "zh-hans" : null))
                 throw new InvalidOperationException("Unexpected resource variant for " + language);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             object lobby = typeof(FlipsideApp).GetField("lobby", flags)!.GetValue(app)!;

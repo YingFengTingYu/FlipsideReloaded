@@ -4,17 +4,6 @@
   "class": "FlipsideResources",
   "compress": true,
   "textureFormat": "rgba8888",
-  "variants": [
-    {
-      "id": "Online",
-      "resource": "OnlineEnglish"
-    },
-    {
-      "id": "Online",
-      "resource": "OnlineChinese",
-      "locale": "zh-Hans"
-    }
-  ],
   "resources": [
     {
       "id": "Sound0ad9d4b235b0ad77345f",
@@ -95,16 +84,16 @@
       "source": "title-opening.json"
     },
     {
-      "id": "OnlineEnglish",
+      "id": "Online",
       "group": "ui",
       "type": "wind.localization",
-      "source": "locale/en.txt"
-    },
-    {
-      "id": "OnlineChinese",
-      "group": "ui",
-      "type": "wind.localization",
-      "source": "locale/zh-Hans.txt"
+      "source": "locale/en.txt",
+      "variants": [
+        {
+          "locale": "zh-Hans",
+          "source": "locale/zh-Hans.txt"
+        }
+      ]
     },
     {
       "id": "RaceSpriteEffects",

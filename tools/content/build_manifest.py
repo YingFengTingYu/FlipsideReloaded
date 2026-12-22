@@ -99,8 +99,8 @@ class ContentManifest:
         }
         self.add("Layout", "data", "wind.binary", "menu.json")
         self.add("TitleOpening", "data", "wind.binary", "title-opening.json")
-        for language, name in (("en", "English"), ("zh-Hans", "Chinese")):
-            self.add("Online" + name, "ui", "wind.localization", f"locale/{language}.txt")
+        self.add("Online", "ui", "wind.localization", "locale/en.txt")
+        self.resources["Online"]["variants"] = [{"locale": "zh-Hans", "source": "locale/zh-Hans.txt"}]
         for effect in sorted((self.root / "effects").glob("*.windfx")):
             self.add(effect.stem, "effects", "wind.effect", effect.relative_to(self.root).as_posix())
         for track in range(16):
@@ -113,10 +113,6 @@ class ContentManifest:
             "class": "FlipsideResources",
             "compress": True,
             "textureFormat": "rgba8888",
-            "variants": [
-                {"id": "Online", "resource": "OnlineEnglish"},
-                {"id": "Online", "resource": "OnlineChinese", "locale": "zh-Hans"},
-            ],
             "resources": list(self.resources.values()),
             "atlases": [{
                 "id": "SpriteAtlas",

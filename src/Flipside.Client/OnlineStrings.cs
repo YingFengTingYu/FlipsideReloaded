@@ -17,8 +17,7 @@ internal sealed class OnlineStrings
     {
         this.localization = localization;
         var online = new ResourceId(AssetBank.PackageName, "Online");
-        ResourceId[] tables = culture == "en" ? [online] : [online, new(AssetBank.PackageName, "OnlineEnglish")];
-        localization.SetCulture(culture, tables);
+        localization.SetCulture(culture, online);
     }
 
     public string this[string key] => localization.Translate(key);
