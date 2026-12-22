@@ -92,8 +92,13 @@ internal static class ScoresChecks
             });
         }
 
+        Check(data.Files[Board + ".bak"].AsSpan().SequenceEqual(priorBoard), "backup preserves previous board");
+        data.Files[Board] = "damaged"u8.ToArray();
         using (var reloaded = CreateApp(data))
         {
+            typeof(FlipsideApp).GetMethod("LoadBoard", Private)!.Invoke(reloaded, null);
+            Check(Get<List<(string Name, int Points)>>(reloaded, "board").SequenceEqual([("FIRST", 100)]),
+                "recovers the last readable board");
             Check(Get<int[]>(reloaded, "bestFrames")[0] == latestBest, "version 2 time is not migrated again");
             Check(!Get<bool>(reloaded, "smoothRendering"), "disabled smoothing preference survives reload");
         }

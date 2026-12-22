@@ -45,6 +45,20 @@ public sealed partial class FlipsideApp
         );
     }
 
+    private static List<(string Name, int Points)>? DecodeBoard(ReadOnlyMemory<byte> bytes)
+    {
+        var rows = new List<(string Name, int Points)>();
+        foreach (string line in Encoding.UTF8.GetString(bytes.Span).Split('\n'))
+        {
+            var parts = line.Split('\t');
+            if (parts.Length == 2 && parts[0].Length is > 0 and <= 12
+                && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int points))
+                rows.Add((parts[0], points));
+        }
+        // Keep readable rows from older hand-edited boards.
+        return rows.Count > 0 || bytes.IsEmpty ? rows : null;
+    }
+
     private bool LoadBoard()
     {
         if (boardLoaded)
@@ -54,16 +68,8 @@ public sealed partial class FlipsideApp
 
         try
         {
-            if (storage.Read("scores.txt") is { } bytes)
-            {
-                foreach (string line in Encoding.UTF8.GetString(bytes).Split('\n'))
-                {
-                    var parts = line.Split('\t');
-                    if (parts.Length == 2 && parts[0].Length is > 0 and <= 12
-                        && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int points))
-                        board.Add((parts[0], points));
-                }
-            }
+            if (storage.OpenSave("scores.txt", DecodeBoard).Read(out _) is { } rows)
+                board.AddRange(rows);
             boardLoaded = true;
             return true;
         }
@@ -87,9 +93,9 @@ public sealed partial class FlipsideApp
         var text = string.Join('\n', savedBoard.Select(row => FormattableString.Invariant($"{row.Name}\t{row.Points}")));
         try
         {
-            storage.Write("scores.txt", Encoding.UTF8.GetBytes(text));
+            storage.OpenSave("scores.txt", DecodeBoard).Write(Encoding.UTF8.GetBytes(text));
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or InvalidDataException)
         {
             Trace.TraceWarning("Could not save Flipside scores. " + error.Message);
             scoreSaveFailed = true;
