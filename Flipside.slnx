@@ -26,7 +26,7 @@
     <Project Path="platforms/Flipside.Linux/Flipside.Linux.csproj">
       <Build Project="false" />
     </Project>
-    <Project Path="platforms/Flipside.PS4/Flipside.PS4.csproj">
+    <Project Path="platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj">
       <Build Project="false" />
     </Project>
     <Project Path="platforms/Flipside.Vita.Homebrew/Flipside.Vita.Homebrew.csproj">

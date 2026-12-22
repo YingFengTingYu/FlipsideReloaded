@@ -37,10 +37,10 @@ if ($Test -eq 'Formats') {
     if ($PackedAssets) { throw 'Format checks operate on staged manifests, not a packed catalog.' }
     $source = "$root/assets/flipside.pack.json"
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
-    $project = "$root/platforms/Flipside.PS4/Flipside.PS4.csproj"
+    $project = "$root/platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj"
     $properties = @($common | Where-Object { $_ -like '-p:*' })
     $properties += @('-p:Configuration=Release',"-p:ArtifactsPath=$Out/build")
-    $projectObj = "$Out/build/obj/Flipside.PS4/release"
+    $projectObj = "$Out/build/obj/Flipside.PS4.Homebrew/release"
     # End before project compilation. In particular, do not encode any BC7 pages here.
     foreach ($format in 'rgba8888','bc3','bc7') {
         dotnet msbuild $project -m:2 -nologo -restore '-t:PrepareForBuild;WindGnmPrepareAssets' @properties "-p:FlipsidePS4TextureFormat=$format"
@@ -112,7 +112,7 @@ if ($Test -in 'Both','Game') {
     $game = "$Out/game"
     $options = @('-p:FlipsideSwitchReplay=true','-p:FlipsidePS4Readback=true')
     if ($DisableEffects) { $options += '-p:FlipsideGnmEffects=false' }
-    Publish-Replay "$root/platforms/Flipside.PS4/Flipside.PS4.csproj" $game $options
+    Publish-Replay "$root/platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj" $game $options
     $map = Get-Content "$game/bindings.json" -Raw | ConvertFrom-Json -AsHashtable
     foreach ($module in 'ScePad','SceUserService','SceAudioOut','SceSystemService','SceVideoOut') {
         if (!$map[$module].Count) { throw "The game did not use the SDK's $module imports." }
@@ -122,7 +122,7 @@ if ($Test -in 'Both','Game') {
     $pixelCount = $width * $height
     $extra = @{}
     if ($FullHd) { $extra.GameArguments = @('--1080p') }
-    & $runner "$game/app/Flipside.PS4.pkg" -Readback -Output "$game/run" -TimeoutSeconds $TimeoutSeconds @extra -Expect @(
+    & $runner "$game/app/Flipside.PS4.Homebrew.pkg" -Readback -Output "$game/run" -TimeoutSeconds $TimeoutSeconds @extra -Expect @(
         "[PS4] ready $($width)x$height", "[REPLAY] driver=GnmGraphicsDriver requestedEffects=$gpu",
         "[PS4] captured title pixels=$pixelCount", "[REPLAY] tick=250 gpu=$gpu", "[PS4] captured race pixels=$pixelCount",
         '[REPLAY] finish=2660 winner=0 score=1331 checksum=239D3D68', "[REPLAY] effects gpu=$gpu",
@@ -166,7 +166,7 @@ if ($Test -in 'Online','OnlineHost','DesktopOnline') {
         if ($Test -eq 'Online') { $options += '-p:FlipsidePS4OnlineTest=true' }
         else { $online.Rounds = 0 }
         if ($DisableEffects) { $options += '-p:FlipsideGnmEffects=false' }
-        Publish-Replay "$root/platforms/Flipside.PS4/Flipside.PS4.csproj" $Out $options
+        Publish-Replay "$root/platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj" $Out $options
         $online.Runner = $runner
         if (!$PackedAssets) { $online.Assets = "$Out/build/obj/Flipside.Game/release/wind" }
     }

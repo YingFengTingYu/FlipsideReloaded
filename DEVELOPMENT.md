@@ -134,7 +134,7 @@ pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Prope
 
 ## PS4 客户端
 
-Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。项目从 NuGet.org 还原 PS4 宿主和 GNM 驱动。
+Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。项目默认从 NuGet.org 还原 `WindEngine.Platforms.PS4.Homebrew` 和 GNM 驱动。
 
 已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.4#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.4`。
 
@@ -144,9 +144,18 @@ Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/Yin
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts
 ```
 
-也可以直接执行 `dotnet publish platforms/Flipside.PS4 -c Release -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+如果新版宿主还没发布到 NuGet.org，可从相邻的 WindEngine 仓库打包，在本次发布中指定本地源和独立版本号。
 
-默认输出 `artifacts/player/PS4/Flipside.PS4.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。按[模拟器验收说明](tests/Flipside.PS4.Replay/README.md)选择系统或独立版运行器，可以验证包、解包并启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
+```powershell
+$version = "0.1.0-ps4.local.$(Get-Date -Format yyyyMMddHHmmss)"
+$feed = [IO.Path]::GetFullPath("../WindEngine/artifacts/packages", $PWD.Path)
+../WindEngine/build/pack-local.ps1 -Platforms PS4 -Version $version -OutputDirectory $feed
+./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "RestoreAdditionalProjectSources=$feed","WindEngineVersion=$version"
+```
+
+也可以直接执行 `dotnet publish platforms/Flipside.PS4.Homebrew -c Release -o artifacts/player/PS4`。目标为社区工作负载的 `net11.0-openorbis`，不用指定 RID。首次编译精灵特效时，GNM 包会自动下载并校验 [Python 和 LLVM 工具](https://github.com/YingFengTingYu/WindEngine/tree/main/src/graphics/WindEngine.Graphics.Gnm#windfx)。原资源保持不变，可传 `FlipsideGnmEffects=false` 关闭自定义特效。
+
+默认输出 `artifacts/player/PS4/Flipside.PS4.Homebrew.pkg`，包含 `eboot.bin`、`wind-assets`、512 × 512 图标和中英文标题。开发用 Title ID 为 `FLIP00001`。按[模拟器验收说明](tests/Flipside.PS4.Replay/README.md)选择系统或独立版运行器，可以验证包、解包并启动普通客户端。日常直接用模拟器玩时，可以发布独立文件。
 
 ```powershell
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts -Property "OpenOrbisFormat=Eboot"
@@ -163,7 +172,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "FlipsidePS4PackedAssets=$assets"
 ```
 
-游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/Flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4/Input.md)。
+游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/Flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4.Homebrew/Input.md)。
 
 下列启动参数都可选，放在 `--host` 或 `--join` 前。通过 SDK 运行器时，将游戏参数放到 `-GameArguments` 数组中。
 
@@ -188,7 +197,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 
 ```powershell
 # 系统版用验收说明中设置的 $runner，独立版激活后设 $runner = "$Sdk/run-shadps4.ps1"
-$player = './artifacts/player/PS4/Flipside.PS4.pkg'
+$player = './artifacts/player/PS4/Flipside.PS4.Homebrew.pkg'
 $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 & $runner $player -HostEntropy -GameArguments $room -TimeoutSeconds 1800
 ```

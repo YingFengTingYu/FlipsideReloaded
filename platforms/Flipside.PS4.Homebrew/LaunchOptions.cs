@@ -4,7 +4,7 @@ using Flipside.Network;
 
 internal readonly record struct LaunchOptions
 {
-    public const string Usage = "Usage: Flipside.PS4 [--1080p] [--hid | --ime] [--touchpad] [--savedata] [--frames N] " +
+    public const string Usage = "Usage: Flipside.PS4.Homebrew [--1080p] [--hid | --ime] [--touchpad] [--savedata] [--frames N] " +
         "[--host ws://IPv4:port/race ROOM [TRACK] | --join ws://IPv4:port/race ROOM]";
 
     public int FrameLimit { get; init; }

@@ -2,7 +2,7 @@ using Flipside.Client;
 using System.Security.Cryptography;
 using WindEngine.Graphics.Gnm;
 using WindEngine.Graphics.Rendering;
-using WindEngine.Platforms.PS4;
+using WindEngine.Platforms.PS4.Homebrew;
 
 internal static class Program
 {

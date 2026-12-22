@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Opponent.cs" />
-    <Compile Include="../../../platforms/Flipside.PS4/LaunchOptions.cs" Link="LaunchOptions.cs" />
+    <Compile Include="../../../platforms/Flipside.PS4.Homebrew/LaunchOptions.cs" Link="LaunchOptions.cs" />
     <ProjectReference Include="../../../src/Flipside.Client/Flipside.Client.csproj" />
     <ProjectReference Include="../../../tools/Flipside.Server/Flipside.Server.csproj" />
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />

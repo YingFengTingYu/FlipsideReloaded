@@ -23,8 +23,8 @@ $Runner = (Resolve-Path -LiteralPath $Runner).Path
 $Player = (Resolve-Path -LiteralPath $Player).Path
 if ((Test-Path -LiteralPath $Player -PathType Leaf) -and [IO.Path]::GetExtension($Player) -eq '.pkg') {
     $image = $Player
-} elseif (Test-Path -LiteralPath "$Player/Flipside.PS4.pkg") {
-    $image = "$Player/Flipside.PS4.pkg"
+} elseif (Test-Path -LiteralPath "$Player/Flipside.PS4.Homebrew.pkg") {
+    $image = "$Player/Flipside.PS4.Homebrew.pkg"
 } elseif ((Test-Path -LiteralPath "$Player/eboot.bin") -and (Test-Path -LiteralPath "$Player/wind-assets")) {
     $image = "$Player/eboot.bin"
 } else {
@@ -52,7 +52,7 @@ $rejections = [ordered]@{
     keyboards = @('--hid','--ime')
 }
 foreach ($item in $rejections.GetEnumerator()) {
-    & $runner $image -GameArguments $item.Value -TimeoutSeconds 60 -ExpectedExitCode 2 -Expect 'Usage: Flipside.PS4' -Output "$Out/$($item.Key)"
+    & $runner $image -GameArguments $item.Value -TimeoutSeconds 60 -ExpectedExitCode 2 -Expect 'Usage: Flipside.PS4.Homebrew' -Output "$Out/$($item.Key)"
 }
 $join = @('--join','ws://127.0.0.1:5088/race','ROOM')
 & $runner $image -GameArguments $join -TimeoutSeconds 60 -ExpectedExitCode 4 -Expect 'run-shadps4.ps1 -HostEntropy' -Output "$Out/no-entropy"

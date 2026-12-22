@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0-openorbis</TargetFramework>
     <OutputType>Exe</OutputType>
-    <FlipsidePlatform>PS4</FlipsidePlatform>
+    <FlipsidePlatform>PS4.Homebrew</FlipsidePlatform>
     <WindEngineAppPlatform>ps4</WindEngineAppPlatform>
     <OpenOrbisTitleId>FLIP00001</OpenOrbisTitleId>
     <OpenOrbisContentId>IV0000-FLIP00001_00-FLIPSIDEPS400001</OpenOrbisContentId>

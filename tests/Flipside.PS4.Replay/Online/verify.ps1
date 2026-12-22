@@ -81,7 +81,7 @@ try {
         }
         if ($FullHd) { $gameArgs = @('--1080p') + $gameArgs }
         $markers[0] = if ($FullHd) { '[PS4] ready 1920x1080' } else { '[PS4] ready 1280x720' }
-        & $Runner "$Out/app/Flipside.PS4.pkg" -HostEntropy -Output "$Out/run" -GameArguments $gameArgs -Expect $markers -TimeoutSeconds $TimeoutSeconds @extra
+        & $Runner "$Out/app/Flipside.PS4.Homebrew.pkg" -HostEntropy -Output "$Out/run" -GameArguments $gameArgs -Expect $markers -TimeoutSeconds $TimeoutSeconds @extra
     }
     $timeout = if ($Runner) { 20000 } else { $TimeoutSeconds * 1000 }
     if (!$peer.WaitForExit($timeout)) { throw 'Desktop opponent timed out.' }
