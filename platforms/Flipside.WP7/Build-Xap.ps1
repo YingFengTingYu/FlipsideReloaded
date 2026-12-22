@@ -13,9 +13,9 @@ $project = "$PSScriptRoot/Flipside.WP7.csproj"
 $properties = @("-p:PhoneRefs=$PhoneRefs", "-p:WindEngineRoot=$WindEngine")
 $previousTargets = $env:CustomBeforeMicrosoftCommonTargets
 try {
-    # ILBackport launches a separate MSBuild process for the engine conversion.
     $env:CustomBeforeMicrosoftCommonTargets = "$PSScriptRoot/PhoneEngine.targets"
-    dotnet build $project -c Release @properties
+    # Serialize the nested ILBackport builds that share the XNA engine output directory.
+    dotnet build $project -c Release -m:1 @properties
     if ($LASTEXITCODE) { throw 'WP7 build failed.' }
 } finally {
     $env:CustomBeforeMicrosoftCommonTargets = $previousTargets
