@@ -266,6 +266,23 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         }
     }
 
+    private readonly struct HudColumns(float safeWidth)
+    {
+        // The three icons share one strip. These cuts fall in its transparent gaps.
+        public const int LapStart = 140, RankStart = 280;
+        // The rank uses up to three 26px glyphs. Pause starts at x=485 before doubling.
+        private const int RankRight = 346 + 3 * 26;
+        private const int ButtonsWidth = (Width - 485) * 2;
+        private const int Clearance = 24;
+
+        // Below stage width, the statistics and corner buttons already scale together.
+        private readonly float reduction = Math.Max(0,
+            MathF.Ceiling((RankRight + Clearance + ButtonsWidth - Math.Max(Width, safeWidth)) / 2));
+
+        public bool Compact => reduction > 0;
+        public float Position(float x) => x >= RankStart ? x - 2 * reduction : x >= LapStart ? x - reduction : x;
+    }
+
     private void DrawHud(DrawingContext graphics, IReadOnlyList<RaceDraw> commands, int statisticsStart, int promptStart,
         UiRect safePane, int paneHeight, RaceGpuEffects? effects)
     {
@@ -273,10 +290,19 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             return;
 
         float scale = GameViewport.HudScale(safePane);
+        var columns = new HudColumns(safePane.Width);
         graphics.PushState();
         try
         {
             graphics.ClipRect(safePane.X, safePane.Y, safePane.Width, safePane.Height);
+            if (columns.Compact && statisticsStart < promptStart &&
+                TryGetSprite(commands[statisticsStart].Sprite, out var strip) && strip.Width > HudColumns.RankStart)
+            {
+                DrawIcons(strip.Frame, 0, HudColumns.LapStart);
+                DrawIcons(strip.Frame, HudColumns.LapStart, HudColumns.RankStart);
+                DrawIcons(strip.Frame, HudColumns.RankStart, strip.Width);
+                statisticsStart++;
+            }
             DrawHudRange(statisticsStart, promptStart, safePane.Left, safePane.Top);
             DrawHudRange(promptStart, commands.Count,
                 safePane.Center.X - Width * 0.5f * scale, safePane.Center.Y - paneHeight * 0.5f * scale);
@@ -286,14 +312,25 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             graphics.PopState();
         }
 
+        void DrawIcons(SpriteFrame frame, int left, int right)
+        {
+            Image image = frame.Image;
+            var source = new Rect(left, 0, right - left, image.Height);
+            float x = safePane.Left + (frame.OffsetX + columns.Position(left) + source.Width * .5f) * scale;
+            float y = safePane.Top + (frame.OffsetY + image.Height * .5f) * scale;
+            var transform = SpriteFrame.SpriteTransform(x + graphics.TransX, y + graphics.TransY, 0, scale, scale);
+            graphics.BltMatrix(image, ref transform, graphics.ClippingRectangle, Color.White, DrawMode.Normal, source);
+        }
+
         void DrawHudRange(int start, int end, float x, float y)
         {
             for (int i = start; i < end; i++)
             {
                 RaceDraw command = commands[i];
+                float localX = i < promptStart ? columns.Position(command.X) : command.X;
                 DrawCommand(graphics, command with
                 {
-                    X = x + command.X * scale,
+                    X = x + localX * scale,
                     Y = y + command.Y * scale,
                     ScaleX = command.ScaleX * scale,
                     ScaleY = command.ScaleY * scale,
