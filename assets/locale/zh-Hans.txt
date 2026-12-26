@@ -62,6 +62,14 @@
 平滑显示：开
 [motion.off]
 平滑显示：关
+[rate.display]
+跟随屏幕刷新率
+[rate.cap]
+帧率上限 {0} FPS
+[rate.limited]
+{0}（受限）
+[rate.failed]
+{0}（不可用）
 [settings]
 设置
 [settings.title]

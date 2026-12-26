@@ -2305,39 +2305,48 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 156,
+   "y": 149,
    "action": "touch-layout",
    "nativeLabel": true,
    "over": 10,
-   "height": 36
+   "height": 32
   },
   {
    "art": "#180",
    "x": 275,
-   "y": 196,
+   "y": 183,
    "action": "stick-position",
    "nativeLabel": true,
    "over": 10,
-   "height": 36
+   "height": 32
   },
   {
    "art": "#180",
    "x": 275,
-   "y": 236,
+   "y": 217,
    "action": "smooth",
    "nativeLabel": true,
    "over": 10,
-   "height": 36
+   "height": 32
   },
   {
    "art": "#180",
    "x": 275,
-   "y": 276,
+   "y": 251,
+   "action": "frame-rate",
+   "nativeLabel": true,
+   "over": 10,
+   "height": 32
+  },
+  {
+   "art": "#180",
+   "x": 275,
+   "y": 285,
    "action": "back",
    "key": "settings.back",
    "nativeLabel": true,
    "over": 10,
-   "height": 36
+   "height": 32
   }
  ],
  "touch-layout": [

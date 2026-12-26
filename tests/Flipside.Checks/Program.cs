@@ -54,6 +54,9 @@ switch (args.FirstOrDefault())
     case "numerics":
         NumericsChecks.Run();
         return;
+    case "frame-rate":
+        FrameRateChecks.Run();
+        return;
     case "motion":
         MotionChecks.Run();
         return;

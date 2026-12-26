@@ -62,6 +62,14 @@ Leave race
 Smooth motion: On
 [motion.off]
 Smooth motion: Off
+[rate.display]
+Match display
+[rate.cap]
+Limit to {0} FPS
+[rate.limited]
+{0} (limited)
+[rate.failed]
+{0} (unavailable)
 [settings]
 Settings
 [settings.title]

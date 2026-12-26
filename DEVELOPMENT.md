@@ -264,6 +264,7 @@ dotnet run -c Release --project tests/Flipside.Checks -- layout
 dotnet run -c Release --project tests/Flipside.Checks -- scores
 dotnet run -c Release --project tests/Flipside.Checks -- languages
 dotnet run -c Release --project tests/Flipside.Checks -- motion
+dotnet run -c Release --project tests/Flipside.Checks -- frame-rate
 dotnet run -c Release --project tests/Flipside.Gpu.Checks
 ```
 
@@ -271,6 +272,7 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - 同一比赛帧的画面对照。 [截图测试](tools/reference_images/README.md)
 - 本机双端、延迟和断线测试。 [联机测试](tests/Flipside.Checks/ONLINE.md)
 - Windows 真窗口截图和显存用量。 [实机检查](tests/Flipside.Residency.Checks/README.md)
+- `frame-rate` 在无窗口环境中点击设置按钮，以模拟时间验证绘制上限、固定逻辑步长、后台更新和重启后恢复偏好。设备上的实际刷新率需要单独测量。
 
 ### 比赛性能对照
 

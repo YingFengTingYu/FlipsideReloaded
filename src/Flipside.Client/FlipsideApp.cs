@@ -77,6 +77,7 @@ public sealed partial class FlipsideApp : Application
     protected override void OnInitialize()
     {
         RunWhenInactive = FrameLimit > 0;
+        LoadFrameRate();
         LoadPreferences();
         LoadTouchLayouts();
         string culture = OnlineStrings.CultureFor(GetSystemLanguage());
@@ -124,6 +125,8 @@ public sealed partial class FlipsideApp : Application
 
     private void UpdateGame()
     {
+        if (screen == "settings" && displayedRateState != Presentation.Status.State)
+            menus.Refresh();
         string? action = pendingAction;
         pendingAction = null;
         if (action is not null && !HandleLocalRaceLoadAction(action))
@@ -430,6 +433,9 @@ public sealed partial class FlipsideApp : Application
                 SavePreferences();
                 menus.Refresh();
                 break;
+            case "frame-rate":
+                CycleFrameRate();
+                break;
             case "smooth":
                 smoothRendering = !smoothRendering;
                 if (race is not null)
@@ -628,6 +634,8 @@ public sealed partial class FlipsideApp : Application
             return new ScreenItemOverride(Label: onlineStrings["pause.leave"]);
         if (item.Action == "smooth")
             return new ScreenItemOverride(Label: onlineStrings[smoothRendering ? "motion.on" : "motion.off"]);
+        if (item.Action == "frame-rate")
+            return new ScreenItemOverride(Label: FrameRateLabel());
         if (CustomizeTouchSettings(item) is { } touchSetting)
             return touchSetting;
         if (item.Action == "music")
