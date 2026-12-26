@@ -106,6 +106,14 @@ public sealed class AssetBank : IDisposable
     private int nextCompositeTexture;
     private int cachedPixelCount;
     private int readbackPixelCount;
+    private GraphicsMemoryPressure memoryPressure;
+    private long lastReadbackFrame;
+    private int SpritePixelBudget => memoryPressure switch
+    {
+        GraphicsMemoryPressure.High => CpuPixelBudget / 2,
+        GraphicsMemoryPressure.OverBudget => CpuPixelBudget / 4,
+        _ => CpuPixelBudget
+    };
     private (string Name, int? Track) scene;
     private long frame;
     private long usageTime = Stopwatch.GetTimestamp();
@@ -254,18 +262,39 @@ public sealed class AssetBank : IDisposable
             sceneChangedAt = usageTime;
             sceneVersion++;
         }
-        if (usageTime < nextSweep)
+        var pressure = resources.MemoryPressure;
+        bool increased = pressure > memoryPressure;
+        memoryPressure = pressure;
+        bool constrained = pressure != GraphicsMemoryPressure.Normal;
+        if (increased)
+            TrimSpritePixels(SpritePixelBudget);
+        // A readback page can be 16 MiB. Cropped sprites never reference its array.
+        // Reuse the page during continuous software composition to avoid per-frame allocations.
+        if (constrained && cpuPages.Count != 0 && (increased || frame - lastReadbackFrame > 1))
+        {
+            cpuPages.Clear();
+            pixelRecency.Clear();
+            readbackPixelCount = 0;
+        }
+        if (!increased && usageTime < nextSweep)
             return;
         nextSweep = usageTime + SweepInterval;
 
         bool sceneSettled = usageTime - sceneChangedAt >= SceneGrace;
+        long idleLimit = pressure switch
+        {
+            GraphicsMemoryPressure.High => IdleGrace / 4,
+            GraphicsMemoryPressure.OverBudget => SceneGrace,
+            _ => IdleGrace
+        };
         foreach (var (resource, entry) in images)
         {
             // Protect the prior draw and allow brief transitions to reuse warm leases.
             if (frame - entry.LastFrame <= 1)
                 continue;
             long age = usageTime - entry.LastUsedAt;
-            if (age >= IdleGrace || (sceneSettled && entry.SceneVersion != sceneVersion && age >= SceneGrace))
+            if (age >= idleLimit ||
+                (entry.SceneVersion != sceneVersion && (constrained || (sceneSettled && age >= SceneGrace))))
                 expiredImages.Add(resource);
         }
         // Older runtimes invalidate a dictionary enumerator on removal.
@@ -348,16 +377,24 @@ public sealed class AssetBank : IDisposable
         if (page.SwapRedBlue)
             SpritePixels.ConvertFromUpload(cropped);
         SpritePixels owned = new(width, height, cropped, width, 0, 0);
-        while (spriteRecency.Last is { } oldest && cachedPixelCount > CpuPixelBudget - cropped.Length)
+        if (cropped.Length <= SpritePixelBudget)
+        {
+            TrimSpritePixels(SpritePixelBudget - cropped.Length);
+            sourcePixels.Add(resource, new PixelEntry(owned, spriteRecency.AddFirst(resource)));
+            cachedPixelCount += cropped.Length;
+        }
+        return owned;
+    }
+
+    private void TrimSpritePixels(int limit)
+    {
+        while (spriteRecency.Last is { } oldest && cachedPixelCount > limit)
         {
             SpritePixels retired = sourcePixels[oldest.Value].Sprite;
             cachedPixelCount -= retired.Width * retired.Height;
             sourcePixels.Remove(oldest.Value);
             spriteRecency.RemoveLast();
         }
-        sourcePixels.Add(resource, new PixelEntry(owned, spriteRecency.AddFirst(resource)));
-        cachedPixelCount += cropped.Length;
-        return owned;
     }
 
     private static Image FindPixelPage(Image source, out int x, out int y)
@@ -373,6 +410,7 @@ public sealed class AssetBank : IDisposable
         if (unreadablePages.Contains(source))
             return null;
 
+        lastReadbackFrame = frame;
         if (cpuPages.TryGetValue(source, out LinkedListNode<PixelPage>? cached))
         {
             if (!ReferenceEquals(pixelRecency.First, cached))

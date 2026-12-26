@@ -4,6 +4,7 @@
     <WindEnginePublishContentArchive Condition="'$(RuntimeIdentifier)' == '' and ($([MSBuild]::IsOSPlatform('Windows')) or $([MSBuild]::IsOSPlatform('Linux')))">true</WindEnginePublishContentArchive>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Flipside.Residency.Checks/AtlasSnapshot.cs" Link="AtlasSnapshot.cs" />
     <None Update="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Flipside.Client/Flipside.Client.csproj" />
     <ProjectReference Include="../../tools/Flipside.Server/Flipside.Server.csproj" />

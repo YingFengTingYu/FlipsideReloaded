@@ -232,6 +232,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 本地与联机比赛共用开场预载。游戏按实际视口收集各分屏的可见精灵、HUD 字形和可用的特效定义，优先级为 High。启用音频时还以 Normal 优先级准备比赛音乐、倒计时和起跑提示。预载共享每帧 3 ms 的软预算，单个资源上传可能超过预算。联机在预载完成后才发送 Ready。首帧绘制后释放临时租约，常用资源由正常的精灵、音乐和声音缓存接管。
 
+每次绘制前读取 WindEngine 汇总的内存压力。Normal、High 和 OverBudget 下，软件合成的精灵像素缓存上限分别为 32、16 和 8 MiB，闲置精灵的保留时间分别为 12、3 和 0.75 秒。压力升高时清理整页回读缓存，保留前一帧使用的精灵。压力恢复正常后按需重新填充。
+
 各平台将资源平台名传给 `Flipside.Game`。共享配置位于 `assets/wind.profiles.json`，未匹配时沿用清单默认值。可用 `-p:WindEngineResourceProfile=<名称>` 显式选择配置。构建后检查游戏项目中间目录 `wind/platform-<平台>/inputs.list` 或 `wind/profile-<名称>/inputs.list` 中的打包参数。使用外部素材目录时请一起复制共享配置。
 
 游戏资源位于 `assets/`。`sprites.json` 中每个精灵帧包含相对路径及 `x`、`y` 偏移。修改资源目录或登记内容后，运行 `python tools/content/build_manifest.py` 更新清单和索引。可用 `-p:FlipsideContentRoot=<目录>` 指定其他资源目录，清单生成器也接受该目录作为参数。 [着色器构建](assets/effects/README.md)
@@ -270,6 +272,7 @@ dotnet run -c Release --project tests/Flipside.Checks -- languages
 dotnet run -c Release --project tests/Flipside.Checks -- motion
 dotnet run -c Release --project tests/Flipside.Checks -- frame-rate
 dotnet run -c Release --project tests/Flipside.Checks -- opening
+dotnet run -c Release --project tests/Flipside.Checks -- pressure
 dotnet run -c Release --project tests/Flipside.Gpu.Checks
 ```
 
@@ -279,6 +282,7 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - Windows 真窗口截图和显存用量。 [实机检查](tests/Flipside.Residency.Checks/README.md)
 - `frame-rate` 在无窗口环境中点击设置按钮，以模拟时间验证绘制上限、固定逻辑步长、后台更新和重启后恢复偏好。设备上的实际刷新率需要单独测量。
 - `opening` 在极小预算下验证取消、调整视口、超预算时继续准备必需资源及首帧释放。联机测试 `online` 另外检查 Ready 的发送时机。
+- `pressure` 在无窗口驱动上检查 CPU 缓存收缩和恢复，同时确认只在 CPU 上加载的图集不会计入设备驻留量。
 
 ### 比赛性能对照
 

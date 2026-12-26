@@ -50,7 +50,11 @@ $baselineProbe = Join-Path $test 'bin/Release/net10.0-windows/Flipside.Residency
 & ./tests/Flipside.Residency.Checks/Measure.ps1 -Probe $baselineProbe -OutputDirectory $before
 ```
 
-### Release 实测
+探针通过 `Diagnostics.CaptureSnapshot()` 区分已加载页 `AtlasPages` 和有设备副本的 `ResidentAtlasPages`。按物理页汇总 `ResidentTextureBytes` 得到 `ResidentAtlasBytes`，同一图集的子图不重复计数。`ResidentAtlasBytesDelta` 是本次与前次快照的差值，首次为 null。另记录预载租约数 `PreloadLeases` 和压力等级 `MemoryPressure`。Wind 提供的是设备分配估算，进程占用另看 DXGI 和 WDDM。
+
+### 历史 Release 实测
+
+下表的图集像素估算沿用旧探针的每像素 4 字节算法。新探针已改用上述驻留字节，压缩或尚未上传的页面不能与旧值直接比较。
 
 Intel Arc 140V，驱动 32.0.101.8132，D3D11 功能级别 11.0，550×400。改动后采样采用同一版本，仅替换租约管理和帧边界调用。数字为阶段抽样。
 

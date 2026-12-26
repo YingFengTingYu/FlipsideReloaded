@@ -1,4 +1,5 @@
 using WindEngine.Input;
+using WindEngine.Diagnostics;
 using WindEngine.Graphics.Direct3D11;
 using WindEngine.Graphics.Rendering;
 using System.Collections;
@@ -49,6 +50,7 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
     private readonly Dictionary<string, IReadOnlySet<string>> spriteIds = new(StringComparer.Ordinal);
     private IReadOnlySet<string> previousSpriteIds = new HashSet<string>(StringComparer.Ordinal);
     private IReadOnlyDictionary<string, long> previousPages = new Dictionary<string, long>(StringComparer.Ordinal);
+    private DiagnosticsSnapshot? previousSnapshot;
     private FlipsideApp app = null!;
     private TimeSpan enteredStep;
     private bool entered;
@@ -173,18 +175,19 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
         int imageEntries = 0;
         int imageLeases = 0;
         int atlasLeases = 0;
-        long atlasBytes = 0;
+        var snapshot = app.Diagnostics.CaptureSnapshot();
+        var atlas = AtlasSnapshot.Measure(snapshot, previousSnapshot);
+        previousSnapshot = snapshot;
         var pages = new SortedDictionary<string, long>(StringComparer.Ordinal);
-        foreach (var item in app.Resources.CaptureResidency(AssetBank.PackageName))
+        foreach (var item in snapshot.Resources)
         {
-            if (item.LeaseCount == 0 || item.Type != "wind.image") continue;
+            if (item.Id.Package != AssetBank.PackageName || item.LeaseCount == 0 || item.Type != "wind.image") continue;
             imageEntries++;
             imageLeases += item.LeaseCount;
             if (item.Id.Name.StartsWith("SpriteAtlasPage", StringComparison.Ordinal) && item.IsLoaded)
             {
                 pages.Add(item.Id.Name, item.LastLoadOrder);
                 atlasLeases += item.LeaseCount;
-                atlasBytes += (long)item.TextureWidth * item.TextureHeight * 4;
             }
         }
         var bank = (AssetBank?)Bank.GetValue(app);
@@ -201,7 +204,9 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
         previousPages = pages;
         (ulong? local, ulong? nonLocal) = DxgiUsage.Read(native);
         var result = new ResidencySample(stage, DateTimeOffset.UtcNow, timer.Elapsed.TotalSeconds,
-            sprites.Count, imageEntries, imageLeases, atlasLeases, pages.Keys.ToArray(), atlasBytes, local, nonLocal,
+            sprites.Count, imageEntries, imageLeases, atlasLeases, pages.Keys.ToArray(),
+            atlas.Pages, atlas.Bytes, atlas.BytesDelta, atlas.PreloadLeases, app.Resources.MemoryPressure.ToString(),
+            local, nonLocal,
             cpuSpriteBytes, cpuAtlasBytes, retiredSprites, retiredPages);
         Console.WriteLine(JsonSerializer.Serialize(result));
     }
@@ -228,7 +233,8 @@ internal sealed class ResidencyScenario(bool requireRelease) : IInputSource
 
 internal sealed record ResidencySample(string Stage, DateTimeOffset Utc, double ElapsedSeconds, int SpriteLeases,
     int WindImageEntries, int WindImageLeases, int WindAtlasLeases, IReadOnlyList<string> AtlasPages,
-    long AtlasRgbaBytes, ulong? DxgiLocalBytes, ulong? DxgiNonLocalBytes,
+    IReadOnlyList<string> ResidentAtlasPages, long ResidentAtlasBytes, long? ResidentAtlasBytesDelta,
+    int PreloadLeases, string MemoryPressure, ulong? DxgiLocalBytes, ulong? DxgiNonLocalBytes,
     long CpuOwnedSpriteBytes, long CpuCachedAtlasBytes,
     int RetiredSpriteLeasesSincePreviousSample, int RetiredAtlasPagesSincePreviousSample);
 

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Flipside.Checks" />
     <ProjectReference Include="../Flipside.Game/Flipside.Game.csproj" />
     <ProjectReference Include="../Flipside.Network/Flipside.Network.csproj" />
     <PackageReference Include="WindEngine" Version="$(WindEngineVersion)" />
