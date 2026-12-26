@@ -12,6 +12,7 @@ using System.Text.Json;
 using WindEngine;
 using WindEngine.Assets;
 using WindEngine.Resources;
+using WindEngine.Resources.Loading;
 using WindEngine.Textures;
 
 namespace Flipside.Client.Presentation;
@@ -124,6 +125,12 @@ public sealed class AssetBank : IDisposable
     }
 
     public AssetAudio Audio { get; }
+
+    internal void PreloadSprite(RacePreload preload, SpriteFrame frame)
+    {
+        if (frame.ImageResource is string name)
+            preload.Add(resources.Get<Image>(new ResourceId(PackageName, name)), ResourceLoadPriority.High);
+    }
 
     internal ResourceLease<RenderEffectDefinition>? LoadRaceEffects()
     {

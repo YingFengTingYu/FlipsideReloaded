@@ -77,6 +77,7 @@ public sealed partial class FlipsideApp : Application
     protected override void OnInitialize()
     {
         RunWhenInactive = FrameLimit > 0;
+        Resources.PreloadFrameBudget = TimeSpan.FromMilliseconds(3);
         LoadFrameRate();
         LoadPreferences();
         LoadTouchLayouts();
@@ -237,7 +238,12 @@ public sealed partial class FlipsideApp : Application
             renderer.DrawTitle(graphics, titleDemo.CommandsFor(bounds.Width, bounds.Height, alpha), bounds);
         }
         else if (screen != "touch-layout" && race is not null)
+        {
             renderer.Draw(graphics, race, viewport, interpolateLastTick ? (float)interpolation : 1);
+            // A rematch can still draw the previous race while waiting for the peer.
+            if (raceOpening is not null && pendingRaceLoad is null && preparedOnlineRace is null)
+                ReleaseRaceOpening();
+        }
         if (screen == "race" && ShowTouchControls)
             DrawTouchControls(graphics);
 #if FLIPSIDE_SWITCH_REPLAY

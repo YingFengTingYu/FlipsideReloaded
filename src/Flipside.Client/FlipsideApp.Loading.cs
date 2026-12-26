@@ -1,6 +1,10 @@
 using System.Diagnostics;
+using Flipside.Client.Presentation;
 using Flipside.Game;
 using Flipside.Network;
+using WindEngine.Graphics.Rendering;
+using WindEngine.Resources;
+using WindEngine.Resources.Loading;
 
 namespace Flipside.Client;
 
@@ -8,6 +12,7 @@ public sealed partial class FlipsideApp
 {
     private RaceLoad? pendingRaceLoad;
     private Task? retiredRaceBuild;
+    private RacePreload? raceOpening;
 
     private bool IsLoadingLocalRace => pendingRaceLoad is { Peer: null };
 
@@ -105,14 +110,36 @@ public sealed partial class FlipsideApp
                 return false;
         }
 
-        pendingRaceLoad = null;
         try
         {
-            ready = request.Worker is { } work ? work.GetAwaiter().GetResult() : request.Construct();
+            request.Worker ??= Task.FromResult(request.Construct());
+            RaceSession session = request.Worker.GetAwaiter().GetResult();
+            if (raceOpening is null)
+            {
+                raceOpening = new RacePreload();
+                assets.Audio.PrepareOpening(raceOpening, musicEnabled, soundEnabled);
+                if (EnableRaceGpuEffects && Render.SupportsRenderEffects && Render.RenderDevice.SupportsRenderEffects &&
+                    Resources.TryGet<RenderEffectDefinition>(new ResourceId(AssetBank.PackageName, "RaceSpriteEffects"), out var effects))
+                    raceOpening.Add(effects, ResourceLoadPriority.High);
+            }
+            if (request.PreparedViewport != viewport)
+            {
+                renderer.PrepareOpening(raceOpening, session, viewport);
+                request.PreparedViewport = viewport;
+            }
+            if (!raceOpening.Advance())
+                return false;
+
+            // The first draw and PlayMusic take normal leases. Countdown cues
+            // start later, so retain them in the ordinary sound cache now.
+            assets.Audio.KeepStartCues();
+            pendingRaceLoad = null;
+            ready = session;
         }
         catch (Exception failure)
         {
             error = failure;
+            CancelRaceLoad();
         }
 
         return true;
@@ -120,6 +147,7 @@ public sealed partial class FlipsideApp
 
     private void CancelRaceLoad()
     {
+        ReleaseRaceOpening();
         var work = pendingRaceLoad?.Worker;
         pendingRaceLoad = null;
         if (work is null)
@@ -146,6 +174,13 @@ public sealed partial class FlipsideApp
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default
         );
+    }
+
+    private void ReleaseRaceOpening()
+    {
+        var opening = raceOpening;
+        raceOpening = null;
+        opening?.Dispose();
     }
 
     private async Task ReportRaceLoadErrorAsync(Exception error)
@@ -175,6 +210,7 @@ public sealed partial class FlipsideApp
         public bool ResetScore { get; } = resetScore;
         public LockstepClient? Peer { get; } = peer;
         public Task<RaceSession>? Worker { get; set; }
+        public GameViewport? PreparedViewport { get; set; }
         public bool BrowserFrameQueued { get; set; }
         public bool BrowserFrameReached { get; set; }
 

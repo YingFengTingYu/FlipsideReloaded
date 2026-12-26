@@ -4,6 +4,7 @@ using WindEngine.Graphics.Rendering;
 using System.Diagnostics;
 using System.Reflection;
 using Flipside.Client;
+using Flipside.Client.Presentation;
 using Flipside.Game;
 using Flipside.Network;
 using Flipside.Server;
@@ -35,7 +36,18 @@ internal static partial class OnlineChecks
             guest.PreparePortrait(address);
             host.Connect(hosting: true);
             WaitFor(() => host.Connection?.State == LockstepState.WaitingForOpponent);
+            var budget = host.App.Resources.PreloadFrameBudget;
+            host.App.Resources.PreloadFrameBudget = TimeSpan.FromTicks(1);
             guest.Connect(hosting: false);
+            bool Preloading() => host.App.Resources.CaptureResidency(AssetBank.PackageName).Any(r => r.PreloadLeaseCount > 0);
+            WaitFor(() => Preloading() || host.Connection?.State == LockstepState.WaitingForReady);
+            if (!Preloading() || host.Connection?.State != LockstepState.PreparingRace)
+                throw new InvalidOperationException("Ready was sent before opening assets finished loading.");
+            host.App.Resources.PreloadFrameBudget = budget;
+            // Hold the guest in the lobby until the host has finished local preparation.
+            WaitFor(() => host.Connection?.State == LockstepState.WaitingForReady);
+            if (Preloading() || host.Session is not null)
+                throw new InvalidOperationException("Incorrect preload state while waiting for the other player.");
             var samples = new Dictionary<int, uint>[2] { [], [] };
             var timer = Stopwatch.StartNew();
             int matches = 0;

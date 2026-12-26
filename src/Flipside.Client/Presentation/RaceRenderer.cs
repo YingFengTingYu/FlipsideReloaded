@@ -37,24 +37,24 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             (Width, Height) = bank.SpriteSize(frame);
         }
 
-        public bool Outside(DrawingContext graphics, in RaceDraw command)
+        public bool Outside(FRect clip, in RaceDraw command, float translateX = 0, float translateY = 0)
         {
-            float x = command.X + graphics.TransX;
-            float y = command.Y + graphics.TransY;
+            float x = command.X + translateX;
+            float y = command.Y + translateY;
             if (command.Rotation == 0 && command.LightRadius <= 0)
             {
                 float left = x + Frame.OffsetX * command.ScaleX;
                 float top = y + Frame.OffsetY * command.ScaleY;
                 float right = left + Width * command.ScaleX;
                 float bottom = top + Height * command.ScaleY;
-                return OutsideClip(graphics.ClippingRectangle, MathF.Min(left, right), MathF.Min(top, bottom),
+                return OutsideClip(clip, MathF.Min(left, right), MathF.Min(top, bottom),
                     MathF.Max(left, right), MathF.Max(top, bottom));
             }
             // Include the registration point for a glow that shrinks with coverage.
             float dx = MathF.Max(MathF.Abs(Frame.OffsetX), MathF.Abs(Frame.OffsetX + Width)) * MathF.Abs(command.ScaleX);
             float dy = MathF.Max(MathF.Abs(Frame.OffsetY), MathF.Abs(Frame.OffsetY + Height)) * MathF.Abs(command.ScaleY);
             float radius = dx + dy;
-            return OutsideClip(graphics.ClippingRectangle, x - radius, y - radius, x + radius, y + radius);
+            return OutsideClip(clip, x - radius, y - radius, x + radius, y + radius);
         }
     }
 
@@ -75,6 +75,32 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     {
         ArgumentNullException.ThrowIfNull(session);
         Draw(graphics, session.DrawList(0), session.PlayerViews == 2 ? session.DrawList(1) : null);
+    }
+
+    internal void PrepareOpening(RacePreload preload, RaceSession session, GameViewport viewport)
+    {
+        // Use the same camera, culling and numbered sprite/glyph resolution as Draw.
+        // The world list also contains off-screen scenery that must stay lazy.
+        bool split = session.PlayerViews == 2;
+        for (int seat = 0; seat < session.PlayerViews; seat++)
+        {
+            Rect pane = viewport.GetRacePane(seat, split);
+            var clip = new FRect(0, 0, pane.Width, pane.Height);
+            var (commands, hud, _) = session.DrawLayers(seat, 1, pane.Width, split ? pane.Height + 1 : pane.Height);
+            for (int i = 0; i < commands.Count; i++)
+            {
+                RaceDraw command = commands[i];
+                if (command.IsLine || !(command.Opacity > 0)) continue;
+                if (command.Text is string text)
+                {
+                    foreach (char character in text)
+                        if (GetGlyph(command.Sprite, character) is { } glyph)
+                            assets.PreloadSprite(preload, glyph.Frame);
+                }
+                else if (TryGetSprite(command.Sprite, out var sprite) && (i >= hud || !sprite.Outside(clip, command)))
+                    assets.PreloadSprite(preload, sprite.Frame);
+            }
+        }
     }
 
     internal void Draw(DrawingContext graphics, RaceSession session, GameViewport viewport, float interpolation = 1)
@@ -295,7 +321,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
         {
             DrawText(graphics, command, text, remember || command.Lighten, effects);
         }
-        else if (TryGetSprite(command.Sprite, out SpriteInfo sprite) && !sprite.Outside(graphics, command))
+        else if (TryGetSprite(command.Sprite, out SpriteInfo sprite) &&
+            !sprite.Outside(graphics.ClippingRectangle, command, graphics.TransX, graphics.TransY))
         {
             if (command.LightRadius > 0 && effects is null)
             {
@@ -485,8 +512,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
 
     private bool ResolveGlyph(string prefix, char character, out SpriteFrame glyph)
     {
-        if (assets.TrySampleFrame(prefix + character, 0, out glyph) ||
-            assets.TrySampleFrame(prefix + ((int)character).ToString(CultureInfo.InvariantCulture), 0, out glyph))
+        if (assets.TryDescribeFrame(prefix + character, 0, out glyph) ||
+            assets.TryDescribeFrame(prefix + ((int)character).ToString(CultureInfo.InvariantCulture), 0, out glyph))
         {
             return true;
         }
@@ -504,7 +531,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             '\'' => "APOSTROPHE",
             _ => null
         };
-        return alias is not null && assets.TrySampleFrame(prefix + alias, 0, out glyph);
+        return alias is not null && assets.TryDescribeFrame(prefix + alias, 0, out glyph);
     }
 
     // Keep a pixel of slack for fractional coordinates at the clip boundary.

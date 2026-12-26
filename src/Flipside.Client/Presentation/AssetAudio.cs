@@ -2,6 +2,7 @@ using WindEngine.Audio;
 using WindEngine.Audio.Playback;
 using WindEngine;
 using WindEngine.Resources;
+using WindEngine.Resources.Loading;
 
 namespace Flipside.Client.Presentation;
 
@@ -43,6 +44,37 @@ public sealed class AssetAudio : IDisposable
         if (service is not null) service.MusicVolume = Normalize(volume);
     }
 
+    private static readonly string[] StartCues = ["threetwoone", "go"];
+
+    internal void PrepareOpening(RacePreload preload, bool enableMusic, bool enableSound)
+    {
+        if (service is null) return;
+        if (enableMusic && musicCues.TryGetValue("game", out var track))
+            preload.Add(resources.Get<MusicTrack>(track), ResourceLoadPriority.Normal);
+        if (enableSound)
+            foreach (var cue in StartCues)
+                if (soundCues.TryGetValue(cue, out var id))
+                    preload.Add(resources.Get<SoundClip>(id), ResourceLoadPriority.Normal);
+    }
+
+    internal void KeepStartCues()
+    {
+        if (service is null) return;
+        foreach (var cue in StartCues)
+            if (soundCues.TryGetValue(cue, out var id) && resources.Get<SoundClip>(id).CaptureResidency().IsLoaded)
+                GetSound(id);
+    }
+
+    private SoundClip GetSound(ResourceId id)
+    {
+        if (!sounds.TryGetValue(id, out var clip))
+        {
+            clip = resources.Get<SoundClip>(id).Load();
+            sounds.Add(id, clip);
+        }
+        return clip.Value;
+    }
+
     public bool PlaySound(string cue, double volume = 1)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -51,12 +83,7 @@ public sealed class AssetAudio : IDisposable
             return false;
         }
 
-        if (!sounds.TryGetValue(id, out var clip))
-        {
-            clip = resources.Get<SoundClip>(id).Load();
-            sounds.Add(id, clip);
-        }
-        var voice = clip.Value.CreateInstance();
+        var voice = GetSound(id).CreateInstance();
         voices.RemoveAll(static voice => voice.IsReleased());
         if (voice is null)
         {
