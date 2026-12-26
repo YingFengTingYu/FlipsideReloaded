@@ -146,6 +146,8 @@ pwsh -File scripts/publish.ps1 visionOS -RuntimeIdentifier visionos-arm64 -Prope
 
 ## PS4 客户端
 
+GitHub Actions 在 Windows x64 上构建普通版 PKG。CI 检查 OpenOrbis 静态审计结果、包哈希、Title ID、可执行文件、图标和资源目录，再将 `Flipside-ps4-x64.pkg` 上传到 `package-ps4-x64`。标签发布时，同一文件会加入 Release 和 `SHA256SUMS`。
+
 Windows x64 使用 [NativeAOT_OpenOrbis 11.0.1-preview.4](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/releases/tag/v11.0.1-preview.4)。准备 PowerShell 7.3 以上、.NET 8 和 10 的引用包、.NET 11.0.101 SDK。项目默认从 NuGet.org 还原 `WindEngine.Platforms.PS4.Homebrew` 和 GNM 驱动。
 
 已安装系统 workload 时，直接在普通 PowerShell 里从 Flipside 根目录运行下方命令。首次安装请按[系统安装说明](https://github.com/YingFengTingYu/NativeAOT_OpenOrbis/tree/v11.0.1-preview.4#readme)在管理员 PowerShell 运行发布包的 `./install-openorbis.ps1 -System`。该版本的 `dotnet workload list` 显示 `openorbis 11.0.1/11.0.100`，实际 SDK 包版本为 `11.0.1-preview.4`。

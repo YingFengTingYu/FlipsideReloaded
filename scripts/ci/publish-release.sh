@@ -10,6 +10,7 @@ packages=(
   Flipside-win-legacy.zip
   Flipside-wp7.xap
   Flipside-vita-arm.vpk
+  Flipside-ps4-x64.pkg
   Flipside-linux-x64.tar.gz
   Flipside-linux-arm64.tar.gz
   Flipside-linux-riscv64.tar.gz

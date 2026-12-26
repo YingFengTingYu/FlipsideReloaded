@@ -16,6 +16,7 @@
 | Windows Legacy（x86、x64） | `package-win-legacy` | 启用 .NET Framework 3.5，完整解压 `Flipside-win-legacy.zip` 后运行 `Flipside.exe`。 |
 | Windows Phone 7.1 | `package-wp7` | 用兼容的部署工具安装 `Flipside-wp7.xap`。 |
 | PS Vita | `package-vita-arm` | 在支持自制软件的设备上安装 `Flipside-vita-arm.vpk`。 |
+| PS4 社区版 | `package-ps4-x64` | 用支持自制软件的工具安装 `Flipside-ps4-x64.pkg`。真机尚未验证。 |
 | Linux（glibc） | `package-linux-<架构>` | 选择 x64、ARM64、RISC-V64 或 LoongArch64 的包。解压后运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |
 | Linux（musl） | `package-linux-musl-<架构>` | 选择对应架构的 musl 包。解压后的运行方式相同。 |
 | Nintendo Switch | `package-switch-arm64` | 将 `Flipside-switch-arm64.nro` 放入 SD 卡的 `switch/org.windengine.flipside/`，从 Homebrew Menu 启动。 |
@@ -34,7 +35,7 @@ Switch 默认以 720p 渲染。要启用 **1080p**，在 SD 卡上创建空文�
 
 Windows Phone 7.1 版仍在试验中，目前已在 WPR 兼容层验证启动和菜单操作。开发者可参阅 [Windows Legacy](DEVELOPMENT.md#windowslegacy-客户端)、[WP7](DEVELOPMENT.md#windows-phone-71-客户端) 和 [PS Vita](platforms/Flipside.Vita.Homebrew/README.md) 的构建说明。
 
-PS4 社区版按[本地构建说明](DEVELOPMENT.md#ps4-客户端)生成 `Flipside.PS4.Homebrew.pkg` 或 `eboot.bin` 和资源。shadPS4 已验证离线双人回放和[本机联机测试](DEVELOPMENT.md#在本机验证-ps4-联机)。联机需要 SDK 运行器的 `-HostEntropy`，仅供可信本机测试，直接用模拟器打开游戏时只建议离线游玩。真机未验证，暂未提供自动下载包。
+PS4 社区版也可按[本地构建说明](DEVELOPMENT.md#ps4-客户端)生成 `Flipside.PS4.Homebrew.pkg` 或 `eboot.bin` 和资源。shadPS4 已验证离线双人回放和[本机联机测试](DEVELOPMENT.md#在本机验证-ps4-联机)。联机需要 SDK 运行器的 `-HostEntropy`，仅供可信本机测试，直接用模拟器打开游戏时只建议离线游玩。
 
 ## 怎么开车
 
