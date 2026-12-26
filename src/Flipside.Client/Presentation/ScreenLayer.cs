@@ -116,7 +116,9 @@ public sealed partial class ScreenLayer : IDisposable
         }
         if (extra is not null)
             items = [.. items, extra];
-        var nextViewport = new Viewport { Layout = UiLayoutSpec.Fill(), Fade = fade, Preview = preview };
+        // The race uses Start/Select directly, and has no focusable menu.
+        var nextViewport = new Viewport(screenName is "race" or "title" or "mtv" or "nitrome" ? null : activate)
+            { Layout = UiLayoutSpec.Fill(), Fade = fade, Preview = preview };
         if (preview is not null)
             nextViewport.AddChild(preview);
         var nextViews = new ItemView[items.Length];
@@ -382,12 +384,20 @@ public sealed partial class ScreenLayer : IDisposable
         );
     }
 
-    private sealed class Viewport : UiNode
+    private sealed class Viewport(Action<string>? navigate) : UiNode
     {
         public UiNode? Preview { get; init; }
         public float Fade { get; set; }
         public UiRect VisibleBounds { get; set; }
         public bool DimBackground { get; set; }
+
+        protected override bool OnCommand(UiInputRouter inputRouter, UiCommand command)
+        {
+            if (navigate is null || command is not (UiCommand.Back or UiCommand.Cancel))
+                return base.OnCommand(inputRouter, command);
+            navigate("back");
+            return true;
+        }
 
         protected override void DrawChildren(DrawingContext g)
         {

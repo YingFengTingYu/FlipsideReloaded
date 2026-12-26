@@ -11,6 +11,7 @@ internal static class GamepadChecks
 
     public static void Run()
     {
+        CheckBackNavigation();
         var registry = new MemoryRegistry();
         var input = new TestInput { SupportsGamepadVibration = true };
         registry.SetInt("flipside.gamepadDeadZone", 100);
@@ -100,6 +101,35 @@ internal static class GamepadChecks
         ClickMenu(player, input, "pause");
         Check(input.Vibrations.Last() is { Device: 13, Duration: { Ticks: 0 } }, "pause stops rumble");
         Console.WriteLine("PASS controller settings, dead zones, split input, jumps, landings, disconnect and pause.");
+    }
+
+    private static void CheckBackNavigation()
+    {
+        var input = new TestInput();
+        using var app = Create(new MemoryRegistry(), input);
+        void Pad(InputGamePadButtons buttons)
+        {
+            input.Gamepads = new(new InputGamePadState(8, buttons, default));
+            for (int i = 0; i < 26; i++) app.Tick(TimeSpan.FromMilliseconds(40));
+        }
+        Click(app, input, 275, 200);
+        ClickMenu(app, input, "settings");
+        ClickMenu(app, input, "touch-layout");
+        Pad(0);
+        Pad(InputGamePadButtons.B);
+        Check(LayoutChecks.FindMenuNode(app, "settings.back").Node.Visible, "held Back exits just one page");
+        Pad(0);
+        Pad(InputGamePadButtons.B);
+        ClickMenu(app, input, "play");
+        Pad(0);
+        ClickMenu(app, input, "double");
+        Pad(0);
+        Pad(InputGamePadButtons.B);
+        Check(LayoutChecks.FindMenuNode(app, "single").Node.Visible, "Back from track selection");
+        Pad(0);
+        Check(app.UI.HandleBackButtonPress(), "route a platform Back command to the menu");
+        Pad(0);
+        Check(LayoutChecks.FindMenuNode(app, "play").Node.Visible, "Back from mode selection");
     }
 
     private static void Check(bool passed, string message)
