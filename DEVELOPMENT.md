@@ -87,9 +87,9 @@ dotnet publish "$app" -c Release -r ioslegacy-arm64
 
 ## visionOS 客户端
 
-在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.2（含 visionOS 27.2 SDK）、arm64 .NET 10 SDK 和 11.0.100 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。
+在 Apple 芯片 Mac 上安装 Git、PowerShell 7.2+、Python 3.9+、Xcode 27.3（含 visionOS 27.3 SDK）、arm64 .NET 10 SDK 和 11.0.101 SDK。两个 .NET SDK 装在同一个目录，资源工具使用 .NET 10 运行时。用 `xcode-select -p` 检查当前 Xcode。运行游戏还需要 Xcode 的 visionOS 模拟器运行时。
 
-在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.2.294 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.2.294-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。安装只需执行一次，输出目录必须是新的。
+在仓库根目录用 Bash 或 zsh 执行。安装脚本从 [NativeAOT_Apple 27.3.295 Preview 1](https://github.com/YingFengTingYu/NativeAOT_Apple/releases/tag/visionos-27.3.295-preview.1) 下载并校验离线 ZIP，在新目录创建独立 CLI。安装只需执行一次，输出目录必须是新的。
 
 ```sh
 kit="$PWD/artifacts/visionos"
@@ -104,7 +104,7 @@ kit="$PWD/artifacts/visionos"
 source "$kit/dotnet/activate.sh"
 ```
 
-与 Actions 相同的打包入口会生成未签名的模拟器 ZIP 和真机 IPA。CI 从 NuGet.org 还原固定的引擎版本。普通分支构建将两者保存为工作流产物，推送 `v*` 标签时才会将它们与校验清单一起发布。
+与 Actions 相同的打包入口会生成未签名的模拟器 ZIP 和真机 IPA。CI 从 NuGet.org 还原 WindEngine 预览包。当前平台包需要 visionOS 27.3，旧版 27.2 即使还原成功也无法引用宿主程序集。普通分支构建将两者保存为工作流产物，推送 `v*` 标签时才会将它们与校验清单一起发布。
 
 ```sh
 bash scripts/ci/package-apple.sh visionossimulator-arm64 artifacts/packages
