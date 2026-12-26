@@ -698,39 +698,67 @@ public sealed partial class FlipsideApp : Application
             PlayMusic(screen is "race" or "paused" or "onlinepause" ? "game" : "menu");
     }
 
+    private sealed record Preferences(bool Legacy, int Unlocked, byte Flags, int[] Times);
+    private bool canWritePreferences;
+
+    // OpenSave also validates the primary and backup during writes. Decode without
+    // changing live state, and refuse to replace a file from a newer client.
+    private static Preferences? DecodePreferences(ReadOnlyMemory<byte> bytes)
+    {
+        var save = bytes.Span;
+        if (!save.IsEmpty && save[0] > PreferencesVersion)
+            throw new InvalidDataException("Unsupported Flipside preferences version.");
+        if (save.Length != 3 + TrackCount * sizeof(int) || save[0] is not (1 or PreferencesVersion)
+            || save[1] is < 1 or > TrackCount)
+            return null;
+
+        bool legacy = save[0] == 1;
+        var times = new int[TrackCount];
+        for (int index = 0; index < times.Length; index++)
+        {
+            int frames = BinaryPrimitives.ReadInt32LittleEndian(save[(3 + index * sizeof(int))..]);
+            if (frames < 0)
+                return null;
+            // V1 measured completion including the opening and finish delay.
+            times[index] = legacy ? Math.Max(0, frames - LegacyBestTimeOffset) : frames;
+        }
+        return new Preferences(legacy, save[1], save[2], times);
+    }
+
     private void LoadPreferences()
     {
+        if (Storage?.UserData is not { } storage)
+            return;
         try
         {
-            byte[]? save = Storage?.UserData.Read(SaveName);
-            if (save is null || save.Length != 3 + TrackCount * sizeof(int)
-                || save[0] is not (1 or PreferencesVersion))
+            var save = storage.OpenSave(SaveName, DecodePreferences).Read(out _);
+            canWritePreferences = true;
+            if (save is null)
                 return;
-            bool legacy = save[0] == 1;
-            unlocked = Math.Clamp((int)save[1], 1, TrackCount);
-            musicEnabled = (save[2] & 1) != 0;
-            soundEnabled = (save[2] & 2) != 0;
-            smoothRendering = legacy || (save[2] & SmoothRenderingFlag) != 0;
-            fixedStick = !legacy && (save[2] & FixedStickFlag) != 0;
-            for (int index = 0; index < TrackCount; index++)
-            {
-                int frames = Math.Max(0, BinaryPrimitives.ReadInt32LittleEndian(save.AsSpan(3 + index * sizeof(int))));
-                // Version 1 stored completion after the 40-frame finish delay. The HUD
-                // freezes at the finish line and excludes the 120-frame opening.
-                bestFrames[index] = legacy ? Math.Max(0, frames - LegacyBestTimeOffset) : frames;
-            }
-            if (legacy)
+
+            unlocked = save.Unlocked;
+            musicEnabled = (save.Flags & 1) != 0;
+            soundEnabled = (save.Flags & 2) != 0;
+            smoothRendering = save.Legacy || (save.Flags & SmoothRenderingFlag) != 0;
+            fixedStick = !save.Legacy && (save.Flags & FixedStickFlag) != 0;
+            save.Times.CopyTo(bestFrames, 0);
+            if (save.Legacy)
                 SavePreferences();
         }
-        catch (Exception error)
-            when (error is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read Flipside preferences. " + error.Message);
         }
     }
 
+    private static bool IsSaveError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or FormatException or InvalidDataException;
+
     private void SavePreferences()
     {
+        // A transient read error at startup must not turn defaults into a new save.
+        if (!canWritePreferences || Storage?.UserData is not { } storage)
+            return;
         Span<byte> save = stackalloc byte[3 + TrackCount * sizeof(int)];
         save[0] = PreferencesVersion;
         save[1] = (byte)unlocked;
@@ -743,9 +771,9 @@ public sealed partial class FlipsideApp : Application
             );
         try
         {
-            Storage?.UserData.Write(SaveName, save);
+            storage.OpenSave(SaveName, DecodePreferences).Write(save);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not save Flipside preferences. " + error.Message);
         }

@@ -14,6 +14,7 @@ internal static class ScoresChecks
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string Preferences = "flipside.bin";
+    private const string Layout = "touch-layout.bin";
     private const string Board = "scores.txt";
 
     public static void Run()
@@ -37,12 +38,12 @@ internal static class ScoresChecks
         using (var app = CreateApp(data))
         {
             byte[] migrated = data.Files[Preferences];
+            Check(data.Files[Preferences + ".bak"].AsSpan().SequenceEqual(legacy), "migration backs up v1");
             Check(migrated[0] == 2 && migrated[1] == 6 && migrated[2] == 6, "migration preserves unlock and audio flags and enables smoothing");
             Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(3)) == migratedBest,
                 "migration converts completion tick to HUD time");
             Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(7)) == 0, "migration preserves unset time");
-            Action<string> activate = typeof(FlipsideApp).GetMethod("Activate", Private)!
-                .CreateDelegate<Action<string>>(app);
+            var activate = Actions(app);
             Check(Get<bool>(app, "smoothRendering"), "legacy preferences use the new smoothing default");
             activate("smooth");
             Check(data.Files[Preferences][2] == 2, "turning off smoothing preserves audio flags");
@@ -102,8 +103,74 @@ internal static class ScoresChecks
             Check(Get<int[]>(reloaded, "bestFrames")[0] == latestBest, "version 2 time is not migrated again");
             Check(!Get<bool>(reloaded, "smoothRendering"), "disabled smoothing preference survives reload");
         }
-        Console.WriteLine("Score preferences, portrait best time, protected reads, failed writes, and retry passed.");
+        CheckSaveRecovery(data.Files[Preferences], latestBest);
+        Console.WriteLine("Scores, progress and touch layout migration, recovery and write protection passed.");
     }
+
+    private static void CheckSaveRecovery(byte[] preferences, int best)
+    {
+        var data = new ScoresStorage();
+        data.Files[Preferences] = preferences;
+        data.Files[Layout] = new byte[1 + 3 * 4 * sizeof(float)];
+        data.Files[Layout][0] = 1;
+        using (var app = CreateApp(data))
+        {
+            var activate = Actions(app);
+            activate("smooth");
+            activate("settings");
+            activate("touch-layout");
+            activate("touch-larger");
+            activate("touch-save");
+            Check(data.Files[Layout + ".bak"][0] == 1 && data.Files[Layout][17] == 110,
+                "legacy touches default to 100% and retain their prior file");
+            activate("touch-layout");
+            activate("touch-smaller");
+            activate("touch-save");
+        }
+        data.Files[Preferences] = [2];
+        BinaryPrimitives.WriteSingleLittleEndian(data.Files[Layout].AsSpan(1), float.NaN);
+        using (var app = CreateApp(data))
+        {
+            Check(Get<int>(app, "unlocked") == 6 && Get<int[]>(app, "bestFrames")[0] == best,
+                "truncated progress recovers unlocks and times");
+            var activate = Actions(app);
+            activate("smooth");
+            activate("settings");
+            activate("touch-layout");
+            data.FailWrite = Layout;
+            activate("touch-save");
+            Check(Get<bool>(app, "touchLayoutSaveFailed"), "failed layout write remains editable");
+            data.FailWrite = null;
+            activate("touch-save");
+            Check(data.Files[Layout][17] == 110, "invalid coordinate recovers the previous layout");
+            foreach (string file in new[] { Preferences, Layout })
+                Check(data.Files.Keys.Any(key => key.StartsWith(file + ".corrupt-", StringComparison.Ordinal)),
+                    "preserves invalid " + file);
+        }
+        using (var app = CreateApp(data))
+            Check(Get<int>(app, "unlocked") == 6 && Get<int[]>(app, "bestFrames")[0] == best,
+                "a new setting does not erase recovered progress");
+
+        foreach (bool future in new[] { true, false })
+        {
+            data.Files[Preferences] = future ? [99] : preferences;
+            data.Files[Layout] = future ? [99] : data.Files[Layout + ".bak"];
+            byte[] oldSave = data.Files[Preferences], oldLayout = data.Files[Layout];
+            data.FailProfileReads = !future;
+            using var app = CreateApp(data);
+            data.FailProfileReads = false;
+            var activate = Actions(app);
+            activate("smooth");
+            activate("settings");
+            activate("touch-layout");
+            activate("touch-save");
+            Check(data.Files[Preferences] == oldSave && data.Files[Layout] == oldLayout
+                && Get<bool>(app, "touchLayoutSaveFailed"), "protect newer or unreadable files");
+        }
+    }
+
+    private static Action<string> Actions(FlipsideApp app) =>
+        typeof(FlipsideApp).GetMethod("Activate", Private)!.CreateDelegate<Action<string>>(app);
 
     private static void VerifyFailure(FlipsideApp app, ScoresStorage data, byte[] priorBoard, string reason)
     {
@@ -154,16 +221,20 @@ internal static class ScoresChecks
     {
         public readonly Dictionary<string, byte[]> Files = [];
         public bool FailBoardRead;
+        public bool FailProfileReads;
+        public string? FailWrite;
         public Exception? BoardWriteError;
         public int BoardWriteAttempts;
 
         public override byte[] Read(string name) =>
-            name == Board && FailBoardRead
+            (name == Board && FailBoardRead) || (FailProfileReads && name is Preferences or Layout)
                 ? throw new UnauthorizedAccessException("test read permission failure")
                 : Files.GetValueOrDefault(name)!;
 
         public override void Write(string name, ReadOnlySpan<byte> bytes)
         {
+            if (name == FailWrite)
+                throw new IOException("test profile write failure");
             if (name == Board)
             {
                 BoardWriteAttempts++;

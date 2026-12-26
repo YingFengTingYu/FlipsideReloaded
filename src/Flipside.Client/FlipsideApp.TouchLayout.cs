@@ -40,43 +40,60 @@ public sealed partial class FlipsideApp
         };
     }
 
+    private bool canWriteTouchLayouts;
+
+    private static TouchLayout[]? DecodeTouchLayouts(ReadOnlyMemory<byte> file)
+    {
+        var bytes = file.Span;
+        if (bytes.IsEmpty || bytes[0] == 0)
+            return null;
+        if (bytes[0] > TouchLayoutVersion)
+            throw new InvalidDataException("Unsupported Flipside touch layout version.");
+
+        bool legacy = bytes[0] == 1;
+        int recordSize = legacy ? TouchLayoutPositionBytes : TouchLayoutRecordSize;
+        const int count = 3; // Solo and both split-screen seats.
+        if (bytes.Length != 1 + count * recordSize)
+            return null;
+        var layouts = new TouchLayout[count];
+        for (int index = 0; index < count; index++)
+        {
+            var data = bytes.Slice(1 + index * recordSize, recordSize);
+            float stickX = BinaryPrimitives.ReadSingleLittleEndian(data);
+            float stickY = BinaryPrimitives.ReadSingleLittleEndian(data[sizeof(float)..]);
+            float jumpX = BinaryPrimitives.ReadSingleLittleEndian(data[(2 * sizeof(float))..]);
+            float jumpY = BinaryPrimitives.ReadSingleLittleEndian(data[(3 * sizeof(float))..]);
+            byte stickSize = legacy ? (byte)100 : data[TouchLayoutPositionBytes];
+            byte jumpSize = legacy ? (byte)100 : data[TouchLayoutPositionBytes + 1];
+            if (!Valid(stickX) || !Valid(stickY) || !Valid(jumpX) || !Valid(jumpY)
+                || !ValidSize(stickSize) || !ValidSize(jumpSize))
+                return null;
+            layouts[index] = new(new(stickX, stickY), new(jumpX, jumpY), stickSize, jumpSize);
+        }
+        return layouts;
+
+        static bool Valid(float value) => value is >= 0 and <= 1;
+        static bool ValidSize(byte size) => size is >= TouchLayout.MinimumSize and <= TouchLayout.MaximumSize;
+    }
+
     private void LoadTouchLayouts()
     {
+        if (Storage?.UserData is not { } storage)
+            return;
         try
         {
-            byte[]? bytes = Storage?.UserData.Read(TouchLayoutFile);
-            if (bytes is null || bytes.Length == 0 || bytes[0] is not (1 or TouchLayoutVersion))
-                return;
-            bool legacy = bytes[0] == 1;
-            int recordSize = legacy ? TouchLayoutPositionBytes : TouchLayoutRecordSize;
-            if (bytes.Length != 1 + touchLayouts.Length * recordSize)
-                return;
-            for (int index = 0; index < touchLayouts.Length; index++)
-            {
-                var data = bytes.AsSpan(1 + index * recordSize, recordSize);
-                float stickX = BinaryPrimitives.ReadSingleLittleEndian(data);
-                float stickY = BinaryPrimitives.ReadSingleLittleEndian(data[sizeof(float)..]);
-                float jumpX = BinaryPrimitives.ReadSingleLittleEndian(data[(2 * sizeof(float))..]);
-                float jumpY = BinaryPrimitives.ReadSingleLittleEndian(data[(3 * sizeof(float))..]);
-                byte stickSize = legacy ? (byte)100 : data[TouchLayoutPositionBytes];
-                byte jumpSize = legacy ? (byte)100 : data[TouchLayoutPositionBytes + 1];
-                if (Valid(stickX) && Valid(stickY) && Valid(jumpX) && Valid(jumpY))
-                    touchLayouts[index] = new(new(stickX, stickY), new(jumpX, jumpY),
-                        ValidSize(stickSize), ValidSize(jumpSize));
-            }
+            touchLayouts = storage.OpenSave(TouchLayoutFile, DecodeTouchLayouts).Read(out _) ?? touchLayouts;
+            canWriteTouchLayouts = true;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read Flipside touch layouts. " + error.Message);
         }
-
-        static bool Valid(float value) => value is >= 0 and <= 1;
-        static byte ValidSize(byte size) => size is >= TouchLayout.MinimumSize and <= TouchLayout.MaximumSize ? size : (byte)100;
     }
 
     private bool SaveTouchLayouts(TouchLayout[] layouts)
     {
-        if (Storage?.UserData is not { } storage)
+        if (!canWriteTouchLayouts || Storage?.UserData is not { } storage)
             return false;
         Span<byte> bytes = stackalloc byte[1 + layouts.Length * TouchLayoutRecordSize];
         bytes[0] = TouchLayoutVersion;
@@ -93,10 +110,10 @@ public sealed partial class FlipsideApp
         }
         try
         {
-            storage.Write(TouchLayoutFile, bytes);
+            storage.OpenSave(TouchLayoutFile, DecodeTouchLayouts).Write(bytes);
             return true;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not save Flipside touch layouts. " + error.Message);
             return false;
