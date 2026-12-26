@@ -18,19 +18,7 @@
     const status = document.querySelector('#status');
     try {
       const { startBrowserGame } = await import('./wind/wind-start.mjs');
-      await startBrowserGame({
-        canvas,
-        configure({ bindings, host }) {
-          const attach = host.attach.bind(host);
-          host.attach = (session, framesPerSecond) => {
-            if (typeof session.updateSurfaceMetrics !== 'function') {
-              session.updateSurfaceMetrics = (...metrics) =>
-                bindings.BrowserViewport.updateSurfaceMetrics(session, ...metrics);
-            }
-            return attach(session, framesPerSecond);
-          };
-        },
-      });
+      await startBrowserGame({ canvas });
       status.hidden = true;
     } catch (error) {
       status.textContent = `Flipside could not start. ${error.message}`;
