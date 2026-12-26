@@ -129,6 +129,11 @@ internal static class LanguageChecks
 
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
+        var play = screens["title"].Single(item => item.Action == "play");
+        foreach (var button in screens["title"].Where(item => item.Action is "scores" or "help" or "credits" or "settings"))
+            if (button.Art != play.Art || button.Over != play.Over || button.LabelScale != play.LabelScale ||
+                button.NativeLabel != play.NativeLabel || button.Arcade != play.Arcade || button.LabelKey is null)
+                throw new InvalidOperationException("Title button style differs from Play: " + button.Action);
         foreach (var item in screens.Values.SelectMany(items => items))
         {
             if (item.LabelKey is { } key && (string.IsNullOrWhiteSpace(item.Label) || item.Label == key))
@@ -147,6 +152,7 @@ internal static class LanguageChecks
                 throw new InvalidOperationException($"Unexpected {app.Localization.Culture} label for {screen}/{id}: {actual}");
         }
         Check("title", "play", "开始游戏", "Play");
+        Check("title", "settings", "设置", "Settings");
         Check("mode", "single", "单人竞速", "1 Player");
         Check("mode", "double", "双人竞速", "2 Player");
         Check("help", "caption.spin-one", "空中按 ← 或 → 翻转", "Left / Right to spin in the air");

@@ -6,51 +6,44 @@
    "y": 235.0,
    "action": "play",
    "label": "Play",
-   "labelX": 0.00014999999999076863,
-   "labelY": 0.0,
    "over": 10,
    "labelKey": "menu.play"
   },
   {
-   "art": "#259",
+   "art": "#258",
    "x": 275.0,
    "y": 268.0,
    "action": "scores",
    "label": "Scores",
-   "labelX": 0.00014999999999076863,
-   "labelY": 0.0,
    "over": 10,
    "labelKey": "menu.scores"
   },
   {
-   "art": "#260",
+   "art": "#258",
    "x": 275.0,
    "y": 301.0,
    "action": "help",
    "label": "Help",
-   "labelX": 0.00014999999999076863,
-   "labelY": 0.0,
    "over": 10,
    "labelKey": "menu.help"
   },
   {
-   "art": "#261",
+   "art": "#258",
    "x": 275.0,
    "y": 334.0,
    "action": "credits",
    "label": "Credits",
-   "labelX": 0.00014999999999076863,
-   "labelY": 0.0,
    "over": 10,
    "labelKey": "menu.credits"
   },
   {
-   "art": "#261",
+   "art": "#258",
    "x": 275,
    "y": 367,
    "action": "settings",
+   "label": "Settings",
    "over": 10,
-   "arcade": true
+   "labelKey": "settings"
   },
   {
    "art": "#1406",
@@ -2686,8 +2679,9 @@
    "x": 275,
    "y": 293,
    "action": "settings",
+   "label": "Settings",
    "over": 10,
-   "arcade": true
+   "labelKey": "settings"
   },
   {
    "art": "#223",
@@ -3044,8 +3038,9 @@
    "x": 275,
    "y": 293,
    "action": "settings",
+   "label": "Settings",
    "over": 10,
-   "arcade": true
+   "labelKey": "settings"
   },
   {
    "art": "#223",

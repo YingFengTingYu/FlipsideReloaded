@@ -67,7 +67,7 @@ public sealed partial class FlipsideApp
             "touch-smaller" => new(Disabled: touchEditor?.SelectedSize <= TouchLayout.MinimumSize),
             "touch-larger" => new(Disabled: touchEditor?.SelectedSize >= TouchLayout.MaximumSize),
             "touch-save-status" => new(Label: onlineStrings[key], Visible: touchLayoutSaveFailed),
-            "settings" or "settings.title" or "settings.back" or "touch-layout" or "touch.guide"
+            "settings.title" or "settings.back" or "touch-layout" or "touch.guide"
                 or "touch-cancel" or "touch-reset" or "touch-save" => new(Label: onlineStrings[key]),
             _ => null,
         };
