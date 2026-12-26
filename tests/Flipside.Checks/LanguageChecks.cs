@@ -5,11 +5,13 @@ using Flipside.Client.Presentation;
 using Flipside.Network;
 using WindEngine;
 using WindEngine.UI.Controls;
+using static TestMenu;
 
 internal static class LanguageChecks
 {
     public static void Run()
     {
+        CheckLanguageSelection();
         foreach (var (language, heading, room, create) in new[]
         {
             ("zh-HK", "联机比赛", "房间码", "创建房间"),
@@ -54,6 +56,61 @@ internal static class LanguageChecks
             }
         }
         Console.WriteLine("English, Simplified Chinese and fallback menus, sprite captions, lobby text and accessibility passed.");
+    }
+
+    private static void CheckLanguageSelection()
+    {
+        var registry = new MemoryRegistry();
+        var input = new TestInput();
+        registry.SetString("flipside.language", "unsupported");
+        void OpenSettings(FlipsideApp app)
+        {
+            Click(app, input, 275, 200);
+            ClickMenu(app, input, "settings");
+            if (LayoutChecks.FindMenuNode(app, "language").Bounds.Bottom >
+                LayoutChecks.FindMenuNode(app, "touch-layout").Bounds.Top)
+                throw new InvalidOperationException("Language and touch layout controls overlap.");
+        }
+        void Select(FlipsideApp app, string choice, string culture)
+        {
+            ClickMenu(app, input, "language");
+            ClickMenu(app, input, "language:" + choice);
+            if (app.Localization.Culture != culture || registry.GetString("flipside.language") != choice ||
+                LayoutChecks.FindMenuNode(app, "settings.title").Node.AccessibleName != (culture == "en" ? "Settings" : "设置"))
+                throw new InvalidOperationException("Language change did not apply immediately: " + choice);
+        }
+
+        using (var app = Create(registry, input, "zh-HK"))
+        {
+            OpenSettings(app);
+            ClickMenu(app, input, "language");
+            if (!LayoutChecks.FindMenuNode(app, "language:system").Node.AccessibleName.Contains("跟随系统"))
+                throw new InvalidOperationException("Unknown language should follow the system.");
+            ClickMenu(app, input, "back");
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            object lobby = typeof(FlipsideApp).GetField("lobby", flags)!.GetValue(app)!;
+            var room = (UiTextInputNode)typeof(OnlineLobby).GetField("room", flags)!.GetValue(lobby)!;
+            var track = (UiLabelNode)typeof(OnlineLobby).GetField("track", flags)!.GetValue(lobby)!;
+            room.Text = "keep-42";
+            Select(app, "en", "en");
+            if (room.Text != "keep-42" || room.AccessibleName != "Room code" || track.Text != "Track 1")
+                throw new InvalidOperationException("Changing language reset the lobby or left stale captions.");
+            Select(app, "zh-Hans", "zh-Hans");
+            if (room.Text != "keep-42" || room.AccessibleName != "房间码" || track.Text != "赛道 1")
+                throw new InvalidOperationException("Changing back did not refresh the lobby.");
+            CheckMenus(app, true);
+        }
+        using (var app = Create(registry, input, "en-GB"))
+        {
+            OpenSettings(app);
+            if (!LayoutChecks.FindMenuNode(app, "language").Node.AccessibleName.Contains("简体中文"))
+                throw new InvalidOperationException("Explicit Chinese did not survive a restart.");
+            Select(app, "system", "en");
+            CheckMenus(app, false);
+        }
+        using var restored = Create(registry, input, "zh-CN");
+        if (restored.Localization.Culture != "zh-Hans")
+            throw new InvalidOperationException("System setting saved the resolved language.");
     }
 
     private static void CheckMenus(FlipsideApp app, bool chinese)

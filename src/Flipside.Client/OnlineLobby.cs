@@ -46,7 +46,8 @@ internal sealed class OnlineLobby : IDisposable
     private readonly UiButtonNode createRoom;
     private readonly UiButtonNode joinRoom;
     private readonly UiButtonNode back;
-    private readonly string[] trackNames;
+    private readonly int trackCount;
+    private readonly bool roomPresets;
     private readonly Action<OnlineRaceRequest> connect;
     private UiRect viewportBounds;
     private UiRect safeBounds;
@@ -56,20 +57,20 @@ internal sealed class OnlineLobby : IDisposable
     private bool busy;
 
     public OnlineLobby(
-        UiManager ui, OnlineStrings strings, Font titleFont, Font bodyFont, IReadOnlyList<string> trackNames,
+        UiManager ui, OnlineStrings strings, Font titleFont, Font bodyFont, int trackCount, bool roomPresets,
         Action<OnlineRaceRequest> connect, Action cancel)
     {
-        if (trackNames.Count is 0 or > 256)
-            throw new ArgumentOutOfRangeException(nameof(trackNames), "Use 1–256 race tracks.");
+        if (trackCount is < 1 or > 256)
+            throw new ArgumentOutOfRangeException(nameof(trackCount), "Use 1–256 race tracks.");
 
         this.ui = ui;
         this.strings = strings;
-        this.trackNames = trackNames.ToArray();
+        this.trackCount = trackCount;
+        this.roomPresets = roomPresets;
         this.connect = connect;
 
         dialog = new UiDialogNode
         {
-            Title = strings["lobby.title"],
             Layout = UiLayoutSpec.Fill(),
             FillColor = new Color(13, 17, 30),
             DragEnabled = false,
@@ -94,33 +95,32 @@ internal sealed class OnlineLobby : IDisposable
             InertiaEnabled = false
         });
         form = scroll.Add(new UiPanelNode());
-        heading = AddLabel(strings["lobby.title"], AccentColor, titleFont);
-        description = AddLabel(strings["lobby.description"], MutedColor);
+        heading = AddLabel(AccentColor, titleFont);
+        description = AddLabel(MutedColor);
         description.Wrapping = UiTextWrapping.Wrap;
         description.MaxLines = 2;
-        relayLabel = AddLabel(strings["lobby.relay"], TextColor);
-        relay = AddField(strings["lobby.relay"], strings["lobby.relay-hint"], 0, 512);
+        relayLabel = AddLabel(TextColor);
+        relay = AddField(0, 512);
         relay.Text = LockstepClient.DefaultEndpoint;
         relay.SetCursorIndex(relay.Text.Length);
 
-        roomLabel = AddLabel(strings["lobby.room"], TextColor);
-        trackLabel = AddLabel(strings["lobby.track"], TextColor);
-        room = AddField(strings["lobby.room"], strings["lobby.room-hint"], 1, LockstepClient.MaximumRoomLength);
-        room.Placeholder = strings["lobby.room-example"];
+        roomLabel = AddLabel(TextColor);
+        trackLabel = AddLabel(TextColor);
+        room = AddField(1, LockstepClient.MaximumRoomLength);
 
-        previous = AddButton("‹", strings["lobby.previous"], 2, () => SelectTrack(-1));
-        track = AddLabel("", TextColor);
+        previous = AddButton(2, () => SelectTrack(-1));
+        track = AddLabel(TextColor);
         track.HorizontalAlignment = UiHorizontalAlignment.Center;
         track.Wrapping = UiTextWrapping.Wrap;
         track.MaxLines = 2;
-        next = AddButton("›", strings["lobby.next"], 3, () => SelectTrack(1));
+        next = AddButton(3, () => SelectTrack(1));
 
-        status = AddLabel(strings["lobby.ready"], MutedColor);
+        status = AddLabel(MutedColor);
         status.Wrapping = UiTextWrapping.Wrap;
         status.MaxLines = 2;
-        createRoom = AddButton(strings["lobby.create"], strings["lobby.create"], 4, () => Connect(true), PrimaryColor);
-        joinRoom = AddButton(strings["lobby.join"], strings["lobby.join"], 5, () => Connect(false), PrimaryColor);
-        back = AddButton(strings["lobby.back"], strings["lobby.back"], 6, cancel);
+        createRoom = AddButton(4, () => Connect(true), PrimaryColor);
+        joinRoom = AddButton(5, () => Connect(false), PrimaryColor);
+        back = AddButton(6, cancel);
         previous.AccessibilityLiveUpdates = next.AccessibilityLiveUpdates = back.AccessibilityLiveUpdates = true;
         dialog.DefaultFocus = createRoom;
         relay.TextChanged += (_, _) => relay.AccessibleDescription = strings["lobby.relay-hint"];
@@ -130,28 +130,28 @@ internal sealed class OnlineLobby : IDisposable
         relay.Navigation.Down = room;
         room.Navigation.Up = relay;
         room.Navigation.Down = createRoom;
-        SetTrackName();
+        previous.Text = "‹";
+        next.Text = "›";
+        RefreshLanguage();
+        if (roomPresets) SelectRoom(0);
         var initial = new UiRect(0, 0, FlipsideApp.Width, FlipsideApp.Height);
         LayoutFor(initial, initial);
 
-        UiLabelNode AddLabel(string text, Color color, Font? font = null)
+        UiLabelNode AddLabel(Color color, Font? font = null)
         {
             var label = new UiLabelNode
             {
-                Text = text,
                 Font = font ?? bodyFont,
                 TextColor = color
             };
             return form.Add(label);
         }
 
-        UiTextInputNode AddField(string label, string description, int order, int maxLength)
+        UiTextInputNode AddField(int order, int maxLength)
         {
             var field = new UiTextInputNode
             {
                 Font = bodyFont,
-                AccessibleName = label,
-                AccessibleDescription = description,
                 TextColor = TextColor,
                 PlaceholderColor = MutedColor,
                 FillColor = new Color(13, 18, 32),
@@ -164,14 +164,12 @@ internal sealed class OnlineLobby : IDisposable
         }
 
 
-        UiButtonNode AddButton(string text, string label, int order,
+        UiButtonNode AddButton(int order,
             Action action, Color? fill = null)
         {
             var button = new UiButtonNode
             {
                 Font = bodyFont,
-                Text = text,
-                AccessibleName = label,
                 TextColor = TextColor,
                 NormalColor = fill ?? ButtonColor,
                 HoverColor = new Color(52, 78, 105),
@@ -282,7 +280,7 @@ internal sealed class OnlineLobby : IDisposable
     public void Show(int initialTrack = 0)
     {
         if (IsVisible) return;
-        selectedTrack = Math.Clamp(initialTrack, 0, trackNames.Length - 1);
+        selectedTrack = Math.Clamp(initialTrack, 0, trackCount - 1);
         SetTrackName();
         SetConnectionStatus(strings["lobby.ready"]);
         handle = ui.AddRoot(root);
@@ -296,7 +294,7 @@ internal sealed class OnlineLobby : IDisposable
 
     public void Start(OnlineRaceRequest request)
     {
-        if (request.HostTrack is byte index && index >= trackNames.Length)
+        if (request.HostTrack is byte index && index >= trackCount)
             throw new ArgumentOutOfRangeException(nameof(request));
         selectedTrack = request.HostTrack ?? 0;
         SetTrackName();
@@ -305,10 +303,25 @@ internal sealed class OnlineLobby : IDisposable
         Connect(request.HostTrack.HasValue);
     }
 
-    public void EnableRoomPresets()
+    // The form is hidden while choosing a language. Keep the actual inputs and selection.
+    public void RefreshLanguage()
     {
-        roomLabel.Text += "  L1 / R1";
-        SelectRoom(0);
+        dialog.Title = heading.Text = strings["lobby.title"];
+        description.Text = strings["lobby.description"];
+        relayLabel.Text = relay.AccessibleName = strings["lobby.relay"];
+        relay.AccessibleDescription = strings["lobby.relay-hint"];
+        room.AccessibleName = strings["lobby.room"];
+        roomLabel.Text = room.AccessibleName + (roomPresets ? "  L1 / R1" : "");
+        room.AccessibleDescription = strings["lobby.room-hint"];
+        room.Placeholder = strings["lobby.room-example"];
+        trackLabel.Text = strings["lobby.track"];
+        previous.AccessibleName = strings["lobby.previous"];
+        next.AccessibleName = strings["lobby.next"];
+        createRoom.Text = createRoom.AccessibleName = strings["lobby.create"];
+        joinRoom.Text = joinRoom.AccessibleName = strings["lobby.join"];
+        back.Text = back.AccessibleName = strings["lobby.back"];
+        SetConnectionStatus(strings["lobby.ready"]);
+        SetTrackName();
     }
 
     public void SelectRoom(int direction)
@@ -335,7 +348,7 @@ internal sealed class OnlineLobby : IDisposable
         this.busy = busy;
         if (busy) handle?.InputRouter.SetFocus(back);
         relay.Enabled = room.Enabled = createRoom.Enabled = joinRoom.Enabled = !busy;
-        previous.Enabled = next.Enabled = !busy && trackNames.Length > 1;
+        previous.Enabled = next.Enabled = !busy && trackCount > 1;
         back.Text = back.AccessibleName = busy ? strings["lobby.cancel"] : strings["lobby.back"];
     }
 
@@ -343,15 +356,15 @@ internal sealed class OnlineLobby : IDisposable
 
     private void SelectTrack(int offset)
     {
-        selectedTrack = (selectedTrack + offset + trackNames.Length) % trackNames.Length;
+        selectedTrack = (selectedTrack + offset + trackCount) % trackCount;
         SetTrackName();
     }
 
     private void SetTrackName()
     {
-        track.Text = trackNames[selectedTrack];
+        track.Text = strings.Format("lobby.track-number", selectedTrack + 1);
         previous.AccessibleDescription = next.AccessibleDescription = strings.Format("lobby.selected", track.Text);
-        previous.Enabled = next.Enabled = !busy && trackNames.Length > 1;
+        previous.Enabled = next.Enabled = !busy && trackCount > 1;
     }
 
     private void Connect(bool hosting)

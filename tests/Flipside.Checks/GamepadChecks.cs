@@ -98,6 +98,12 @@ internal static class GamepadChecks
             "disabled feedback stays silent through a real jump");
         ClickMenu(player, input, "pause");
         ClickMenu(player, input, "settings");
+        int pausedFrame = session.Frame;
+        ClickMenu(player, input, "language");
+        ClickMenu(player, input, "language:en");
+        Check(session.Frame == pausedFrame && raceField.GetValue(player) == session, "switch language while paused");
+        ClickMenu(player, input, "language");
+        ClickMenu(player, input, "language:system");
         ClickMenu(player, input, "gamepad-vibration");
         ClickMenu(player, input, "gamepad-deadzone");
         ClickMenu(player, input, "settings.back");

@@ -1,4 +1,3 @@
-using WindEngine.IO;
 using WindEngine.App;
 using WindEngine.Graphics.Drawing;
 using System.Buffers.Binary;
@@ -8,7 +7,6 @@ using Flipside.Game;
 using Flipside.Network;
 using WindEngine;
 using WindEngine.Fonts;
-using WindEngine.Resources;
 
 namespace Flipside.Client;
 
@@ -84,7 +82,8 @@ public sealed partial class FlipsideApp : Application
         LoadPreferences();
         LoadTouchLayouts();
         LoadTouchDisplay();
-        string culture = OnlineStrings.CultureFor(GetSystemLanguage());
+        LoadLanguage();
+        string culture = ResolveLanguage(language);
         Localization.SetCulture(culture);
         assets = AssetBank.Open(Resources, Audio);
         onlineStrings = new OnlineStrings(Localization, culture);
@@ -92,19 +91,10 @@ public sealed partial class FlipsideApp : Application
         uiFont = Fonts.Create(14);
         TrackContent.Load(Resources);
         renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects, RequireGpuEffects = RequireRaceGpuEffects };
-        using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
-        using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
-        if (culture == "zh-Hans")
-            menuFont = Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
-        menus = new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, menuFont);
-        string[] tracks = Enumerable
-            .Range(1, TrackCount)
-            .Select(number => onlineStrings.Format("lobby.track-number", number))
-            .ToArray();
-        lobby = new OnlineLobby(UI, onlineStrings, titleFont, uiFont, tracks, QueueConnection, () =>
+        menus = CreateMenuLayer();
+        lobby = new OnlineLobby(UI, onlineStrings, titleFont, uiFont, TrackCount, UseGamepadRoomCodes, QueueConnection, () =>
             QueueAction("cancel-online")
         );
-        if (UseGamepadRoomCodes) lobby.EnableRoomPresets();
         ApplyViewport();
         Input.EventReceived += ReceiveInput;
         Input.GamepadsPolled += ReceiveGamepads;
@@ -378,6 +368,12 @@ public sealed partial class FlipsideApp : Application
                 settingsReturn = screen;
                 ShowScreen("settings");
                 break;
+            case "language" when screen == "settings":
+                ShowScreen("language");
+                break;
+            case "language:system" or "language:zh-Hans" or "language:en" when screen == "language":
+                SelectLanguage(action["language:".Length..]);
+                break;
             case "touch-layout":
                 touchLayoutSaveFailed = false;
                 touchEditor = new(touchLayouts, uiFont, onlineStrings, split: race is not null && localMultiplayer, menus.Refresh);
@@ -528,6 +524,7 @@ public sealed partial class FlipsideApp : Application
             case "settings":
                 ShowScreen(settingsReturn);
                 break;
+            case "language":
             case "touch-layout":
                 ShowScreen("settings");
                 break;
@@ -682,6 +679,10 @@ public sealed partial class FlipsideApp : Application
             return new ScreenItemOverride(Label: onlineStrings["pause.leave"]);
         if (item.Action == "smooth")
             return new ScreenItemOverride(Label: onlineStrings[smoothRendering ? "motion.on" : "motion.off"]);
+        if (item.Action == "language")
+            return new(Label: onlineStrings.Format("language.setting", onlineStrings["language." + language]));
+        if (screen == "language" && item.Action == "language:" + language)
+            return new(Label: onlineStrings.Format("language.selected", item.Label!));
         if (item.Action == "frame-rate")
             return new ScreenItemOverride(Label: FrameRateLabel());
         if (item.Action == "gamepad-deadzone")

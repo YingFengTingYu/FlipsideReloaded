@@ -200,6 +200,18 @@ Settings
 This project is completely free and open source.
 [settings.back]
 Back
+[language.setting]
+Language / 语言: {0}
+[language.title]
+Language
+[language.system]
+System default
+[language.zh-Hans]
+简体中文
+[language.en]
+English
+[language.selected]
+✓ {0}
 [touch.display-auto]
 Touch controls: Auto
 [touch.display-always]

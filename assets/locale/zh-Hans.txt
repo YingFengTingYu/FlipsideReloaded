@@ -201,6 +201,18 @@
 本项目完全免费开源。
 [settings.back]
 返回
+[language.setting]
+语言 / Language：{0}
+[language.title]
+选择语言
+[language.system]
+跟随系统
+[language.zh-Hans]
+简体中文
+[language.en]
+English
+[language.selected]
+✓ {0}
 [touch.display-auto]
 触屏按键：自动
 [touch.display-always]

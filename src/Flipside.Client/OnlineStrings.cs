@@ -16,9 +16,11 @@ internal sealed class OnlineStrings
     public OnlineStrings(Localization localization, string culture)
     {
         this.localization = localization;
-        var online = new ResourceId(AssetBank.PackageName, "Online");
-        localization.SetCulture(culture, online);
+        SetCulture(culture);
     }
+
+    public void SetCulture(string culture) =>
+        localization.SetCulture(culture, new ResourceId(AssetBank.PackageName, "Online"));
 
     public string this[string key] => localization.Translate(key);
 
