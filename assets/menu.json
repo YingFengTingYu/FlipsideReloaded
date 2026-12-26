@@ -2610,23 +2610,23 @@
    "labelScale": 0.92
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275.0,
    "y": 180,
    "action": "resume",
    "label": "Continue",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.continue"
   },
   {
-   "art": "#258",
+   "art": "#181",
    "x": 275.0,
    "y": 220,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.end"
   },
   {
@@ -2637,23 +2637,23 @@
    "labelKey": "menu.paused"
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 260,
    "action": "smooth",
    "key": "smooth",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "motion.on"
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 300,
    "action": "settings",
    "label": "Settings",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "settings"
   },
   {
@@ -2676,23 +2676,23 @@
    "caption": {"key": "caption.advance", "x": 275, "y": 289, "scale": 0.86}
   },
   {
-   "art": "#258",
+   "art": "#182",
    "x": 275.0,
    "y": 215.0,
    "action": "next",
    "label": "Continue",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.continue"
   },
   {
-   "art": "#258",
+   "art": "#181",
    "x": 275.0,
    "y": 255.0,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.end"
   },
   {
@@ -2751,33 +2751,33 @@
    "caption": {"key": "caption.again", "x": 275, "y": 300, "scale": 0.86}
   },
   {
-   "art": "#258",
+   "art": "#188",
    "x": 275.0,
    "y": 180,
    "action": "restart",
    "label": "Retry level",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.retry"
   },
   {
-   "art": "#258",
+   "art": "#181",
    "x": 275.0,
    "y": 260,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.end"
   },
   {
-   "art": "#258",
+   "art": "#189",
    "x": 275.0,
    "y": 220,
    "action": "submit",
    "label": "Submit score",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.submit-score"
   },
   {
@@ -2964,23 +2964,23 @@
    "labelScale": 0.92
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275.0,
    "y": 180,
    "action": "resume",
    "label": "Continue",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.continue"
   },
   {
-   "art": "#258",
+   "art": "#181",
    "x": 275.0,
    "y": 220,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "menu.end"
   },
   {
@@ -2991,23 +2991,23 @@
    "labelKey": "menu.online-pause"
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 260,
    "action": "smooth",
    "key": "smooth",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "motion.on"
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 300,
    "action": "settings",
    "label": "Settings",
    "over": 10,
-   "width": 337,
+   "labelY": -1,
    "labelKey": "settings"
   },
   {

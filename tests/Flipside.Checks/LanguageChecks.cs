@@ -132,14 +132,14 @@ internal static class LanguageChecks
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
         var play = screens["title"].Single(item => item.Action == "play");
         string[] raceMenus = ["complete", "paused", "failed", "onlinepause"];
-        foreach (string screen in new[] { "title", "settings", "language", "touch-layout" }.Concat(raceMenus))
+        foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })
         {
             foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
             {
                 if (!button.IsTitleButton || button.Art != play.Art || button.Over != play.Over ||
                     button.Scale != play.Scale || button.LabelScale != play.LabelScale ||
                     button.NativeLabel || button.NativeButton || button.Arcade ||
-                    ((screen == "title" || raceMenus.Contains(screen)) && button.LabelKey is null))
+                    (screen == "title" && button.LabelKey is null))
                     throw new InvalidOperationException($"Button style differs from Play: {screen}/{button.Action}");
             }
         }
@@ -159,8 +159,11 @@ internal static class LanguageChecks
             float? lastY = null;
             foreach (var button in screens[screen].Where(item => item.Action is not null).OrderBy(item => item.Y))
             {
+                if (button.Art is not ("#180" or "#181" or "#182" or "#188" or "#189") ||
+                    button.Over != 10 || button.LabelKey is null || button.NativeLabel || button.NativeButton || button.Arcade)
+                    throw new InvalidOperationException($"Expected a white race button: {screen}/{button.Action}");
                 var bounds = LayoutChecks.FindMenuNode(app, button.Action!).Bounds;
-                if (bounds.Width != 337 || bounds.Height >= 40 ||
+                if (bounds.Width != 338 || bounds.Height >= 40 ||
                     (lastY is float y && Math.Abs(bounds.Center.Y - y - 40) > .1f))
                     throw new InvalidOperationException($"Incorrect button width or spacing: {screen}/{button.Action}");
                 lastY = bounds.Center.Y;

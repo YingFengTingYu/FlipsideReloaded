@@ -19,6 +19,8 @@ internal static class AtlasChecks
         string root = Path.GetFullPath(args.Length == 1 ? args[0] : "assets");
 
         using var sprites = ReadJson(root, "sprites.json");
+        foreach (string name in new[] { "#180", "#181", "#182", "#188", "#189" })
+            CheckButtonBorders(root, sprites.RootElement, name, [0, 10]);
         using var manifest = ReadJson(root, "flipside.pack.json");
         var sources = ReadAtlasSources(manifest.RootElement);
         var pngFiles = Directory.EnumerateFiles(root, "*.png", SearchOption.AllDirectories)
@@ -131,6 +133,26 @@ internal static class AtlasChecks
             $"({frameCount - loadedImages.Count:N0} shared image references).");
         Console.WriteLine($"Verified {counts.Source:N0} source pixels including {counts.Translucent:N0} semitransparent, " +
             $"{counts.Border:N0} extruded edge pixels and {counts.Unused:N0} transparent unused pixels.");
+    }
+
+    private static void CheckButtonBorders(string root, JsonElement sprites, string name, int[] frames)
+    {
+        foreach (int frame in frames)
+        {
+            string path = sprites.GetProperty(name)[frame][0].GetString()!;
+            using var file = File.OpenRead(Path.Combine(root, path));
+            var png = ImageResult.FromStream(file, ColorComponents.RedGreenBlueAlpha);
+            int w = png.Width, h = png.Height;
+            ReadOnlySpan<byte> white = [255, 255, 255, 255];
+            ReadOnlySpan<byte> Pixel(int x, int y) => png.Data.AsSpan((y * w + x) * 4, 4);
+            // Only the outside rows and columns are symmetric. The interior may contain labels.
+            for (int y = 0; y < h; y++)
+                Require(Pixel(0, y).SequenceEqual(Pixel(w - 1, y)), $"{name} frame {frame}: side gap at y={y}.");
+            for (int x = 0; x < w; x++)
+                Require(Pixel(x, 0).SequenceEqual(Pixel(x, h - 1)), $"{name} frame {frame}: top/bottom gap at x={x}.");
+            Require(Pixel(0, h / 2).SequenceEqual(white) &&
+                    Pixel(w / 2, 0).SequenceEqual(white), $"{name} frame {frame}: missing white border.");
+        }
     }
 
     private static void CheckOffscreenSprites(RenderContext render, ResourceManager resources, AssetBank bank)
