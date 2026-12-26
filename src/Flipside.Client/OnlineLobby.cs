@@ -1,8 +1,8 @@
-using WindEngine.Graphics.Drawing;
 using Flipside.Client.Presentation;
 using Flipside.Network;
 using WindEngine;
 using WindEngine.Fonts;
+using WindEngine.Graphics.Drawing;
 using WindEngine.UI.Containers;
 using WindEngine.UI.Controls;
 using WindEngine.UI.Core;
@@ -20,16 +20,13 @@ public readonly record struct OnlineRaceRequest(Uri Endpoint, string RoomCode, b
 internal sealed class OnlineLobby : IDisposable
 {
     private readonly OnlineStrings strings;
-    private static readonly Color TextColor = new(239, 241, 249);
-    private static readonly Color MutedColor = new(184, 192, 215);
-    private static readonly Color AccentColor = new(112, 233, 224);
-    private static readonly Color FocusColor = new(255, 221, 126);
-    private static readonly Color ButtonColor = new(43, 55, 79);
-    private static readonly Color PrimaryColor = new(33, 91, 100);
+    private static readonly Color AccentColor = new(0, 253, 255);
+    private static readonly Color FocusColor = new(255, 233, 148);
 
     private readonly UiManager ui;
     private readonly UiDialogNode dialog;
     private readonly UiRoot root;
+    private readonly UiNineSlicePanelNode panel;
     private readonly UiScrollViewNode scroll;
     private readonly UiPanelNode form;
     private readonly UiLabelNode heading;
@@ -57,7 +54,7 @@ internal sealed class OnlineLobby : IDisposable
     private bool busy;
 
     public OnlineLobby(
-        UiManager ui, OnlineStrings strings, Font titleFont, Font bodyFont, int trackCount, bool roomPresets,
+        UiManager ui, OnlineStrings strings, Func<ScreenLayer> menu, Font bodyFont, int trackCount, bool roomPresets,
         Action<OnlineRaceRequest> connect, Action cancel)
     {
         if (trackCount is < 1 or > 256)
@@ -72,7 +69,7 @@ internal sealed class OnlineLobby : IDisposable
         dialog = new UiDialogNode
         {
             Layout = UiLayoutSpec.Fill(),
-            FillColor = new Color(13, 17, 30),
+            FillColor = new Color(0, 0, 0, 72),
             DragEnabled = false,
             BackRequested = _ => cancel(),
             CancelRequested = _ => cancel()
@@ -86,40 +83,39 @@ internal sealed class OnlineLobby : IDisposable
         };
 
         var safeArea = dialog.Add(new UiSafeAreaNode());
-        scroll = safeArea.Add(new UiScrollViewNode
+        panel = safeArea.Add(new ScreenLayer.MenuPanel(menu) { ImageSlice = new UiThickness(12) });
+        scroll = panel.Add(new UiScrollViewNode
         {
-            FillColor = new Color(23, 29, 47),
-            BorderColor = new Color(65, 77, 113),
-            DrawBorder = true,
+            Layout = UiLayoutSpec.Fill(),
             BounceEnabled = false,
             InertiaEnabled = false
         });
         form = scroll.Add(new UiPanelNode());
-        heading = AddLabel(AccentColor, titleFont);
-        description = AddLabel(MutedColor);
+        heading = form.Add(new ScreenLayer.MenuLabel(menu, 1.25f));
+        description = AddLabel();
+        description.HorizontalAlignment = UiHorizontalAlignment.Center;
         description.Wrapping = UiTextWrapping.Wrap;
         description.MaxLines = 2;
-        relayLabel = AddLabel(TextColor);
+        relayLabel = AddLabel();
         relay = AddField(0, 512);
         relay.Text = LockstepClient.DefaultEndpoint;
         relay.SetCursorIndex(relay.Text.Length);
 
-        roomLabel = AddLabel(TextColor);
-        trackLabel = AddLabel(TextColor);
+        roomLabel = AddLabel();
+        trackLabel = AddLabel();
+        trackLabel.HorizontalAlignment = UiHorizontalAlignment.Center;
         room = AddField(1, LockstepClient.MaximumRoomLength);
 
         previous = AddButton(2, () => SelectTrack(-1));
-        track = AddLabel(TextColor);
-        track.HorizontalAlignment = UiHorizontalAlignment.Center;
-        track.Wrapping = UiTextWrapping.Wrap;
-        track.MaxLines = 2;
+        track = form.Add(new ScreenLayer.MenuLabel(menu));
         next = AddButton(3, () => SelectTrack(1));
 
-        status = AddLabel(MutedColor);
+        status = AddLabel();
+        status.HorizontalAlignment = UiHorizontalAlignment.Center;
         status.Wrapping = UiTextWrapping.Wrap;
         status.MaxLines = 2;
-        createRoom = AddButton(4, () => Connect(true), PrimaryColor);
-        joinRoom = AddButton(5, () => Connect(false), PrimaryColor);
+        createRoom = AddButton(4, () => Connect(true));
+        joinRoom = AddButton(5, () => Connect(false));
         back = AddButton(6, cancel);
         previous.AccessibilityLiveUpdates = next.AccessibilityLiveUpdates = back.AccessibilityLiveUpdates = true;
         dialog.DefaultFocus = createRoom;
@@ -130,52 +126,39 @@ internal sealed class OnlineLobby : IDisposable
         relay.Navigation.Down = room;
         room.Navigation.Up = relay;
         room.Navigation.Down = createRoom;
-        previous.Text = "‹";
-        next.Text = "›";
+        previous.Text = "◀";
+        next.Text = "▶";
         RefreshLanguage();
         if (roomPresets) SelectRoom(0);
         var initial = new UiRect(0, 0, FlipsideApp.Width, FlipsideApp.Height);
         LayoutFor(initial, initial);
 
-        UiLabelNode AddLabel(Color color, Font? font = null)
-        {
-            var label = new UiLabelNode
-            {
-                Font = font ?? bodyFont,
-                TextColor = color
-            };
-            return form.Add(label);
-        }
+        UiLabelNode AddLabel() => form.Add(new UiLabelNode { Font = bodyFont, TextColor = Color.White });
 
         UiTextInputNode AddField(int order, int maxLength)
         {
-            var field = new UiTextInputNode
+            var field = new ScreenLayer.MenuField(menu)
             {
                 Font = bodyFont,
-                TextColor = TextColor,
-                PlaceholderColor = MutedColor,
-                FillColor = new Color(13, 18, 32),
-                BorderColor = new Color(88, 100, 135),
-                FocusColor = FocusColor,
+                TextColor = Color.White,
+                PlaceholderColor = new Color(166, 188, 190),
+                CursorColor = AccentColor,
+                FillColor = Color.Transparent,
+                DisabledColor = Color.Transparent,
+                BorderColor = Color.Transparent,
+                FocusColor = Color.Transparent,
+                Padding = new UiThickness(12, 6),
                 MaxLength = maxLength
             };
             field.Navigation.TabIndex = order;
             return form.Add(field);
         }
 
-
-        UiButtonNode AddButton(int order,
-            Action action, Color? fill = null)
+        UiButtonNode AddButton(int order, Action action)
         {
-            var button = new UiButtonNode
+            var button = new ScreenLayer.MenuButton(menu)
             {
-                Font = bodyFont,
-                TextColor = TextColor,
-                NormalColor = fill ?? ButtonColor,
-                HoverColor = new Color(52, 78, 105),
-                PressedColor = new Color(21, 38, 61),
                 FocusColor = FocusColor,
-                Padding = new UiThickness(4, 0),
                 Activated = _ => action()
             };
             button.Navigation.TabIndex = order;
@@ -200,10 +183,10 @@ internal sealed class OnlineLobby : IDisposable
         float inner = width - 2 * inset;
         bool compact = width < 440 || bounds.Height > bounds.Width;
 
-        heading.Layout = UiLayoutSpec.Top(inset, 14, inset, 37);
-        description.Layout = UiLayoutSpec.Top(inset, 57, inset, compact ? 36 : 23);
-        relayLabel.Layout = UiLayoutSpec.Top(inset, compact ? 98 : 86, inset, 19);
-        relay.Layout = UiLayoutSpec.Top(inset, compact ? 121 : 111, inset, 40);
+        heading.Layout = UiLayoutSpec.Top(inset, 10, inset, 40);
+        description.Layout = UiLayoutSpec.Top(inset, 48, inset, compact ? 40 : 23);
+        relayLabel.Layout = UiLayoutSpec.Top(inset, compact ? 98 : 76, inset, 20);
+        relay.Layout = UiLayoutSpec.Top(inset, compact ? 121 : 99, inset, 40);
 
         float contentHeight;
         if (compact)
@@ -213,41 +196,37 @@ internal sealed class OnlineLobby : IDisposable
             SetTrackRow(inset, 243, 266, inner);
             status.Layout = UiLayoutSpec.Top(inset, 315, inset, 51);
             status.MaxLines = 3;
-            const int actionsY = 374;
-            if (inner < 222)
-            {
-                createRoom.Layout = UiLayoutSpec.Top(inset, actionsY, inset, 40);
-                joinRoom.Layout = UiLayoutSpec.Top(inset, actionsY + 48, inset, 40);
-                back.Layout = UiLayoutSpec.Top(inset, actionsY + 96, inset, 40);
-                contentHeight = 526;
-            }
-            else
-            {
-                float buttonWidth = (inner - 11) / 2;
-                createRoom.Layout = UiLayoutSpec.Absolute(inset, actionsY, buttonWidth, 40);
-                joinRoom.Layout = UiLayoutSpec.Absolute(inset + buttonWidth + 11, actionsY, buttonWidth, 40);
-                back.Layout = UiLayoutSpec.Top(inset, actionsY + 48, inset, 40);
-                contentHeight = 478;
-            }
+            contentHeight = 478;
         }
         else
         {
-            float roomWidth = 180 + Math.Max(0, inner - 446) * 0.4f;
-            float selectorLeft = roomWidth + 15;
-            roomLabel.Layout = UiLayoutSpec.Absolute(inset, 167, roomWidth, 19);
-            room.Layout = UiLayoutSpec.Absolute(inset, 191, roomWidth, 40);
-            SetTrackRow(inset + selectorLeft, 167, 191, inner - selectorLeft);
-            status.Layout = UiLayoutSpec.Top(inset, 243, inset, 47);
+            float roomWidth = MathF.Round((inner - 18) * .46f);
+            float selectorLeft = roomWidth + 18;
+            roomLabel.Layout = UiLayoutSpec.Absolute(inset, 148, roomWidth, 20);
+            room.Layout = UiLayoutSpec.Absolute(inset, 171, roomWidth, 40);
+            SetTrackRow(inset + selectorLeft, 148, 171, inner - selectorLeft);
+            status.Layout = UiLayoutSpec.Top(inset, 213, inset, 47);
             status.MaxLines = 2;
-            float actionWidth = (inner - 22) * (149f / 424);
-            createRoom.Layout = UiLayoutSpec.Absolute(inset, 303, actionWidth, 40);
-            joinRoom.Layout = UiLayoutSpec.Absolute(inset + actionWidth + 11, 303, actionWidth, 40);
-            back.Layout = UiLayoutSpec.Absolute(inset + 2 * actionWidth + 22, 303, inner - 2 * actionWidth - 22, 40);
             contentHeight = 360;
         }
 
+        float actionsY = contentHeight - 100;
+        if (inner < 340)
+        {
+            createRoom.Layout = UiLayoutSpec.Top(inset, actionsY, inset, 40);
+            joinRoom.Layout = UiLayoutSpec.Top(inset, actionsY + 42, inset, 40);
+            contentHeight += 42;
+        }
+        else
+        {
+            float actionWidth = (inner - 18) / 2;
+            createRoom.Layout = UiLayoutSpec.Absolute(inset, actionsY, actionWidth, 40);
+            joinRoom.Layout = UiLayoutSpec.Absolute(inset + actionWidth + 18, actionsY, actionWidth, 40);
+        }
+        float backWidth = Math.Min(148, inner);
+        back.Layout = UiLayoutSpec.Absolute((width - backWidth) / 2, contentHeight - 58, backWidth, 40);
         form.Layout = UiLayoutSpec.Top(0, 0, 0, contentHeight);
-        scroll.Layout = UiLayoutSpec.Center(width, Math.Clamp(safe.Height - 8, 0, contentHeight));
+        panel.Layout = UiLayoutSpec.Center(width, Math.Clamp(safe.Height - 8, 0, contentHeight));
         if (IsVisible)
         {
             root.InputRouter.CancelAllPointers(UiPointerKind.Mouse);
@@ -264,7 +243,8 @@ internal sealed class OnlineLobby : IDisposable
         float arrowWidth = Math.Min(42, width * 0.24f);
         trackLabel.Layout = UiLayoutSpec.Absolute(x, labelY, width, 19);
         previous.Layout = UiLayoutSpec.Absolute(x, rowY, arrowWidth, 40);
-        track.Layout = UiLayoutSpec.Absolute(x + arrowWidth + 2, rowY, Math.Max(0, width - 2 * arrowWidth - 4), 40);
+        const int gap = 10;
+        track.Layout = UiLayoutSpec.Absolute(x + arrowWidth + gap, rowY, Math.Max(0, width - 2 * (arrowWidth + gap)), 40);
         next.Layout = UiLayoutSpec.Absolute(x + width - arrowWidth, rowY, arrowWidth, 40);
     }
 

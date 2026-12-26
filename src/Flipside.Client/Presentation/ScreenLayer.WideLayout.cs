@@ -102,15 +102,9 @@ public sealed partial class ScreenLayer
         float height = image.Height * transform.M11;
         if (layout == ArtworkLayout.ExtendPanel && image.Width > 2 * PanelCap)
         {
-            // Both panels and title buttons have a uniform middle and rounded caps.
             float capWidth = PanelCap * transform.M00;
-            float middleWidth = (image.Width - 2 * PanelCap + extension) * transform.M00;
             left -= extension * transform.M00 / 2;
-            DrawRegion(graphics, image, new Rect(0, 0, PanelCap, image.Height), left, top, capWidth, height, tint);
-            DrawRegion(graphics, image, new Rect(PanelCap, 0, image.Width - 2 * PanelCap, image.Height),
-                left + capWidth, top, middleWidth, height, tint);
-            DrawRegion(graphics, image, new Rect(image.Width - PanelCap, 0, PanelCap, image.Height),
-                left + capWidth + middleWidth, top, capWidth, height, tint);
+            DrawPanel(graphics, image, left, top, (image.Width + extension) * transform.M00, height, capWidth, tint);
             return;
         }
 
@@ -124,6 +118,18 @@ public sealed partial class ScreenLayer
                 right, top, clip.Right - right, height, tint);
         }
         frame.Draw(graphics, transform, tint);
+    }
+
+    // The menu panels, fields and buttons all have a uniform middle and rounded ends.
+    private static void DrawPanel(DrawingContext graphics, Image image, float left, float top,
+        float width, float height, float capWidth, Color tint)
+    {
+        capWidth = Math.Min(capWidth, width * .5f);
+        DrawRegion(graphics, image, new Rect(0, 0, PanelCap, image.Height), left, top, capWidth, height, tint);
+        DrawRegion(graphics, image, new Rect(PanelCap, 0, image.Width - 2 * PanelCap, image.Height),
+            left + capWidth, top, width - 2 * capWidth, height, tint);
+        DrawRegion(graphics, image, new Rect(image.Width - PanelCap, 0, PanelCap, image.Height),
+            left + width - capWidth, top, capWidth, height, tint);
     }
 
     private static void DrawRegion(DrawingContext graphics, Image image, Rect source,

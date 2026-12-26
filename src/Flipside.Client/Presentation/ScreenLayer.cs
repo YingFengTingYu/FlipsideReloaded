@@ -38,8 +38,8 @@ public sealed record ScreenItem(
 )
 {
     // The fixed-width race dialogs also use #180, with their own caption layout.
-    internal bool IsSettingsButton => Art == "#180" && Width > 0;
-    internal bool UsesMenuButtonStyle => Art is "#258" or "#262" || IsSettingsButton;
+    internal bool IsResizableWhiteButton => Art == "#180" && Width > 0;
+    internal bool UsesMenuButtonStyle => Art is "#258" or "#262" || IsResizableWhiteButton;
 }
 
 public readonly record struct ScreenItemOverride(
@@ -816,7 +816,7 @@ public sealed partial class ScreenLayer : IDisposable
             var (top, lineHeight) = font is not null ? (0f, (float)font.GetHeight()) : (metrics ??= MeasureFont());
             float? baseline = null;
             // The 23-pixel white button needs room for the stroke and a gap on both sides.
-            if (item.IsSettingsButton && lines.Length == 1 && font is TrueTypeFont face)
+            if (item.IsResizableWhiteButton && lines.Length == 1 && font is TrueTypeFont face)
             {
                 Rect ink = face.GetRenderBounds(label);
                 if (ink.Height > 0)
@@ -826,7 +826,7 @@ public sealed partial class ScreenLayer : IDisposable
                     sy = Math.Min(sy, 19f / ink.Height);
                 }
             }
-            else if (item.IsSettingsButton && font is null)
+            else if (item.IsResizableWhiteButton && font is null)
             {
                 // Keep the sprite alphabet on whole pixels, including the taller B.
                 top = MathF.Floor(top + lineHeight * .5f) - lineHeight * .5f;
@@ -836,7 +836,7 @@ public sealed partial class ScreenLayer : IDisposable
             {
                 rows[i] = font is not null
                     ? new LabelRow([], lines[i], font.StringWidth(lines[i]), lineHeight, baseline)
-                    : LayoutRow(lines[i], top, symbols, item.IsSettingsButton);
+                    : LayoutRow(lines[i], top, symbols, item.IsResizableWhiteButton);
                 lineHeight = Math.Max(lineHeight, rows[i].Height);
                 if (available > 0 && rows[i].Width * sx > available)
                     sx = available / rows[i].Width;

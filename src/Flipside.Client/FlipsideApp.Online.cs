@@ -20,8 +20,9 @@ public sealed partial class FlipsideApp
     private void OpenLobby()
     {
         Disconnect();
-        StopDemo();
         ReplaceRace(null);
+        PrepareDemo();
+        demo = true;
         menus.Hide();
         screen = "online";
         lobby.Show(track);
@@ -166,6 +167,7 @@ public sealed partial class FlipsideApp
 
     private void ShowOnlineRace(RaceSetup setup)
     {
+        StopDemo();
         track = setup.Track;
         localMultiplayer = true;
         lobby.Hide();

@@ -30,7 +30,6 @@ public sealed partial class FlipsideApp : Application
     private RaceRenderer renderer = null!;
     private OnlineLobby lobby = null!;
     private OnlineStrings onlineStrings = null!;
-    private Font titleFont = null!;
     private Font uiFont = null!;
     private Font? menuFont;
     private RaceSession? race;
@@ -86,12 +85,11 @@ public sealed partial class FlipsideApp : Application
         Localization.SetCulture(culture);
         assets = AssetBank.Open(Resources, Audio);
         onlineStrings = new OnlineStrings(Localization, culture);
-        titleFont = Fonts.Create(27);
         uiFont = Fonts.Create(14);
         TrackContent.Load(Resources);
         renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects, RequireGpuEffects = RequireRaceGpuEffects };
         menus = CreateMenuLayer();
-        lobby = new OnlineLobby(UI, onlineStrings, titleFont, uiFont, TrackCount, UseGamepadRoomCodes, QueueConnection, () =>
+        lobby = new OnlineLobby(UI, onlineStrings, () => menus, uiFont, TrackCount, UseGamepadRoomCodes, QueueConnection, () =>
             QueueAction("cancel-online")
         );
         ApplyViewport();
@@ -202,16 +200,16 @@ public sealed partial class FlipsideApp : Application
             menus.Refresh();
         }
 
-        if (UpdateOnline())
-            return;
-        UpdateLocalRaceLoad();
+        bool online = UpdateOnline();
+        if (!online)
+            UpdateLocalRaceLoad();
         if (demo)
         {
             titleDemo!.TryAdvance();
             return;
         }
 
-        if (race is null || screen != "race")
+        if (online || race is null || screen != "race")
             return;
 #if FLIPSIDE_SWITCH_REPLAY
         (byte first, byte second) = ReplayInput(race.Frame);
@@ -282,7 +280,6 @@ public sealed partial class FlipsideApp : Application
         cleanup.Dispose(Localization);
         cleanup.Dispose(assets);
         cleanup.Dispose(uiFont);
-        cleanup.Dispose(titleFont);
         cleanup.ThrowIfFailed("Failed to dispose the Flipside player.");
     }
 

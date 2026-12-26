@@ -180,7 +180,8 @@ internal static partial class OnlineChecks
             App.Initialize();
             Action("skip");
             Action("play");
-            Action("online");
+            TestMenu.ClickMenu(App, Input, "online");
+            Require(State == "online" && Field("demo") is true, "Online did not open over the menu race.");
         }
 
         public void CheckRoomPresets()
@@ -205,6 +206,12 @@ internal static partial class OnlineChecks
         public void PrepareWide(Uri endpoint)
         {
             Require(Absolute(Form) == new UiRect(32, 20, 486, 360), "The original lobby geometry changed.");
+            UiRect create = Absolute(LobbyField<UiButtonNode>("createRoom"));
+            UiRect join = Absolute(LobbyField<UiButtonNode>("joinRoom"));
+            UiRect back = Absolute(LobbyField<UiButtonNode>("back"));
+            Require(create.Right < join.Left && create.Top == join.Top && create.Width == join.Width &&
+                back.Top > create.Bottom && back.Center.X == Absolute(Form).Center.X,
+                "Room actions must share a row with Back centered underneath.");
             var room = FillFields(endpoint);
             Resize(960, 540, new UiThickness(40, 16, 114, 46));
             CheckCentered();
