@@ -4,14 +4,15 @@ using WindEngine.Resources.Loading;
 
 namespace Flipside.Client.Presentation;
 
-// Owned by the game loop from race construction through the first draw. Keeping
-// the individual handles lets cancellation unpin even partially loaded pages
+// Each batch owns its handles so cancellation can unpin partially loaded assets
 // synchronously, including when the application is about to unmount the catalog.
 internal sealed class RacePreload : IDisposable
 {
     private readonly HashSet<ResourceId> scheduled = [];
-    private readonly ResourceLeaseGroup opening = new();
+    private readonly ResourceLeaseGroup leases = new();
     private readonly List<(ResourceGroupPreload Handle, Action Keep)> pending = [];
+
+    public bool IsComplete => pending.Count == 0;
 
     // Count each requested asset once, even if many sprites depend on the same page.
     // A pending asset earns partial credit as the engine prepares its dependencies.
@@ -19,7 +20,7 @@ internal sealed class RacePreload : IDisposable
     {
         get
         {
-            if (pending.Count == 0) return 100;
+            if (IsComplete) return 100;
             double complete = scheduled.Count - pending.Count;
             foreach (var (handle, _) in pending)
                 if (handle.TotalCount > 0)
@@ -33,9 +34,9 @@ internal sealed class RacePreload : IDisposable
         if (!scheduled.Add(resource.Id))
             return;
         if (resource.CaptureResidency().IsLoaded)
-            opening.Load(resource);
+            leases.Load(resource);
         else
-            pending.Add((resource.BeginPreload(priority), () => opening.Load(resource)));
+            pending.Add((resource.BeginPreload(priority), () => leases.Load(resource)));
     }
 
     public bool Advance()
@@ -50,7 +51,7 @@ internal sealed class RacePreload : IDisposable
             handle.Dispose();
             pending.RemoveAt(i);
         }
-        return pending.Count == 0;
+        return IsComplete;
     }
 
     public void Dispose()
@@ -59,7 +60,7 @@ internal sealed class RacePreload : IDisposable
         foreach (var item in pending)
             cleanup.Dispose(item.Handle);
         pending.Clear();
-        cleanup.Dispose(opening);
+        cleanup.Dispose(leases);
         cleanup.ThrowIfFailed("Failed to release the race preload.");
     }
 }

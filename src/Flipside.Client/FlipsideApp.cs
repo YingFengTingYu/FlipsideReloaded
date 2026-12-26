@@ -121,6 +121,8 @@ public sealed partial class FlipsideApp : Application
         int previousFrame = previous?.Frame ?? -1;
         UpdateGame();
         UpdateLoadProgress();
+        if (screen == "race" && race is not null)
+            assets.Audio.AdvanceTrackSounds(race.InCountdown);
         // Online races keep advancing behind menus. A local pause or a missing network tick holds the pose.
         interpolateLastTick = race is { Finished: false } && race == previous && race.Frame > previousFrame;
     }
@@ -453,6 +455,7 @@ public sealed partial class FlipsideApp : Application
             case "sound":
                 soundEnabled = !soundEnabled;
                 UpdateAudioVolumes();
+                assets.Audio.BeginTrackSounds(soundEnabled && !IsLoadingLocalRace ? race : null);
                 SavePreferences();
                 menus.Refresh();
                 break;
@@ -565,6 +568,7 @@ public sealed partial class FlipsideApp : Application
     {
         RaceSession? old = race;
         race = next;
+        assets.Audio.BeginTrackSounds(soundEnabled ? next : null);
         if (next is not null)
             next.SmoothMotion = smoothRendering;
         old?.Dispose();
@@ -574,6 +578,7 @@ public sealed partial class FlipsideApp : Application
     {
         if (race is null)
             return;
+        assets.Audio.StopTrackSounds();
         if (localMultiplayer)
         {
             if (connection is null)

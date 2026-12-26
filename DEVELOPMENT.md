@@ -238,6 +238,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 倒计时 `threetwoone` 和起跑提示 `go` 使用优先级 1，普通音效保持默认的 0。声音实例已满时，混音器只允许提示音替换较低优先级、播放后自动释放的实例。
 
+倒计时期间，按赛道实际包含的加速、力场、激光和按钮机关，以 Background 优先级预载对应音效。它们共享每帧预算，不影响联机 Ready。内存超预算时暂停预载，起跑时取消未完成的批次，首次使用时仍可按需加载。关闭声音、换场或结束比赛时释放临时租约。
+
 各平台将资源平台名传给 `Flipside.Game`。共享配置位于 `assets/wind.profiles.json`，未匹配时沿用清单默认值。可用 `-p:WindEngineResourceProfile=<名称>` 显式选择配置。构建后检查游戏项目中间目录 `wind/platform-<平台>/inputs.list` 或 `wind/profile-<名称>/inputs.list` 中的打包参数。使用外部素材目录时请一起复制共享配置。
 
 游戏资源位于 `assets/`。`sprites.json` 中每个精灵帧包含相对路径及 `x`、`y` 偏移。修改资源目录或登记内容后，运行 `python tools/content/build_manifest.py` 更新清单和索引。可用 `-p:FlipsideContentRoot=<目录>` 指定其他资源目录，清单生成器也接受该目录作为参数。 [着色器构建](assets/effects/README.md)
@@ -288,7 +290,7 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - `frame-rate` 在无窗口环境中点击设置按钮，以模拟时间验证绘制上限、固定逻辑步长、后台更新和重启后恢复偏好。设备上的实际刷新率需要单独测量。
 - `opening` 在极小预算下验证取消、调整视口、超预算时继续准备必需资源及首帧释放。联机测试 `online` 另外检查 Ready 的发送时机。
 - `pressure` 在无窗口驱动上检查 CPU 缓存收缩和恢复，同时确认只在 CPU 上加载的图集不会计入设备驻留量。
-- `audio-priority` 用真实游戏音频和仅允许一个音效实例的立体声混音器检查预载、抢占、保护及 PCM 输出。无需扬声器。
+- `audio-priority` 检查按赛道预载、压力暂停和换场释放，再用真实游戏音频和仅允许一个音效实例的立体声混音器检查抢占、保护及 PCM 输出。无需扬声器。
 
 ### 比赛性能对照
 

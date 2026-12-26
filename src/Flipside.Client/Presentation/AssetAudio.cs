@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using Flipside.Game;
 using WindEngine.Audio;
 using WindEngine.Audio.Playback;
 using WindEngine;
@@ -15,6 +17,7 @@ public sealed class AssetAudio : IDisposable
     private readonly IReadOnlyDictionary<string, ResourceId> musicCues;
     private readonly Dictionary<ResourceId, ResourceLease<SoundClip>> sounds = [];
     private readonly List<SoundInstance> voices = [];
+    private RacePreload? trackSounds;
     private ResourceLease<MusicTrack>? music;
     private ResourceId musicId;
     private bool musicLoops;
@@ -63,6 +66,48 @@ public sealed class AssetAudio : IDisposable
         foreach (var cue in StartCues)
             if (soundCues.TryGetValue(cue, out var id) && resources.Get<SoundClip>(id).CaptureResidency().IsLoaded)
                 GetSound(id);
+    }
+
+    internal void BeginTrackSounds(RaceSession? session)
+    {
+        StopTrackSounds();
+        if (service is null || session is not { InCountdown: true }) return;
+        foreach (string cue in session.TrackSounds())
+        {
+            if (!soundCues.TryGetValue(cue, out var id) || sounds.ContainsKey(id) ||
+                !resources.TryGet<SoundClip>(id, out var clip)) continue;
+            trackSounds ??= new RacePreload();
+            trackSounds.Add(clip, ResourceLoadPriority.Background);
+        }
+    }
+
+    internal void AdvanceTrackSounds(bool inCountdown)
+    {
+        if (trackSounds is null || trackSounds.IsComplete) return;
+        if (!inCountdown)
+        {
+            // Over-budget preloads may have stayed paused for the whole countdown.
+            StopTrackSounds();
+            return;
+        }
+        try
+        {
+            // Keep the warm leases only for this race. Actual playback takes its
+            // own lease through GetSound, as it would on a cold cache.
+            trackSounds.Advance();
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException)
+        {
+            Trace.TraceWarning("Skipping optional track audio preload. " + error.Message);
+            StopTrackSounds();
+        }
+    }
+
+    internal void StopTrackSounds()
+    {
+        var previous = trackSounds;
+        trackSounds = null;
+        previous?.Dispose();
     }
 
     private SoundClip GetSound(ResourceId id)
@@ -153,6 +198,7 @@ public sealed class AssetAudio : IDisposable
         }
         disposed = true;
         var cleanup = new DisposalBatch();
+        cleanup.Run(StopTrackSounds);
         cleanup.Run(ReleaseMusic);
         foreach (var voice in voices)
         {

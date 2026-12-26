@@ -48,6 +48,7 @@ public sealed partial class FlipsideApp
     )
     {
         CancelRaceLoad();
+        assets.Audio.StopTrackSounds();
 #if FLIPSIDE_SWITCH_REPLAY
         seed = 37; // Track 1 two-player fixture
 #endif

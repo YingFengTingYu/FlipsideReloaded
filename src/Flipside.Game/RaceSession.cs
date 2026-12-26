@@ -97,6 +97,28 @@ public sealed partial class RaceSession : IDisposable
 
     public string? InstructionAt(int x, int y) => game.level.DirectionAt(x, y);
 
+    internal bool InCountdown => !Demo && Frame < RaceContext.IntroDuration;
+
+    // Inspect the constructed track, so presentation never has to parse level codes.
+    internal HashSet<string> TrackSounds()
+    {
+        var cues = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var actor in game.level.activeList)
+        {
+            switch (actor)
+            {
+                case AcceleratorBlock: cues.Add("accelerator"); break;
+                case ForceBlock: cues.Add("forceBlock"); break;
+                case LaserEmitterBlock: cues.Add("laser"); break;
+                case Button:
+                    cues.Add("beep1");
+                    cues.Add("beep2");
+                    break;
+            }
+        }
+        return cues;
+    }
+
     public void DrainAudio(Action<string> play)
     {
         foreach (string cue in game.Sounds)

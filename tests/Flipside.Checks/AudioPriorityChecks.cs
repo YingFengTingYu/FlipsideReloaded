@@ -1,7 +1,9 @@
 using Flipside.Client.Presentation;
+using Flipside.Game;
 using WindEngine.Audio;
 using WindEngine.Audio.Devices;
 using WindEngine.Audio.Playback;
+using WindEngine.Graphics.Rendering;
 using WindEngine.Resources;
 using WindEngine.Resources.Loaders;
 
@@ -34,6 +36,7 @@ internal static class AudioPriorityChecks
               loaded.Count(r => r.IsLoaded && r.Type == "wind.music") == 1 &&
               loaded.All(r => r.PreloadLeaseCount == 0), "retain two start cues and music after handoff");
         audio.StopMusic();
+        CheckTrackPreload(resources, audio);
 
         foreach (string cue in new[] { "threetwoone", "go" })
         {
@@ -54,6 +57,43 @@ internal static class AudioPriorityChecks
         protectedVoice.Release();
         Check(audio.PlaySound("go"), "play again after the channel becomes available");
         Console.WriteLine("PASS preloaded audio, countdown and go priority, equal and protected voices, PCM output and reuse.");
+    }
+
+    private static void CheckTrackPreload(ResourceManager resources, AssetAudio audio)
+    {
+        using var clear = new RaceSession(1, false);
+        using var buttons = new RaceSession(10, true);
+        using var force = new RaceSession(3, false);
+        Check(clear.TrackSounds().Count == 0 && force.TrackSounds().SetEquals(["forceBlock"]) &&
+            buttons.TrackSounds().SetEquals(["accelerator", "laser", "beep1", "beep2"]), "track-specific sounds");
+        int Loaded() => resources.CaptureResidency(AssetBank.PackageName).Count(r => r.IsLoaded && r.Type == "wind.sound");
+        void Step()
+        {
+            resources.BeginPreloadFrame();
+            audio.AdvanceTrackSounds(inCountdown: true);
+        }
+        resources.SetMemoryPressure(GraphicsMemoryPressure.OverBudget);
+        audio.BeginTrackSounds(buttons);
+        Step();
+        Check(Loaded() == 2, "background sounds must pause under pressure");
+        resources.SetMemoryPressure(GraphicsMemoryPressure.Normal);
+        resources.PreloadFrameBudget = TimeSpan.FromTicks(1);
+        Step();
+        Check(Loaded() == 3, "resume only one sound within the shared frame budget");
+        audio.BeginTrackSounds(force);
+        Check(Loaded() == 2, "drop partial background loads on restart");
+        Step();
+        Check(Loaded() == 3, "prepare only the new track's force block cue");
+        audio.BeginTrackSounds(buttons);
+        for (int i = 0; i < 4; i++) Step();
+        audio.AdvanceTrackSounds(inCountdown: false);
+        Check(Loaded() == 6, "keep the completed background loads during the race");
+        audio.StopTrackSounds();
+        Check(Loaded() == 2, "drop unused background sounds on exit");
+        audio.BeginTrackSounds(buttons);
+        Step();
+        audio.AdvanceTrackSounds(inCountdown: false);
+        Check(Loaded() == 2, "cancel unfinished loads when driving starts");
     }
 
     private static void Check(bool passed, string message)
