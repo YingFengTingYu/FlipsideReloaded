@@ -21,6 +21,7 @@ internal static class AtlasChecks
         using var sprites = ReadJson(root, "sprites.json");
         foreach (string name in new[] { "#180", "#181", "#182", "#188", "#189" })
             CheckButtonBorders(root, sprites.RootElement, name, [0, 10]);
+        CheckButtonBorders(root, sprites.RootElement, "#230", [0, 10, 20]);
         using var manifest = ReadJson(root, "flipside.pack.json");
         var sources = ReadAtlasSources(manifest.RootElement);
         var pngFiles = Directory.EnumerateFiles(root, "*.png", SearchOption.AllDirectories)

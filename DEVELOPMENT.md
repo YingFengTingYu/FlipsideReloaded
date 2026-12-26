@@ -254,6 +254,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 过关、挑战失败和本地及联机暂停页使用原版白边按钮。按钮图宽 338 像素，右侧补齐了与左侧对称的一列像素。按钮中心间距为 40 像素。挑战失败和两种暂停对话框的背景纵向放大到 1.16 倍。
 
+单人和双人选关共用按钮图 `#230`，普通、悬停和锁定帧分别为 0、10、20。三个状态的底边均由顶边镜像补齐。按钮图为 80 × 23 像素，定位点对齐整数像素以保持细边清晰。
+
 ## 发布
 
 在 Windows x64 上，Linux x64 从 NuGet.org 还原发布 SDK。其他 Linux 目标使用 CI 脚本准备对应的交叉发布工具。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 后，系统版直接用 `dotnet`。独立版在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活对应 CLI。[Switch 回放说明](tests/SwitchReplay/README.md)
