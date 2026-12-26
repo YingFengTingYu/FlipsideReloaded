@@ -134,7 +134,7 @@ internal static class LanguageChecks
         string[] raceMenus = ["complete", "paused", "failed", "onlinepause"];
         foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })
         {
-            string expectedArt = screen is "settings" or "language" ? "#180" : "#258";
+            string expectedArt = screen == "title" ? "#258" : "#180";
             foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
             {
                 if (!button.UsesMenuButtonStyle || button.Art != expectedArt || button.Over != play.Over ||
