@@ -2355,84 +2355,93 @@
    "arcade": true
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 94,
    "action": "language",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 124,
    "action": "touch-layout",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 154,
    "action": "touch-display",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 184,
    "action": "stick-position",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 214,
    "action": "gamepad-deadzone",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 244,
    "action": "gamepad-vibration",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 274,
    "action": "smooth",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 304,
    "action": "frame-rate",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 334,
    "action": "back",
    "key": "settings.back",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 30
   }
@@ -2453,42 +2462,46 @@
    "labelKey": "language.title"
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 151,
    "action": "language:system",
    "labelKey": "language.system",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 36
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 192,
    "action": "language:zh-Hans",
    "labelKey": "language.zh-Hans",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 36
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 233,
    "action": "language:en",
    "labelKey": "language.en",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 36
   },
   {
-   "art": "#258",
+   "art": "#180",
    "x": 275,
    "y": 274,
    "action": "back",
    "labelKey": "settings.back",
    "over": 10,
+   "labelY": -1,
    "width": 337,
    "height": 36
   }

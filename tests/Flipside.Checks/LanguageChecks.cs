@@ -134,13 +134,14 @@ internal static class LanguageChecks
         string[] raceMenus = ["complete", "paused", "failed", "onlinepause"];
         foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })
         {
+            string expectedArt = screen is "settings" or "language" ? "#180" : "#258";
             foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
             {
-                if (!button.IsTitleButton || button.Art != play.Art || button.Over != play.Over ||
+                if (!button.UsesMenuButtonStyle || button.Art != expectedArt || button.Over != play.Over ||
                     button.Scale != play.Scale || button.LabelScale != play.LabelScale ||
                     button.NativeLabel || button.NativeButton || button.Arcade ||
                     (screen == "title" && button.LabelKey is null))
-                    throw new InvalidOperationException($"Button style differs from Play: {screen}/{button.Action}");
+                    throw new InvalidOperationException($"Unexpected menu button style: {screen}/{button.Action}");
             }
         }
         foreach (var item in screens.Values.SelectMany(items => items))

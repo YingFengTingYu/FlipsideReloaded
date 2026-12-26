@@ -37,7 +37,9 @@ public sealed record ScreenItem(
     bool Arcade = false
 )
 {
-    internal bool IsTitleButton => Art == "#258";
+    // The fixed-width race dialogs also use #180, with their own caption layout.
+    internal bool IsSettingsButton => Art == "#180" && Width > 0;
+    internal bool UsesMenuButtonStyle => Art == "#258" || IsSettingsButton;
 }
 
 public readonly record struct ScreenItemOverride(
@@ -546,7 +548,7 @@ public sealed partial class ScreenLayer : IDisposable
                 label = nextLabel;
                 // Keep long settings clear of both rounded ends of the button.
                 float available = float.PositiveInfinity;
-                if ((Item.IsTitleButton || Item.Arcade) && normal is not null)
+                if ((Item.UsesMenuButtonStyle || Item.Arcade) && normal is not null)
                 {
                     float width = Item.Width > 0 ? Item.Width : (float)NormalArtBounds().Width;
                     available = (width - 2 * PanelCap) / labelScale;
@@ -598,9 +600,10 @@ public sealed partial class ScreenLayer : IDisposable
         public void SetLayout(UiTransform transform, UiRect clip,
             ArtworkLayout nextArtworkLayout = ArtworkLayout.Original, float nextPanelExtension = 0)
         {
-            if (Item.IsTitleButton && Item.Width > 0 && normal is { } button)
+            if (Item.UsesMenuButtonStyle && Item.Width > 0 && normal is { } button)
             {
-                nextPanelExtension = Item.Width / Item.Scale - button.Image.Width;
+                // Move each cap by whole pixels so thin borders stay sharp even for odd hit widths.
+                nextPanelExtension = 2 * MathF.Round((Item.Width / Item.Scale - button.Image.Width) / 2);
                 if (nextPanelExtension != 0)
                     nextArtworkLayout = ArtworkLayout.ExtendPanel;
             }
@@ -722,7 +725,7 @@ public sealed partial class ScreenLayer : IDisposable
         {
             bool active = Node.Enabled && (isHovered || isFocusVisible);
             float opacity = Math.Clamp(Item.Opacity, 0, 1);
-            if (!Node.Enabled && (Item.IsTitleButton || Item.Arcade))
+            if (!Node.Enabled && (Item.UsesMenuButtonStyle || Item.Arcade))
                 opacity *= .4f;
             Color tint = Item.Tint ?? Color.White;
             tint = new Color(
@@ -802,21 +805,38 @@ public sealed partial class ScreenLayer : IDisposable
         {
             // Title and settings buttons share the same glyphs and nominal size.
             bool styled = display is not null && (item.NativeLabel
-                ? item.Arcade : chinese && (item.IsTitleButton || item.Arcade || item.LabelKey is not null));
+                ? item.Arcade : chinese && (item.UsesMenuButtonStyle || item.Arcade || item.LabelKey is not null));
             if (styled && !chinese)
                 label = label.ToUpperInvariant();
             string[] lines = label.Replace("\r", "").Split('\n');
             Font? font = styled ? display : item.NativeLabel ? fallback : null;
             float sx = styled ? (item.Arcade ? .82f : DisplayScaleX) : 1;
             float sy = styled ? DisplayScaleY : 1;
-            Font? symbols = item.IsTitleButton ? display : null;
+            Font? symbols = item.UsesMenuButtonStyle ? display : null;
             var (top, lineHeight) = font is not null ? (0f, (float)font.GetHeight()) : (metrics ??= MeasureFont());
+            float? baseline = null;
+            // The 23-pixel white button needs room for the stroke and a gap on both sides.
+            if (item.IsSettingsButton && lines.Length == 1 && font is TrueTypeFont face)
+            {
+                Rect ink = face.GetRenderBounds(label);
+                if (ink.Height > 0)
+                {
+                    lineHeight = ink.Height;
+                    baseline = -ink.Y;
+                    sy = Math.Min(sy, 19f / ink.Height);
+                }
+            }
+            else if (item.IsSettingsButton && font is null)
+            {
+                // Keep the sprite alphabet on whole pixels, including the taller B.
+                top = MathF.Floor(top + lineHeight * .5f) - lineHeight * .5f;
+            }
             var rows = new LabelRow[lines.Length];
             for (int i = 0; i < lines.Length; i++)
             {
                 rows[i] = font is not null
-                    ? new LabelRow([], lines[i], font.StringWidth(lines[i]), lineHeight)
-                    : LayoutRow(lines[i], top, symbols);
+                    ? new LabelRow([], lines[i], font.StringWidth(lines[i]), lineHeight, baseline)
+                    : LayoutRow(lines[i], top, symbols, item.IsSettingsButton);
                 lineHeight = Math.Max(lineHeight, rows[i].Height);
                 if (available > 0 && rows[i].Width * sx > available)
                     sx = available / rows[i].Width;
@@ -824,7 +844,7 @@ public sealed partial class ScreenLayer : IDisposable
             return new LabelLayout(rows, lineHeight, LineGap, font ?? symbols ?? fallback, sx, sy);
         }
 
-        private LabelRow LayoutRow(string line, float top, Font? symbols)
+        private LabelRow LayoutRow(string line, float top, Font? symbols, bool centerInk)
         {
             List<Letter> letters = [];
             float width = 0;
@@ -841,7 +861,13 @@ public sealed partial class ScreenLayer : IDisposable
                 if (frame is null && symbols is not null)
                 {
                     string symbol = character.ToString();
-                    letters.Add(new Letter(null, width, 0, symbol));
+                    float baseline = symbols.GetAscent() - symbols.GetHeight() * .5f;
+                    if (centerInk && symbols is TrueTypeFont face)
+                    {
+                        Rect ink = face.GetRenderBounds(symbol);
+                        baseline = -ink.Y - ink.Height * .5f;
+                    }
+                    letters.Add(new Letter(null, width, baseline, symbol));
                     width += symbols.StringWidth(symbol) * DisplayScaleX + LetterGap;
                     continue;
                 }
@@ -914,7 +940,8 @@ public sealed partial class ScreenLayer : IDisposable
         Letter[] Letters,
         string? NativeText,
         float Width,
-        float Height
+        float Height,
+        float? Baseline = null
     );
 
     private sealed class LabelLayout(
@@ -947,7 +974,7 @@ public sealed partial class ScreenLayer : IDisposable
                         transform
                         * Transform2D.CreateTranslation(
                             left,
-                            top + lineHeight - row.Height + fallback.GetAscent()
+                            top + lineHeight - row.Height + (row.Baseline ?? fallback.GetAscent())
                         );
                     baseline.M02 += g.TransX;
                     baseline.M12 += g.TransY;
@@ -964,7 +991,7 @@ public sealed partial class ScreenLayer : IDisposable
                         var baseline = transform
                             * Transform2D.CreateTranslation(left + letter.X, top + lineHeight * .5f)
                             * Transform2D.CreateScale(GlyphFont.DisplayScaleX, GlyphFont.DisplayScaleY)
-                            * Transform2D.CreateTranslation(0, fallback.GetAscent() - fallback.GetHeight() * .5f);
+                            * Transform2D.CreateTranslation(0, letter.Y);
                         baseline.M02 += g.TransX;
                         baseline.M12 += g.TransY;
                         g.DrawStringMatrix(symbol, baseline, fallback, tint);
