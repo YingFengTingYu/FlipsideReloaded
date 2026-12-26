@@ -24,7 +24,7 @@ internal static class Program
     private const string Storage = "/switch/Flipside";
 #endif
 
-    private static int Main()
+    private static int Main(string[] args)
     {
         try
         {
@@ -32,10 +32,13 @@ internal static class Program
             Directory.CreateDirectory(Storage);
             TraceReplay($"BEGIN backend={Backend} gpuEffects=requested seed=37 track=1 players=2");
 #endif
+            var output = SwitchOutput.Resolve(args, Storage);
             var options = new SwitchHostOptions("sdmc:" + Storage)
             {
                 LogicalWidth = FlipsideApp.Width,
                 LogicalHeight = FlipsideApp.Height,
+                OutputWidth = output.Width,
+                OutputHeight = output.Height,
                 GraphicsBackend = Backend,
                 SaveMode = SwitchSaveMode.DevelopmentSd
             };

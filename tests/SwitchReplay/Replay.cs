@@ -40,7 +40,8 @@ public sealed partial class FlipsideApp
         if (!replayDriverLogged)
         {
             replayDriverLogged = true;
-            ReplayTrace($"[REPLAY] driver={graphics.Context.GraphicsDriver.GetType().Name} requestedEffects={EnableRaceGpuEffects}");
+            var driver = graphics.Context.GraphicsDriver;
+            ReplayTrace($"[REPLAY] driver={driver.GetType().Name} requestedEffects={EnableRaceGpuEffects} output={driver.BackBufferWidth}x{driver.BackBufferHeight}");
         }
         if (replayScreen != screen)
         {

@@ -1,5 +1,8 @@
 #requires -Version 7
-param([string]$Directory = "$PSScriptRoot/../../artifacts/libnx/device/device-logs")
+param(
+    [string]$Directory = "$PSScriptRoot/../../artifacts/libnx/device/device-logs",
+    [ValidateSet('720p','1080p')][string]$ExpectedOutput
+)
 $ErrorActionPreference = 'Stop'
 function Test-FlipsideSession([string]$Backend, [string]$Name) {
     $logFile = Join-Path $Directory "$Name/replay.log"
@@ -9,9 +12,12 @@ function Test-FlipsideSession([string]$Backend, [string]$Name) {
     $start = [regex]::Matches($text, '(?m)^\d+ms BEGIN ')
     if (!$start.Count) { throw 'Missing launch marker' }
     $session = $text.Substring($start[-1].Index)
+    $driver = "driver=${Backend}GraphicsDriver requestedEffects=True"
+    if ($ExpectedOutput -eq '720p') { $driver += ' output=1280x720' }
+    if ($ExpectedOutput -eq '1080p') { $driver += ' output=1920x1080' }
     $expected = @(
         "BEGIN backend=$Backend gpuEffects=requested seed=37 track=1 players=2",
-        'host.ready', ('driver=' + $Backend + 'GraphicsDriver requestedEffects=True'),
+        'host.ready', $driver,
         'draw=mtv ', 'draw=nitrome ', 'draw=title ', 'draw=mode ', 'draw=double ',
         'tick=0 ', 'draw=race ', 'tick=2500 ', 'draw=p1win ',
         'finish=2660 winner=0 score=1331 checksum=239D3D68', '[REPLAY] effects ',

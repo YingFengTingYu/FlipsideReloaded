@@ -69,3 +69,12 @@ $markers = @(
 脚本只验证每个后端最后一次启动，分别检查实际驱动、两段片头、菜单、比赛、校验值、光效调用和清理。光效计数从比赛输入第 0 帧开始，排除标题演示。Panes 是完成离屏合成的画面区域数，Glow 和 Lighten 计入实际提交绘制的精灵，Fallback 记录需要采样但改用备用路径的区域。调用计数不能证明屏幕像素和声音正确。
 
 需要自行控制游戏时，常规发布加 `-p:FlipsideSwitchBackend=OpenGL` 或 `-p:FlipsideSwitchBackend=Deko3d`，同时设置 `-p:FlipsideSwitchGpuEffects=true`。不传两个回放和设备测试参数，普通版本继续使用原存档目录。
+
+## 输出分辨率
+
+使用同一对真机包分别跑两轮。每次取回日志后立即检查，脚本只读取每个日志的最后一次启动。新日志在首帧记录图形驱动报告的缓冲区尺寸，省略 `-ExpectedOutput` 仍可检查旧日志。
+
+1. 确认 SD 卡的 `switch/Flipside-GL-FX/` 和 `switch/Flipside-DK-FX/` 都没有 `1080p.flag`。运行两个回放，取回日志，执行 `./tests/SwitchReplay/CheckDevice.ps1 -ExpectedOutput 720p`。
+2. 在上述两个目录中各创建一个空文件 `1080p.flag`。重新运行两个回放，取回日志，执行 `./tests/SwitchReplay/CheckDevice.ps1 -ExpectedOutput 1080p`。
+
+两轮都要确认分屏边界、赛车光效和帧率表现。再用普通包在 `switch/Flipside/` 下放置或移除该文件，重启后检查菜单触点和手柄操作。输出在启动时确定，插拔底座不会改变渲染尺寸。

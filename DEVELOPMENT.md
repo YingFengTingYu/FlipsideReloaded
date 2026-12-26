@@ -243,6 +243,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 ./scripts/publish.ps1 Switch
 ```
 
+Switch 的 OpenGL 和 Deko3D 入口都在启动时选择输出尺寸，逻辑画布保持 550 × 400。默认输出 1280 × 720，在 SD 卡的 `switch/Flipside/` 下创建空文件 `1080p.flag` 即可改为 1920 × 1080。支持传参的启动器可用 `--1080p` 或 `--720p` 临时覆盖文件设置，最后一个分辨率参数生效。真机回放包使用各自的数据目录，详见 [双后端分辨率检查](tests/SwitchReplay/README.md#输出分辨率)。
+
 Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。脚本会为 RISC-V64 和 LoongArch64 准备对应的 .NET 目标包。 [WindEngine 发布 SDK](https://github.com/YingFengTingYu/WindEngine/blob/main/tools/WindEngine.Publish/README.md)
 
 推送 `v` 开头的标签会在各平台构建成功、Android 签名完成后发布 GitHub Release，并附上 `SHA256SUMS`。Windows Legacy 以单个 AnyCPU 包 `Flipside-win-legacy.zip` 支持 x86 和 x64。WP7 和 PS Vita 分别提供 XAP 和 VPK。带连字符的标签发布为预览版。普通提交、拉取请求和手动运行的下载包随构建上传。网页版由 Pages 工作流独立部署。 [构建工作流](.github/workflows/nativeaot.yml)
