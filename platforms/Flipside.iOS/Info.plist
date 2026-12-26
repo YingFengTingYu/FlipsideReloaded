@@ -4,6 +4,8 @@
   <dict>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Flipside connects to your race relay on the local network.</string>
     <key>UIDeviceFamily</key>

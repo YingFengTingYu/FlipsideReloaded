@@ -95,6 +95,10 @@ fi
 
 plist="$bundle/Info.plist"
 [[ -f $plist ]] || fail "Missing application manifest: $plist"
+if [[ $platform == iOS ]]; then
+    [[ $(plutil -extract CADisableMinimumFrameDurationOnPhone raw -expect bool "$plist") == true ]] ||
+        fail "Missing iPhone high refresh rate opt-in in $plist"
+fi
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist") == org.windengine.flipside &&
    $(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$plist") == APPL ]] ||
     fail "Unexpected application identity in $plist"

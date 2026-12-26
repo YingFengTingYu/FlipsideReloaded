@@ -57,6 +57,10 @@ pwsh ./platforms/Flipside.WP7/Build-Xap.ps1
 
 可用 WPR 0.2.21 在隔离的离线环境中安装 XAP，点 **Play**，从主菜单进入设置并返回。WPR 会改写程序集以适配 Windows。此检查只覆盖本地启动和菜单交互，尚未验证联机、微软官方模拟器或真机。
 
+## iPhone 高刷新率
+
+现代 iOS 包在 `Info.plist` 中启用 `CADisableMinimumFrameDurationOnPhone`，允许 WindEngine 在支持 ProMotion 的 iPhone 上请求高刷新率。打包脚本检查 IPA 内的布尔值。真机验收时关闭低电量模式和限制帧速率，分别检查跟随屏幕、60 和 120 FPS 的回调频率。系统仍可动态调整实际刷新率。
+
 ## iOS Legacy 客户端
 
 在 Apple 芯片 Mac 上使用 Xcode 27.2、同一目录下的 arm64 .NET 10 SDK 和 11.0.100 SDK、Python 3.9+ 及 PowerShell 7.2+。目标是 `net11.0-ioslegacy`，部署下限为 iOS 7.0。旧版模拟器不受支持。保留现有 iOS 项目用于现代系统。
