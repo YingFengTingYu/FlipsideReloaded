@@ -130,6 +130,16 @@ internal static class LanguageChecks
 
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
+        var assets = (AssetBank)typeof(FlipsideApp).GetField("assets", flags)!.GetValue(app)!;
+        // Some transition frames include stray text outside the score entry buttons.
+        foreach (var button in screens["submit"].Where(item => item.Action is not (null or "music" or "sound")))
+        {
+            var normal = assets.SampleFrame(button.Art);
+            var hover = assets.SampleFrame(button.Art, button.Over ?? 0);
+            if (hover.Image == normal.Image || hover.Image.Width != normal.Image.Width || hover.Image.Height != normal.Image.Height ||
+                hover.OffsetX != normal.OffsetX || hover.OffsetY != normal.OffsetY)
+                throw new InvalidOperationException($"Invalid score entry hover frame: {button.Action}");
+        }
         var play = screens["title"].Single(item => item.Action == "play");
         string[] raceMenus = ["complete", "paused", "failed", "onlinepause"];
         foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })

@@ -1978,7 +1978,7 @@
    "y": 267.0,
    "action": "save-score",
    "label": "Submit",
-   "over": 9,
+   "over": 10,
    "labelX": 90,
    "labelY": 12,
    "labelScale": 0.82,
@@ -2004,7 +2004,7 @@
    "y": 267.0,
    "action": "clear-name",
    "label": "Clear",
-   "over": 9,
+   "over": 10,
    "labelX": 90,
    "labelY": 12,
    "labelScale": 0.82,
@@ -2016,7 +2016,7 @@
    "y": 101.0,
    "action": "letter:A",
    "label": "A",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2026,7 +2026,7 @@
    "y": 101.0,
    "action": "letter:B",
    "label": "B",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2036,7 +2036,7 @@
    "y": 101.0,
    "action": "letter:C",
    "label": "C",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2046,7 +2046,7 @@
    "y": 101.0,
    "action": "letter:D",
    "label": "D",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2056,7 +2056,7 @@
    "y": 101.0,
    "action": "letter:E",
    "label": "E",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2066,7 +2066,7 @@
    "y": 101.0,
    "action": "letter:F",
    "label": "F",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2076,7 +2076,7 @@
    "y": 101.0,
    "action": "letter:G",
    "label": "G",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2086,7 +2086,7 @@
    "y": 101.0,
    "action": "letter:H",
    "label": "H",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2096,7 +2096,7 @@
    "y": 101.0,
    "action": "letter:I",
    "label": "I",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2106,7 +2106,7 @@
    "y": 131.0,
    "action": "letter:J",
    "label": "J",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2116,7 +2116,7 @@
    "y": 131.0,
    "action": "letter:K",
    "label": "K",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2126,7 +2126,7 @@
    "y": 131.0,
    "action": "letter:L",
    "label": "L",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2136,7 +2136,7 @@
    "y": 131.0,
    "action": "letter:M",
    "label": "M",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2146,7 +2146,7 @@
    "y": 131.0,
    "action": "letter:N",
    "label": "N",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2156,7 +2156,7 @@
    "y": 131.0,
    "action": "letter:O",
    "label": "O",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2166,7 +2166,7 @@
    "y": 131.0,
    "action": "letter:P",
    "label": "P",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2176,7 +2176,7 @@
    "y": 131.0,
    "action": "letter:Q",
    "label": "Q",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2186,7 +2186,7 @@
    "y": 131.0,
    "action": "letter:R",
    "label": "R",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2196,7 +2196,7 @@
    "y": 161.0,
    "action": "letter:S",
    "label": "S",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2206,7 +2206,7 @@
    "y": 161.0,
    "action": "letter:T",
    "label": "T",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2216,7 +2216,7 @@
    "y": 161.0,
    "action": "letter:U",
    "label": "U",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2226,7 +2226,7 @@
    "y": 161.0,
    "action": "letter:V",
    "label": "V",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2236,7 +2236,7 @@
    "y": 161.0,
    "action": "letter:W",
    "label": "W",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2246,7 +2246,7 @@
    "y": 161.0,
    "action": "letter:X",
    "label": "X",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2256,7 +2256,7 @@
    "y": 161.0,
    "action": "letter:Y",
    "label": "Y",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
@@ -2266,7 +2266,7 @@
    "y": 161.0,
    "action": "letter:Z",
    "label": "Z",
-   "over": 9,
+   "over": 10,
    "labelX": 25,
    "labelY": 12
   },
