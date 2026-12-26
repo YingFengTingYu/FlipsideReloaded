@@ -39,7 +39,7 @@ public sealed record ScreenItem(
 {
     // The fixed-width race dialogs also use #180, with their own caption layout.
     internal bool IsSettingsButton => Art == "#180" && Width > 0;
-    internal bool UsesMenuButtonStyle => Art == "#258" || IsSettingsButton;
+    internal bool UsesMenuButtonStyle => Art is "#258" or "#262" || IsSettingsButton;
 }
 
 public readonly record struct ScreenItemOverride(
@@ -546,7 +546,7 @@ public sealed partial class ScreenLayer : IDisposable
             if (nextLabel != label)
             {
                 label = nextLabel;
-                // Keep long settings clear of both rounded ends of the button.
+                // Keep long captions clear of both rounded ends of the button.
                 float available = float.PositiveInfinity;
                 if ((Item.UsesMenuButtonStyle || Item.Arcade) && normal is not null)
                 {

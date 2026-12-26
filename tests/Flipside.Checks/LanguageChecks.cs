@@ -194,6 +194,12 @@ internal static class LanguageChecks
         Check("title", "settings", "设置", "Settings");
         Check("mode", "single", "单人竞速", "1 Player");
         Check("mode", "double", "双人竞速", "2 Player");
+        Check("mode", "online", "联机", "Online");
+        var online = screens["mode"].Single(item => item.Action == "online");
+        var back = screens["mode"].Single(item => item.Action == "back");
+        if (online.Art != back.Art || online.Over != back.Over || online.LabelScale != back.LabelScale ||
+            online.Arcade != back.Arcade || online.X != back.X || back.Y - online.Y != 40)
+            throw new InvalidOperationException("Online and Back should share a button style and a centered column.");
         Check("help", "caption.spin-one", "空中按 ← 或 → 翻转", "Left / Right to spin in the air");
         Check("credits", "caption.programming", "程序", "Programming");
         Check("scores", "score-next", "下一页", "Next");

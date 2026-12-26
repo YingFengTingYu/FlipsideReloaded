@@ -116,12 +116,13 @@
   {
    "art": "#1408",
    "x": 0.0,
-   "y": 0.0
+   "y": -18,
+   "matrix": [1, 0, 0, 1.125, 0, 0]
   },
   {
    "art": "#253",
    "x": 159.0,
-   "y": 213.0,
+   "y": 202.0,
    "action": "single",
    "label": "",
    "over": 10,
@@ -130,7 +131,7 @@
   {
    "art": "#290",
    "x": 390.0,
-   "y": 213.0,
+   "y": 202.0,
    "action": "double",
    "label": "",
    "over": 10,
@@ -138,19 +139,26 @@
   },
   {
    "art": "#262",
-   "x": 275.0,
-   "y": 322.0,
+   "x": 275,
+   "y": 306,
+   "action": "online",
+   "label": "Online",
+   "over": 10,
+   "labelKey": "mode.online"
+  },
+  {
+   "art": "#262",
+   "x": 275,
+   "y": 346,
    "action": "back",
    "label": "Back",
-   "labelX": 0.00018299999999271677,
-   "labelY": 6.100000000053285e-05,
    "over": 10,
    "labelKey": "menu.back"
   },
   {
    "art": "#1409",
    "x": 155.0,
-   "y": 98.0,
+   "y": 87.0,
    "matrix": [
     0.99980164,
     0.0,
@@ -159,7 +167,7 @@
     0,
     0
    ],
-   "caption": {"key": "caption.mode-guide", "x": 275, "y": 122, "scale": 1}
+   "caption": {"key": "caption.mode-guide", "x": 275, "y": 111, "scale": 1}
   },
   {
    "art": "#1402",
@@ -202,33 +210,22 @@
    "art": "",
    "label": "Select game",
    "x": 275,
-   "y": 73,
+   "y": 62,
    "labelKey": "menu.mode"
   },
   {
    "art": "",
    "label": "1 Player",
    "x": 160,
-   "y": 281,
+   "y": 270,
    "labelKey": "menu.solo"
   },
   {
    "art": "",
    "label": "2 Player",
    "x": 390,
-   "y": 281,
+   "y": 270,
    "labelKey": "menu.split"
-  },
-  {
-   "art": "",
-   "label": "Online",
-   "x": 275,
-   "y": 300,
-   "action": "online",
-   "width": 136,
-   "height": 20,
-   "labelScale": 0.82,
-   "arcade": true
   },
   {
    "art": "#223",

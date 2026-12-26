@@ -651,8 +651,6 @@ public sealed partial class FlipsideApp : Application
         }
         if (CustomizeOnlineResult(item) is { } onlineResult)
             return onlineResult;
-        if (item.Action == "online")
-            return new(Label: onlineStrings["mode.online"]);
         if (item.Key == "credits.open-source")
             return new(Label: onlineStrings[item.Key]);
         if (item.Action == "project-repository")
