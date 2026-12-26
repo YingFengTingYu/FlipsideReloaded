@@ -1,3 +1,13 @@
+[hud.start]
+出发！
+[hud.lap]
+第 {0} 圈
+[hud.final-lap]
+最后一圈
+[hud.finish]
+冲线！
+[hud.rank]
+第{0}名
 [menu.play]
 开始游戏
 [menu.scores]

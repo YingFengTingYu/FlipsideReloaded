@@ -1,3 +1,13 @@
+[hud.start]
+Go!
+[hud.lap]
+Lap {0}
+[hud.final-lap]
+Final Lap
+[hud.finish]
+Finish
+[hud.rank]
+Position {0}
 [menu.play]
 Play
 [menu.scores]

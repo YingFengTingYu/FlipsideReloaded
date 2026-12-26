@@ -116,6 +116,17 @@ internal static class LanguageChecks
     private static void CheckMenus(FlipsideApp app, bool chinese)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var renderer = (RaceRenderer)typeof(FlipsideApp).GetField("renderer", flags)!.GetValue(app)!;
+        foreach (var (original, translated) in new (string, string?)[]
+        {
+            ("Go!", "出发！"), ("Lap 2", "第 2 圈"), ("Lap 8", "第 8 圈"),
+            ("Final Lap", "最后一圈"), ("Finish", "冲线！"),
+            ("1st", "第1名"), ("2nd", "第2名"), ("3rd", "第3名"), ("4th", "第4名"),
+            ("3", null), ("1:23", null)
+        })
+            if (renderer.LocalizedHudLabel(original) != (chinese ? translated : null))
+                throw new InvalidOperationException("Wrong race HUD translation for " + original);
+
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
         foreach (var item in screens.Values.SelectMany(items => items))

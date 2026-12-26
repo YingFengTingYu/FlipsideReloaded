@@ -34,7 +34,9 @@ public sealed partial class FlipsideApp
         bool chinese = Localization.Culture == "zh-Hans";
         if (chinese)
             menuFont ??= Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
-        return new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, chinese ? menuFont : null);
+        var displayFont = chinese ? menuFont : null;
+        renderer.SetHudLanguage(onlineStrings, displayFont);
+        return new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, displayFont);
     }
 
     private void SelectLanguage(string choice)

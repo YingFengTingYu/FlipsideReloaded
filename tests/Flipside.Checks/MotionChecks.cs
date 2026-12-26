@@ -8,8 +8,24 @@ using WindEngine.Resources;
 
 internal static class MotionChecks
 {
+    private static void CheckLapBanners()
+    {
+        byte[] inputs = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "track1-dual.inputs"));
+        using var race = new RaceSession(1, true, 37, laps: 4);
+        List<string?> banners = [];
+        for (int i = 0; i < inputs.Length; i += 2)
+        {
+            race.Tick(inputs[i], inputs[i + 1]);
+            if (race.View(0).OverlayAge == 0)
+                banners.Add(race.DrawList(0)[^1].Text);
+        }
+        Require(banners.SequenceEqual(["3", "2", "1", "Go!", "Lap 2", "Lap 3", "Final Lap"]),
+            "Intermediate laps must display the current lap number, not a finish prompt.");
+    }
+
     public static void Run()
     {
+        CheckLapBanners();
         using var original = new RaceSession(1, true, 37);
         using var smooth = new RaceSession(1, true, 37) { SmoothMotion = true };
         int[] moving = new int[2], spinning = new int[2], scrolling = new int[2];

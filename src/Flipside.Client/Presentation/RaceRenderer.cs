@@ -4,6 +4,7 @@ using WindEngine.Graphics.Rendering;
 using System.Globalization;
 using Flipside.Game;
 using WindEngine;
+using WindEngine.Fonts;
 using WindEngine.UI.Geometry;
 
 namespace Flipside.Client.Presentation;
@@ -22,6 +23,8 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     private readonly Dictionary<string, SpriteInfo> sprites = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Prefix, char Character), SpriteInfo?> font = [];
     private readonly List<SpriteInfo?> glyphs = [];
+    private readonly Dictionary<string, string> hudLabels = new(StringComparer.Ordinal);
+    private Font? hudFont;
     private RenderContext? effectContext;
     private RaceGpuEffects? gpuEffects;
     private bool disposed;
@@ -71,6 +74,24 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
     /// <summary>Whether the renderer found the GPU techniques for its render context.</summary>
     public bool UsesGpuEffects => gpuEffects is not null;
 
+    // Keep the simulation and its recorded draw commands independent of the UI language.
+    internal void SetHudLanguage(OnlineStrings strings, Font? displayFont)
+    {
+        hudFont = displayFont;
+        hudLabels.Clear();
+        if (displayFont is null) return;
+
+        hudLabels[RaceSession.StartBanner] = strings["hud.start"];
+        hudLabels[RaceSession.FinalLapBanner] = strings["hud.final-lap"];
+        hudLabels[RaceSession.FinishBanner] = strings["hud.finish"];
+        for (int lap = 2; lap <= MatchLimits.MaximumLaps; lap++)
+            hudLabels[RaceSession.LapBanner(lap)] = strings.Format("hud.lap", lap);
+        for (int rank = 1; rank <= 4; rank++)
+            hudLabels[RaceSession.RankLabel(rank)] = strings.Format("hud.rank", rank);
+    }
+
+    internal string? LocalizedHudLabel(string text) => hudLabels.GetValueOrDefault(text);
+
     public void Draw(DrawingContext graphics, RaceSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -93,6 +114,7 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
                 if (command.IsLine || !(command.Opacity > 0)) continue;
                 if (command.Text is string text)
                 {
+                    if (LocalizedHudLabel(text) is not null) continue;
                     foreach (char character in text)
                         if (GetGlyph(command.Sprite, character) is { } glyph)
                             assets.PreloadSprite(preload, glyph.Frame);
@@ -441,6 +463,17 @@ public sealed class RaceRenderer(AssetBank bank) : IDisposable
             !float.IsFinite(command.ScaleX) || !float.IsFinite(command.ScaleY) ||
             command.ScaleX == 0 || command.ScaleY == 0)
         {
+            return;
+        }
+
+        if (hudFont is not null && LocalizedHudLabel(text) is { } label)
+        {
+            float left = command.TextLeft ? 0 : -hudFont.StringWidth(label) * .5f;
+            float baselineY = hudFont.GetAscent() - hudFont.GetHeight() * .5f;
+            var transform = Transform2D.CreateTranslation(command.X + graphics.TransX, command.Y + graphics.TransY)
+                * Transform2D.CreateScale(command.ScaleX * 1.06f, command.ScaleY * .69f)
+                * Transform2D.CreateTranslation(left, baselineY);
+            graphics.DrawStringMatrix(label, transform, hudFont, Color.White);
             return;
         }
 
