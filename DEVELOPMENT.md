@@ -277,6 +277,7 @@ dotnet run -c Release --project tests/Flipside.Checks -- scores
 dotnet run -c Release --project tests/Flipside.Checks -- languages
 dotnet run -c Release --project tests/Flipside.Checks -- motion
 dotnet run -c Release --project tests/Flipside.Checks -- frame-rate
+dotnet run -c Release --project tests/Flipside.Checks -- gamepad
 dotnet run -c Release --project tests/Flipside.Checks -- opening
 dotnet run -c Release --project tests/Flipside.Checks -- pressure
 dotnet run -c Release --project tests/Flipside.Checks -- audio-priority
@@ -288,6 +289,7 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - 本机双端、延迟和断线测试。 [联机测试](tests/Flipside.Checks/ONLINE.md)
 - Windows 真窗口截图和显存用量。 [实机检查](tests/Flipside.Residency.Checks/README.md)
 - `frame-rate` 在无窗口环境中点击设置按钮，以模拟时间验证绘制上限、固定逻辑步长、后台更新和重启后恢复偏好。设备上的实际刷新率需要单独测量。
+- `gamepad` 用两个模拟手柄验证死区边界、设置保存、设备顺序、起跳、重撞、断开与暂停。`online` 另测客机驾驶第二辆车时仅本机第一只手柄收到起跳反馈。震动强度和触感需用实体手柄确认。
 - `opening` 在极小预算下验证取消、调整视口、超预算时继续准备必需资源及首帧释放。联机测试 `online` 另外检查 Ready 的发送时机。
 - `pressure` 在无窗口驱动上检查 CPU 缓存收缩和恢复，同时确认只在 CPU 上加载的图集不会计入设备驻留量。
 - `audio-priority` 检查按赛道预载、压力暂停和换场释放，再用真实游戏音频和仅允许一个音效实例的立体声混音器检查抢占、保护及 PCM 输出。无需扬声器。

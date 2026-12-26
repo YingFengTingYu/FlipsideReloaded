@@ -202,6 +202,15 @@ internal sealed class TestInput : IInputSource
     private readonly Queue<InputEvent> events = [];
     public InputGamePadFrame Gamepads { get; set; }
     public InputGamePadFrame GetGamePads() => Gamepads;
+    public bool SupportsGamepadVibration { get; set; }
+    public List<(int Device, float Low, float High, TimeSpan Duration)> Vibrations { get; } = [];
+
+    public bool SetGamepadVibration(int deviceId, float leftMotor, float rightMotor, TimeSpan duration)
+    {
+        Vibrations.Add((deviceId, leftMotor, rightMotor, duration));
+        return SupportsGamepadVibration;
+    }
+
     public int? MaximumTouchCount => 0;
     public bool SupportsOrderedInput => true;
 

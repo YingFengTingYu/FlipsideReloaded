@@ -2292,12 +2292,13 @@
   {
    "art": "#174",
    "x": 275,
-   "y": 200
+   "y": 200,
+   "matrix": [1, 0, 0, 1.35, 0, 0]
   },
   {
    "art": "",
    "x": 275,
-   "y": 118,
+   "y": 81,
    "key": "settings.title",
    "nativeLabel": true,
    "labelScale": 1.35
@@ -2305,7 +2306,7 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 149,
+   "y": 114,
    "action": "touch-layout",
    "nativeLabel": true,
    "over": 10,
@@ -2314,7 +2315,7 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 183,
+   "y": 148,
    "action": "stick-position",
    "nativeLabel": true,
    "over": 10,
@@ -2323,7 +2324,25 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 217,
+   "y": 182,
+   "action": "gamepad-deadzone",
+   "nativeLabel": true,
+   "over": 10,
+   "height": 32
+  },
+  {
+   "art": "#180",
+   "x": 275,
+   "y": 216,
+   "action": "gamepad-vibration",
+   "nativeLabel": true,
+   "over": 10,
+   "height": 32
+  },
+  {
+   "art": "#180",
+   "x": 275,
+   "y": 250,
    "action": "smooth",
    "nativeLabel": true,
    "over": 10,
@@ -2332,7 +2351,7 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 251,
+   "y": 284,
    "action": "frame-rate",
    "nativeLabel": true,
    "over": 10,
@@ -2341,7 +2360,7 @@
   {
    "art": "#180",
    "x": 275,
-   "y": 285,
+   "y": 318,
    "action": "back",
    "key": "settings.back",
    "nativeLabel": true,

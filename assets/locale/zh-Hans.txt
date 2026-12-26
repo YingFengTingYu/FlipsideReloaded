@@ -62,6 +62,12 @@
 等待对手同意……
 [pause.leave]
 离开比赛
+[gamepad.deadzone]
+手柄摇杆死区：{0}%
+[gamepad.vibration-on]
+手柄震动：开
+[gamepad.vibration-off]
+手柄震动：关
 [motion.on]
 平滑显示：开
 [motion.off]

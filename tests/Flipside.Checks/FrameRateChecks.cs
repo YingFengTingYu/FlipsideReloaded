@@ -1,9 +1,7 @@
-using Flipside.Client;
 using Flipside.Network;
-using WindEngine;
 using WindEngine.App;
 using WindEngine.App.Storage;
-using WindEngine.Input;
+using static TestMenu;
 
 internal static class FrameRateChecks
 {
@@ -52,33 +50,6 @@ internal static class FrameRateChecks
         Check(LayoutChecks.FindMenuNode(restored, "frame-rate").Node.AccessibleName.StartsWith("跟随屏幕刷新率"),
             "Chinese display label");
         Console.WriteLine("Frame caps 30/60/120, 25 Hz simulation, background updates and menu persistence passed.");
-    }
-
-    private static FlipsideApp Create(IRegistry registry, TestInput input, string language = "en")
-    {
-        var app = new FlipsideApp(new(new HeadlessGraphicsDriver(new TestDisplay(550, 400)), input, registry, _ => { })
-        {
-            SystemLanguageProvider = () => language
-        });
-        app.Resize(550, 400, 550, 400);
-        app.Initialize();
-        app.Tick(TimeSpan.FromMilliseconds(40));
-        return app;
-    }
-
-    private static void ClickMenu(FlipsideApp app, TestInput input, string name)
-    {
-        var center = LayoutChecks.FindMenuNode(app, name).Bounds.Center;
-        Click(app, input, center.X, center.Y);
-    }
-
-    private static void Click(FlipsideApp app, TestInput input, float x, float y)
-    {
-        var position = new InputPoint(x, y);
-        input.Enqueue(InputEvent.Mouse(new(position, InputButtonState.Pressed, InputButtonState.Released, 0)));
-        input.Enqueue(InputEvent.Mouse(new(position, InputButtonState.Released, InputButtonState.Released, 0)));
-        app.Tick(TimeSpan.FromMilliseconds(40));
-        app.Tick(TimeSpan.FromMilliseconds(40));
     }
 
     private static void Check(bool passed, string message)

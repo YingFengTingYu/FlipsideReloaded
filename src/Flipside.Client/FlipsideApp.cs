@@ -79,6 +79,7 @@ public sealed partial class FlipsideApp : Application
         RunWhenInactive = FrameLimit > 0;
         Resources.PreloadFrameBudget = TimeSpan.FromMilliseconds(3);
         LoadFrameRate();
+        LoadGamepadSettings();
         LoadPreferences();
         LoadTouchLayouts();
         string culture = OnlineStrings.CultureFor(GetSystemLanguage());
@@ -224,6 +225,7 @@ public sealed partial class FlipsideApp : Application
         (byte first, byte second) = ReadLocalControls(localMultiplayer);
 #endif
         race.Tick(first, second);
+        PlayGamepadFeedback(race);
         ClearJumpEdges();
         race.DrainAudio(playRaceAudio);
         if (race.Finished)
@@ -445,6 +447,10 @@ public sealed partial class FlipsideApp : Application
             case "frame-rate":
                 CycleFrameRate();
                 break;
+            case "gamepad-deadzone":
+            case "gamepad-vibration":
+                ChangeGamepadSetting(action);
+                break;
             case "smooth":
                 smoothRendering = !smoothRendering;
                 if (race is not null)
@@ -613,6 +619,7 @@ public sealed partial class FlipsideApp : Application
 
     private void ShowScreen(string next)
     {
+        if (screen == "race" && next != "race") StopGamepadFeedback();
         screen = next;
         helpFrame = 0;
         ClearJumpEdges();
@@ -650,6 +657,10 @@ public sealed partial class FlipsideApp : Application
             return new ScreenItemOverride(Label: onlineStrings[smoothRendering ? "motion.on" : "motion.off"]);
         if (item.Action == "frame-rate")
             return new ScreenItemOverride(Label: FrameRateLabel());
+        if (item.Action == "gamepad-deadzone")
+            return new(Label: onlineStrings.Format("gamepad.deadzone", deadZonePercent));
+        if (item.Action == "gamepad-vibration")
+            return new(Label: onlineStrings[vibrationEnabled ? "gamepad.vibration-on" : "gamepad.vibration-off"]);
         if (CustomizeTouchSettings(item) is { } touchSetting)
             return touchSetting;
         if (item.Action == "music")

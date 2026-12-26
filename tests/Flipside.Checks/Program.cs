@@ -66,6 +66,9 @@ switch (args.FirstOrDefault())
     case "frame-rate":
         FrameRateChecks.Run();
         return;
+    case "gamepad":
+        GamepadChecks.Run();
+        return;
     case "motion":
         MotionChecks.Run();
         return;

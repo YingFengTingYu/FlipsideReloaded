@@ -19,6 +19,10 @@ internal class Car : ActiveObject
 
     public bool jumpLatched = false;
 
+    // Presentation events only. Five physics steps share one race frame.
+    internal int LastJumpFrame { get; private set; } = -1;
+    internal int LastImpactFrame { get; private set; } = -1;
+
     public Fix riderFrame = 1;
 
     public Fix downforceDisabled = 0;
@@ -304,6 +308,16 @@ internal class Car : ActiveObject
             }
             wheelShape = contact.shape2;
             otherShape = contact.shape1;
+        }
+        // Ignore tangential motion and gentle contacts while rolling. The race
+        // listener skips contact.velocity, so project relative body speed here.
+        if (index < game.Cameras.Length && !otherShape.IsSensor())
+        {
+            var first = contact.shape1.m_body.GetLinearVelocity();
+            var second = contact.shape2.m_body.GetLinearVelocity();
+            Fix closingSpeed = (first.x - second.x) * contact.normal.x + (first.y - second.y) * contact.normal.y;
+            if (closingSpeed >= 8)
+                LastImpactFrame = game.frameNumber;
         }
         if (wheelShape.m_body == leftWheel)
         {
@@ -892,6 +906,7 @@ internal class Car : ActiveObject
                 rightAirTime = MAG_TIME + 2;
                 downforceDisabled = 20;
                 jumpLatched = true;
+                LastJumpFrame = game.frameNumber;
             }
         }
         else if (!wantsJump)
@@ -979,6 +994,7 @@ internal class Car : ActiveObject
         if (destructionTimer == 0)
         {
             destructionTimer = DESTROYED_ANIM_DURATION;
+            LastImpactFrame = game.frameNumber;
             restorationTimer = RESTORED_ANIM_DURATION;
             if (game.onScreen(axle.GetPosition().x * 32, axle.GetPosition().y * 32))
             {

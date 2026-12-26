@@ -32,6 +32,12 @@ internal static partial class OnlineChecks
                 console.CheckRoomPresets();
             using var host = new Peer(960, 540);
             using var guest = new Peer(368, 720);
+            foreach (var peer in new[] { host, guest })
+            {
+                peer.Input.SupportsGamepadVibration = true;
+                peer.Input.Gamepads = new(new InputGamePadState(11, InputGamePadButtons.None, default))
+                    { [1] = new InputGamePadState(22, InputGamePadButtons.None, default) };
+            }
             host.PrepareWide(address);
             guest.PreparePortrait(address);
             host.Connect(hosting: true);
@@ -68,6 +74,10 @@ internal static partial class OnlineChecks
                 throw new InvalidOperationException(
                     $"Only {matches} frames compared or wrong track."
                 );
+            if (!guest.Input.Vibrations.Any(v => v.Device == 11 && v.Duration.TotalMilliseconds == 65) ||
+                host.Input.Vibrations.Any(v => v.Duration.TotalMilliseconds == 65) ||
+                host.Input.Vibrations.Concat(guest.Input.Vibrations).Any(v => v.Device == 22))
+                throw new InvalidOperationException("Only the guest's first pad should feel the guest's jump.");
             guest.App.Dispose();
             WaitFor(() => host.State == "online" && host.Connection == null);
             Console.WriteLine(
@@ -76,7 +86,8 @@ internal static partial class OnlineChecks
             void Advance(Peer peer, int seat)
             {
                 int frame = peer.Session?.Frame ?? 0;
-                bool jump = frame % 53 is >= 19 and < 22;
+                // Hold across the start even when a client catches up several ticks at once.
+                bool jump = seat == 1 && frame is >= 110 and < 135;
                 KeyCode steer =
                     (seat == 0 ? frame % 120 < 95 : frame % 92 >= 65)
                         ? KeyCode.Right

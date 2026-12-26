@@ -178,6 +178,7 @@ public sealed partial class FlipsideApp
 
         // Sample once per fixed update so startup inputs do not queue behind identical prefilled inputs.
         (byte local, _) = ReadLocalControls(split: false);
+        int localSeat = active.LocalSeat;
         if (active.TrySendInput(local))
             ClearJumpEdges();
 
@@ -185,6 +186,7 @@ public sealed partial class FlipsideApp
         for (int caughtUp = 0; caughtUp < 8 && active.TryReadFrame(out ConfirmedFrame frame); caughtUp++)
         {
             currentRace.Tick(frame.PlayerOneInput, frame.PlayerTwoInput);
+            PlayGamepadFeedback(currentRace, localSeat);
             currentRace.DrainAudio(playRaceAudio);
 #if FLIPSIDE_PS4_ONLINE_TEST
             CheckOnlineFrame(active, frame);

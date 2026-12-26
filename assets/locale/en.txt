@@ -62,6 +62,12 @@ Race again
 Waiting for opponent…
 [pause.leave]
 Leave race
+[gamepad.deadzone]
+Stick dead zone: {0}%
+[gamepad.vibration-on]
+Controller vibration: On
+[gamepad.vibration-off]
+Controller vibration: Off
 [motion.on]
 Smooth motion: On
 [motion.off]

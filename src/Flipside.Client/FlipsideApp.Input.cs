@@ -124,10 +124,10 @@ public sealed partial class FlipsideApp
         byte second = (byte)(
             KeyboardControls((KeyCode)'A', (KeyCode)'D', (KeyCode)'W') | secondJumpEdge
         );
-        InputGamePadFrame pads = Input.Gamepads;
-        first |= GamepadControls(pads[0]);
+        var deadZone = new StickDeadZone(GamepadDeadZone.IndependentAxes, deadZonePercent / 100f);
+        first |= GamepadControls(Input.GetGamepad(0, deadZone));
         if (split)
-            second |= GamepadControls(pads[1]);
+            second |= GamepadControls(Input.GetGamepad(1, deadZone));
         foreach (TouchControl touch in TouchControls)
         {
             if (touch.Player == 0)
@@ -150,12 +150,12 @@ public sealed partial class FlipsideApp
             ? (byte)0
             : (byte)(
                 (
-                    pad.LeftStick.X < -0.32f || (pad.Buttons & InputGamePadButtons.DPadLeft) != 0
+                    pad.LeftStick.X < 0 || (pad.Buttons & InputGamePadButtons.DPadLeft) != 0
                         ? LeftCommand
                         : 0
                 )
                 | (
-                    pad.LeftStick.X > 0.32f || (pad.Buttons & InputGamePadButtons.DPadRight) != 0
+                    pad.LeftStick.X > 0 || (pad.Buttons & InputGamePadButtons.DPadRight) != 0
                         ? RightCommand
                         : 0
                 )
@@ -178,6 +178,7 @@ public sealed partial class FlipsideApp
 
     private void ResetRaceInput()
     {
+        StopGamepadFeedback();
         keyboard = InputKeyboardState.Empty;
         ClearTouchControls();
         ClearJumpEdges();
