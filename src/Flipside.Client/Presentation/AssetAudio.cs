@@ -83,12 +83,18 @@ public sealed class AssetAudio : IDisposable
             return false;
         }
 
-        var voice = GetSound(id).CreateInstance();
+        var clip = GetSound(id);
+        bool startCue = Array.IndexOf(StartCues, cue) >= 0;
+        // Reserve ordinary voices up front. Only the mixer can choose a lower
+        // priority, auto-releasing voice to replace when Play starts a cue.
+        var voice = startCue ? clip.CreateReusableInstance() : clip.CreateInstance();
         voices.RemoveAll(static voice => voice.IsReleased());
         if (voice is null)
         {
             return false;
         }
+        if (startCue)
+            voice.Priority = 1;
         voice.SetVolume(Normalize(volume));
         if (!voice.Play(looping: false, autoRelease: true))
         {

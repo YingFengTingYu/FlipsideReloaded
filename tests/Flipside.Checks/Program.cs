@@ -54,6 +54,9 @@ switch (args.FirstOrDefault())
     case "numerics":
         NumericsChecks.Run();
         return;
+    case "audio-priority":
+        AudioPriorityChecks.Run();
+        return;
     case "pressure":
         PressureChecks.Run();
         return;
