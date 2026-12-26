@@ -2677,25 +2677,23 @@
    "caption": {"key": "caption.advance", "x": 275, "y": 289, "scale": 0.86}
   },
   {
-   "art": "#182",
+   "art": "#258",
    "x": 275.0,
    "y": 215.0,
    "action": "next",
    "label": "Continue",
    "over": 10,
-   "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995,
+   "width": 337,
    "labelKey": "menu.continue"
   },
   {
-   "art": "#181",
+   "art": "#258",
    "x": 275.0,
    "y": 255.0,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995,
+   "width": 337,
    "labelKey": "menu.end"
   },
   {

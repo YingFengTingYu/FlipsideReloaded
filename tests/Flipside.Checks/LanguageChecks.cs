@@ -131,14 +131,14 @@ internal static class LanguageChecks
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
         var play = screens["title"].Single(item => item.Action == "play");
-        foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })
+        foreach (string screen in new[] { "title", "settings", "language", "touch-layout", "complete" })
         {
             foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
             {
                 if (!button.IsTitleButton || button.Art != play.Art || button.Over != play.Over ||
                     button.Scale != play.Scale || button.LabelScale != play.LabelScale ||
                     button.NativeLabel || button.NativeButton || button.Arcade ||
-                    (screen == "title" && button.LabelKey is null))
+                    (screen is "title" or "complete" && button.LabelKey is null))
                     throw new InvalidOperationException($"Button style differs from Play: {screen}/{button.Action}");
             }
         }
@@ -168,6 +168,11 @@ internal static class LanguageChecks
         Check("scores", "score-next", "下一页", "Next");
         Check("paused", "resume", "继续", "Continue");
         Check("complete", "caption.total-score", "累计得分", "Total score");
+        Check("complete", "next", "继续", "Continue");
+        Check("complete", "end", "结束比赛", "End game");
+        foreach (string action in new[] { "next", "end" })
+            if (LayoutChecks.FindMenuNode(app, action).Bounds.Width != 337)
+                throw new InvalidOperationException($"Level complete button lost its full width: {action}");
         Check("failed", "restart", "重新挑战", "Retry level");
         Check("congrats", "submit", "提交成绩", "Submit score");
         Check("submit", "save-score", "提交", "Submit");
