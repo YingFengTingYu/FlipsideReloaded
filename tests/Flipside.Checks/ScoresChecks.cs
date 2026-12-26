@@ -20,7 +20,12 @@ internal static class ScoresChecks
     public static void Run()
     {
         using (var fresh = CreateApp(new ScoresStorage()))
+        {
             Check(Get<bool>(fresh, "smoothRendering"), "new players start with smooth display enabled");
+            Actions(fresh)("title");
+            Check(!Item(fresh, "notice").Visible, "first launch is not a recovery");
+        }
+        CheckNotices();
 
         var data = new ScoresStorage { FailBoardRead = true };
         var legacy = new byte[3 + 15 * sizeof(int)];
@@ -107,6 +112,30 @@ internal static class ScoresChecks
         Console.WriteLine("Scores, progress and touch layout migration, recovery and write protection passed.");
     }
 
+    private static void CheckNotices()
+    {
+        var data = new ScoresStorage();
+        data.Files[Preferences] = [2];
+        data.Files[Board] = [0];
+        data.Files[Board + ".bak"] = Encoding.UTF8.GetBytes("FIRST\t10");
+        using var app = CreateApp(data);
+        var activate = Actions(app);
+        activate("title");
+        var notice = Item(app, "notice");
+        Check(notice.Visible && notice.AccessibleName.Contains("damaged"), "corruption without a backup");
+        for (int i = 0; i < 126; i++) app.Tick(TimeSpan.FromMilliseconds(40));
+        Check(notice.Visible && notice.AccessibleName == "Local scores restored from a backup.",
+            "other restored files get their own notice");
+        data.FailWrite = Preferences;
+        activate("smooth");
+        Check(notice.Visible && notice.AccessibleName.Contains("could not be saved"), "surface failed progress writes");
+        data.FailWrite = null;
+        activate("smooth");
+        Check(!notice.AccessibleName.Contains("could not be saved"), "retries clear write failure");
+        for (int i = 0; i < 130; i++) app.Tick(TimeSpan.FromMilliseconds(40));
+        Check(!notice.Visible, "notices expire without user input");
+    }
+
     private static void CheckSaveRecovery(byte[] preferences, int best)
     {
         var data = new ScoresStorage();
@@ -134,6 +163,8 @@ internal static class ScoresChecks
             Check(Get<int>(app, "unlocked") == 6 && Get<int[]>(app, "bestFrames")[0] == best,
                 "truncated progress recovers unlocks and times");
             var activate = Actions(app);
+            activate("title");
+            Check(Item(app, "notice").AccessibleName.Contains("restored from a backup"), "recovered progress notice");
             activate("smooth");
             activate("settings");
             activate("touch-layout");
@@ -160,6 +191,8 @@ internal static class ScoresChecks
             using var app = CreateApp(data);
             data.FailProfileReads = false;
             var activate = Actions(app);
+            activate("title");
+            Check(Item(app, "notice").AccessibleName.Contains("Saving disabled"), "protected progress notice");
             activate("smooth");
             activate("settings");
             activate("touch-layout");

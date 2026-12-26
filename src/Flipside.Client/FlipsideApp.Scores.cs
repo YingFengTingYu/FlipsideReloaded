@@ -68,14 +68,16 @@ public sealed partial class FlipsideApp
 
         try
         {
-            if (storage.OpenSave("scores.txt", DecodeBoard).Read(out _) is { } rows)
+            if (storage.OpenSave("scores.txt", DecodeBoard).Read(out var source) is { } rows)
                 board.AddRange(rows);
+            ReportSaveSource("save.board", source);
             boardLoaded = true;
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
         {
             Trace.TraceWarning("Could not read Flipside scores. " + error.Message);
+            ReportSave("save.board", "save.read-error");
             return false;
         }
     }

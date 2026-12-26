@@ -53,30 +53,22 @@ public sealed partial class FlipsideApp
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read controller settings. " + error.Message);
+            ReportSave("save.settings", "save.read-error");
         }
     }
 
     private void ChangeGamepadSetting(string action)
     {
-        try
+        if (action == "gamepad-deadzone")
         {
-            if (action == "gamepad-deadzone")
-            {
-                deadZonePercent = deadZonePercent switch { 10 => 20, 20 => 32, 32 => 40, _ => 10 };
-                Registry.SetInt(DeadZoneKey, deadZonePercent);
-            }
-            else
-            {
-                vibrationEnabled = !vibrationEnabled;
-                if (!vibrationEnabled) StopGamepadFeedback();
-                Registry.SetBool(VibrationKey, vibrationEnabled);
-            }
-            if (!Registry.Flush())
-                Trace.TraceWarning("Could not persist controller settings.");
+            deadZonePercent = deadZonePercent switch { 10 => 20, 20 => 32, 32 => 40, _ => 10 };
+            SaveSetting(() => Registry.SetInt(DeadZoneKey, deadZonePercent));
         }
-        catch (Exception error) when (IsSaveError(error))
+        else
         {
-            Trace.TraceWarning("Could not save controller settings. " + error.Message);
+            vibrationEnabled = !vibrationEnabled;
+            if (!vibrationEnabled) StopGamepadFeedback();
+            SaveSetting(() => Registry.SetBool(VibrationKey, vibrationEnabled));
         }
         menus.Refresh();
     }

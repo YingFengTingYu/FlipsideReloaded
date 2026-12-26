@@ -33,6 +33,7 @@ public sealed partial class FlipsideApp
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read touch control visibility. " + error.Message);
+            ReportSave("save.settings", "save.read-error");
         }
     }
 
@@ -44,15 +45,7 @@ public sealed partial class FlipsideApp
             TouchDisplay.Always => TouchDisplay.Hidden,
             _ => TouchDisplay.Auto
         };
-        try
-        {
-            Registry.SetInt(TouchDisplayKey, (int)touchDisplay);
-            if (!Registry.Flush()) Trace.TraceWarning("Could not persist touch control visibility.");
-        }
-        catch (Exception error) when (IsSaveError(error))
-        {
-            Trace.TraceWarning("Could not save touch control visibility. " + error.Message);
-        }
+        SaveSetting(() => Registry.SetInt(TouchDisplayKey, (int)touchDisplay));
         menus.Refresh();
     }
 
@@ -122,12 +115,14 @@ public sealed partial class FlipsideApp
             return;
         try
         {
-            touchLayouts = storage.OpenSave(TouchLayoutFile, DecodeTouchLayouts).Read(out _) ?? touchLayouts;
+            touchLayouts = storage.OpenSave(TouchLayoutFile, DecodeTouchLayouts).Read(out var source) ?? touchLayouts;
+            ReportSaveSource("save.layout", source);
             canWriteTouchLayouts = true;
         }
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read Flipside touch layouts. " + error.Message);
+            ReportSave("save.layout", "save.protected");
         }
     }
 

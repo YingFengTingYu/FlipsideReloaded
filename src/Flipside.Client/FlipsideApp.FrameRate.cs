@@ -19,6 +19,7 @@ public sealed partial class FlipsideApp
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read the frame rate. " + error.Message);
+            ReportSave("save.settings", "save.read-error");
         }
         RequestFrameRate(fps);
     }
@@ -42,17 +43,8 @@ public sealed partial class FlipsideApp
             _ => 0,
         };
         RequestFrameRate(fps);
-        try
-        {
-            // Save the player's selection, even if this screen has a lower ceiling.
-            Registry.SetInt(FrameRateKey, fps);
-            if (!Registry.Flush())
-                Trace.TraceWarning("Could not persist the frame rate.");
-        }
-        catch (Exception error) when (IsSaveError(error))
-        {
-            Trace.TraceWarning("Could not save the frame rate. " + error.Message);
-        }
+        // Save the player's selection, even if this screen has a lower ceiling.
+        SaveSetting(() => Registry.SetInt(FrameRateKey, fps));
         menus.Refresh();
     }
 

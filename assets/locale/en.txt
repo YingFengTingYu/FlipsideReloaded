@@ -126,6 +126,24 @@ Restore defaults
 Save layout
 [touch-save-status]
 Could not save the layout. Try again.
+[save.progress]
+Progress and preferences
+[save.layout]
+Touch layout
+[save.board]
+Local scores
+[save.settings]
+Settings
+[save.recovered]
+{0} restored from a backup.
+[save.corrupt]
+{0} damaged. Using defaults.
+[save.protected]
+{0} unreadable. Saving disabled this session.
+[save.read-error]
+{0} could not be read.
+[save.write-error]
+{0} could not be saved. Changes are temporary.
 [scores.save-failed]
 Could not save. Try again.
 [error.PeerLeft]

@@ -123,6 +123,7 @@ public sealed partial class FlipsideApp : Application
         int previousFrame = previous?.Frame ?? -1;
         UpdateGame();
         UpdateLoadProgress();
+        UpdateSaveNotice();
         if (screen == "race" && race is not null)
             assets.Audio.AdvanceTrackSounds(race.InCountdown);
         // Online races keep advancing behind menus. A local pause or a missing network tick holds the pose.
@@ -635,8 +636,14 @@ public sealed partial class FlipsideApp : Application
         ClearTouchControls();
         if (next != "touch-layout")
             touchEditor = null;
-        var notice = next is "race" or "paused" or "onlinepause"
-            ? new ScreenItem("", 275, 58, Key: "notice", NativeLabel: true) : null;
+        int noticeY = next switch
+        {
+            "title" => 197,
+            "race" or "paused" or "onlinepause" => 58,
+            _ => 380
+        };
+        var notice = next is "mtv" or "nitrome" or "touch-layout"
+            ? null : new ScreenItem("", 275, noticeY, Key: "notice", NativeLabel: true);
         menus.Show(next, CustomizeItem, OnlineResultItem(next) ?? LocalLoadItem(next), touchEditor, notice);
     }
 
@@ -644,7 +651,7 @@ public sealed partial class FlipsideApp : Application
     {
         if (item.Key == "notice")
         {
-            string? message = DisconnectedPadMessage();
+            string? message = CurrentNotice();
             return new(Label: message, Visible: message is not null);
         }
         if (CustomizeOnlineResult(item) is { } onlineResult)
@@ -780,7 +787,8 @@ public sealed partial class FlipsideApp : Application
             return;
         try
         {
-            var save = storage.OpenSave(SaveName, DecodePreferences).Read(out _);
+            var save = storage.OpenSave(SaveName, DecodePreferences).Read(out var source);
+            ReportSaveSource("save.progress", source);
             canWritePreferences = true;
             if (save is null)
                 return;
@@ -797,6 +805,7 @@ public sealed partial class FlipsideApp : Application
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not read Flipside preferences. " + error.Message);
+            ReportSave("save.progress", "save.protected");
         }
     }
 
@@ -806,8 +815,13 @@ public sealed partial class FlipsideApp : Application
     private void SavePreferences()
     {
         // A transient read error at startup must not turn defaults into a new save.
-        if (!canWritePreferences || Storage?.UserData is not { } storage)
+        if (Storage?.UserData is not { } storage)
             return;
+        if (!canWritePreferences)
+        {
+            ReportSave("save.progress", "save.protected");
+            return;
+        }
         Span<byte> save = stackalloc byte[3 + TrackCount * sizeof(int)];
         save[0] = PreferencesVersion;
         save[1] = (byte)unlocked;
@@ -821,10 +835,12 @@ public sealed partial class FlipsideApp : Application
         try
         {
             storage.OpenSave(SaveName, DecodePreferences).Write(save);
+            ClearSaveFailure("save.progress");
         }
         catch (Exception error) when (IsSaveError(error))
         {
             Trace.TraceWarning("Could not save Flipside preferences. " + error.Message);
+            ReportSave("save.progress", "save.write-error");
         }
     }
 }
