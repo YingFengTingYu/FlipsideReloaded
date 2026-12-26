@@ -131,7 +131,7 @@ internal static class LanguageChecks
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
         var play = screens["title"].Single(item => item.Action == "play");
-        string[] raceMenus = ["complete", "paused"];
+        string[] raceMenus = ["complete", "paused", "failed"];
         foreach (string screen in new[] { "title", "settings", "language", "touch-layout" }.Concat(raceMenus))
         {
             foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
@@ -187,6 +187,8 @@ internal static class LanguageChecks
         Check("complete", "next", "继续", "Continue");
         Check("complete", "end", "结束比赛", "End game");
         Check("failed", "restart", "重新挑战", "Retry level");
+        Check("failed", "submit", "提交成绩", "Submit score");
+        Check("failed", "end", "结束比赛", "End game");
         Check("congrats", "submit", "提交成绩", "Submit score");
         Check("submit", "save-score", "提交", "Submit");
         Check("p1win", "levels", "返回", "Back");

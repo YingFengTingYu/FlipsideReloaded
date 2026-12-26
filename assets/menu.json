@@ -2741,57 +2741,55 @@
   {
    "art": "#174",
    "x": 275.0,
-   "y": 200.0
+   "y": 200.0,
+   "matrix": [1, 0, 0, 1.16, 0, 0]
   },
   {
    "art": "#187",
    "x": 202.0,
-   "y": 282.0,
-   "caption": {"key": "caption.again", "x": 275, "y": 289, "scale": 0.86}
+   "y": 293.0,
+   "caption": {"key": "caption.again", "x": 275, "y": 300, "scale": 0.86}
   },
   {
-   "art": "#188",
+   "art": "#258",
    "x": 275.0,
-   "y": 186.0,
+   "y": 180,
    "action": "restart",
    "label": "Retry level",
    "over": 10,
-   "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995,
+   "width": 337,
    "labelKey": "menu.retry"
   },
   {
-   "art": "#181",
+   "art": "#258",
    "x": 275.0,
-   "y": 258.0,
+   "y": 260,
    "action": "end",
    "label": "End game",
    "over": 10,
-   "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995,
+   "width": 337,
    "labelKey": "menu.end"
   },
   {
-   "art": "#189",
+   "art": "#258",
    "x": 275.0,
-   "y": 222.0,
+   "y": 220,
    "action": "submit",
    "label": "Submit score",
    "over": 10,
-   "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995,
+   "width": 337,
    "labelKey": "menu.submit-score"
   },
   {
    "art": "#190",
    "x": 127.0,
-   "y": 142.0,
-   "caption": {"key": "caption.total-score", "x": 150, "y": 149, "scale": 0.95}
+   "y": 132.0,
+   "caption": {"key": "caption.total-score", "x": 150, "y": 140, "scale": 0.95}
   },
   {
    "art": "",
    "x": 382.2,
-   "y": 150.0,
+   "y": 140,
    "label": "",
    "key": "totalScore",
    "scale": 0.48
@@ -2800,7 +2798,7 @@
    "art": "",
    "label": "Level failed",
    "x": 275,
-   "y": 114,
+   "y": 100,
    "labelKey": "menu.failed"
   },
   {
