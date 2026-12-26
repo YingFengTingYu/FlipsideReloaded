@@ -1,4 +1,4 @@
-# Requires a 64-bit Windows desktop, .NET Framework 3.5, D3D9 and an audio output.
+# Requires a 64-bit Windows desktop, .NET Framework 3.5, a supported graphics device and an audio output.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot/..").Path

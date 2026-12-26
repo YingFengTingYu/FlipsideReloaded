@@ -4,7 +4,7 @@ Windows x64 快速启动
 1. 打开 Windows-x64 发行目录，保持文件在同一目录。
 2. 双击 Flipside.exe。Game.content 与程序同目录。
 3. 比赛默认开启平滑显示，赛车和镜头随显示刷新率移动。按 F6 或在暂停菜单点击“平滑显示”可切换回原作每秒 25 帧的画面。选择会保存到本机。
-4. Windows 默认用 D3D11。要用 Vulkan，在发行目录运行 .\Flipside.exe --backend=Vulkan。也可选择 Direct3D12 或 OpenGL。
+4. Windows 默认自动选择图形后端。要沿用原来的 D3D11，在发行目录运行 .\Flipside.exe --backend=Direct3D11。也可指定 Direct3D12、Vulkan 或 OpenGL。指定具体后端后，初始化失败时不会自动切换。
 
 局域网联机
 1. 在局域网内选择一台 Windows x64 电脑。打开 Relay-Windows-x64 发行目录，双击 Start-Relay.cmd。游戏期间保持窗口开启。若 Windows 防火墙询问，允许在专用网络通信。

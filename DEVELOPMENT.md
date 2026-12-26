@@ -11,6 +11,8 @@
 ./run.ps1 --backend=Vulkan
 ```
 
+默认使用 `--backend=Auto`，由 WindEngine 按设备能力和已有偏好尝试图形后端。Windows 10 及以上没有偏好时优先尝试 Direct3D12。可指定 Direct3D11、Direct3D12、Vulkan 或 OpenGL，指定后只尝试该后端。
+
 Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或更新版本。下面的命令生成 `outputs/Windows-x64`。其他平台的发布入口见 [`scripts/publish.ps1`](scripts/publish.ps1)。
 
 ```powershell
@@ -25,7 +27,7 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./run.ps1 -Legacy
 ```
 
-默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。运行时需要 Direct3D 9 设备和音频输出。支持键鼠、IMM32 文本输入、XInput 手柄和 Windows 多点触摸。输入法候选窗和实体设备的行为需在相应硬件上检查。
+默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。默认 `--backend=Auto` 依次尝试 Direct3D10、Direct3D9、OpenGL，32 位进程还会尝试 Direct3D8。可用 `./run.ps1 -Legacy --backend=Direct3D9` 指定原来的后端。运行时需要音频输出。支持键鼠、IMM32 文本输入、XInput 手柄和 Windows 多点触摸。输入法候选窗和实体设备的行为需在相应硬件上检查。
 
 开发构建从 `wind-assets` 加载资源。发布时用以下命令生成 AnyCPU 版本，可加 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
 

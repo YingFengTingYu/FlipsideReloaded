@@ -5,7 +5,8 @@ using Flipside.Platforms;
 using WindEngine;
 using WindEngine.Platforms.Windows;
 
-var launch = DesktopLaunch.Parse(args, GraphicsBackend.Direct3D11, GraphicsBackend.Direct3D12, GraphicsBackend.Vulkan, GraphicsBackend.OpenGL);
+var launch = DesktopLaunch.Parse(args, GraphicsBackend.Auto, GraphicsBackend.Direct3D11,
+    GraphicsBackend.Direct3D12, GraphicsBackend.Vulkan, GraphicsBackend.OpenGL);
 if (launch is null) return 2;
 
 var options = new WindowOptions(
@@ -14,7 +15,7 @@ var options = new WindowOptions(
 {
     Width = FlipsideApp.Width,
     Height = FlipsideApp.Height,
-    Backend = launch.Backend ?? GraphicsBackend.Direct3D11,
+    Backend = launch.Backend ?? GraphicsBackend.Auto,
     FramePacing = new FramePacingOptions(MaxFramesPerSecond: 0, InactiveFramesPerSecond: 30, VerticalSync: true)
 };
 using var host = new WindowsHost(options);
