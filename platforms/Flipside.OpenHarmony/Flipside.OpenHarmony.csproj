@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <FlipsidePlatform>OpenHarmony</FlipsidePlatform>
+    <WindEngineResourcePlatform>openharmony</WindEngineResourcePlatform>
     <WindEngineAppIconPlatform>openharmony</WindEngineAppIconPlatform>
     <AssemblyName>libgame</AssemblyName>
     <NativeLib>Shared</NativeLib>

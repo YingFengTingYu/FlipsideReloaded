@@ -1,0 +1,7 @@
+{
+  "profiles": {
+    "ps4-rgba8888": { "textureFormat": "rgba8888" },
+    "ps4-bc3": { "textureFormat": "bc3" },
+    "ps4-bc7": { "textureFormat": "bc7" }
+  }
+}

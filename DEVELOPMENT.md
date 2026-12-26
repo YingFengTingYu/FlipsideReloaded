@@ -163,12 +163,12 @@ $feed = [IO.Path]::GetFullPath("../WindEngine/artifacts/packages", $PWD.Path)
 
 使用 shadPS4 打开 `artifacts/player/PS4/eboot.bin`，保留同目录中的 `wind-assets`。两种格式默认共用输出目录。如需保留两份，请分别指定不同的 `-ArtifactsPath`。
 
-默认沿用共用资源清单的 RGBA8 图集。首次制作压缩图集时可以在 PS4 发布命令里加 `-p:FlipsidePS4TextureFormat=bc7` 或 `-p:FlipsidePS4TextureFormat=bc3`。引擎从中间目录的清单读取选项，共用清单与其他平台保持原样。首次编码 BC7 较慢。已有缓存时只用下方的复用选项，同时指定两项会报错。
+默认沿用共用资源清单的 RGBA8 图集。首次制作压缩图集时可以在 PS4 发布命令里加 `-p:FlipsidePS4TextureFormat=bc7` 或 `-p:FlipsidePS4TextureFormat=bc3`。这些选项对应 `assets/wind.profiles.json` 中的 PS4 配置，共用清单与其他平台保持原样。首次编码 BC7 较慢。已有缓存时只用下方的复用选项，同时指定两项会报错。
 
-已有相同素材、资源 ID 和 GNM 特效的 PS4 构建时，可直接复用自己生成的 `Flipside.Game` 中间目录，避免重新编码 BC7。将 `$assets` 指向**上一次构建**的绝对路径。该目录必须含 `flipside.pack.g.cs`、`assets/Flipside.catalog`、`assets/Flipside.catalog.files` 清单和相应的资源包。构建会编译其中的 C# 代码，逐个核对资源包哈希，缺失或损坏时报错。只使用可信目录。源素材或特效变化后应去掉这个参数重新构建。
+已有相同素材、资源 ID 和 GNM 特效的 PS4 构建时，可直接复用自己生成的 `Flipside.Game` 中间目录，避免重新编码 BC7。将 `$assets` 指向**上一次构建**的绝对路径。默认目录为 `wind/platform-ps4`，显式指定格式时使用 `wind/profile-ps4-bc7`、`wind/profile-ps4-bc3` 或 `wind/profile-ps4-rgba8888`。该目录必须含 `flipside.pack.g.cs`、`assets/Flipside.catalog`、`assets/Flipside.catalog.files` 清单和相应的资源包。构建会编译其中的 C# 代码，逐个核对资源包哈希，缺失或损坏时报错。只使用可信目录。源素材或特效变化后应去掉这个参数重新构建。
 
 ```powershell
-$assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
+$assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind/profile-ps4-bc7).Path
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "FlipsidePS4PackedAssets=$assets"
 ```
 
@@ -227,6 +227,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 ```
 
 ## 资源构建
+
+各平台将资源平台名传给 `Flipside.Game`。共享配置位于 `assets/wind.profiles.json`，未匹配时沿用清单默认值。可用 `-p:WindEngineResourceProfile=<名称>` 显式选择配置。构建后检查游戏项目中间目录 `wind/platform-<平台>/inputs.list` 或 `wind/profile-<名称>/inputs.list` 中的打包参数。使用外部素材目录时请一起复制共享配置。
 
 游戏资源位于 `assets/`。`sprites.json` 中每个精灵帧包含相对路径及 `x`、`y` 偏移。修改资源目录或登记内容后，运行 `python tools/content/build_manifest.py` 更新清单和索引。可用 `-p:FlipsideContentRoot=<目录>` 指定其他资源目录，清单生成器也接受该目录作为参数。 [着色器构建](assets/effects/README.md)
 

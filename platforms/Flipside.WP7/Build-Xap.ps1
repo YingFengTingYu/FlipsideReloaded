@@ -75,7 +75,7 @@ $source = $restore.packageFolders.Keys | ForEach-Object { Join-Path $_ $library.
 if (!$source) { throw 'Missing engine package assets.' }
 Copy-Item "$source/licenses" $stage -Recurse
 $installed = (New-Item -ItemType Directory "$stage/wind-assets").FullName
-$bundles = @(Get-Content "$modern/release/wind/assets/Flipside.catalog.files")
+$bundles = @(Get-Content "$modern/release/wind/platform-wp7/assets/Flipside.catalog.files")
 $bundles += @($library.files | Where-Object { $_ -like 'assets/*.bundle' } | ForEach-Object { [IO.Path]::GetFileName($_) })
 foreach ($file in $bundles) {
     if ($file -cnotmatch '^[a-f0-9]{64}\.bundle$' -or (Get-FileHash "$assets/$file").Hash -ne $file.Substring(0,64)) {

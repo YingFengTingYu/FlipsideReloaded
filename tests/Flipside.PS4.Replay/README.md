@@ -20,7 +20,7 @@ $runner = "$Sdk/run-shadps4.ps1"
 **验收命令** 两种方式通用。
 
 ```powershell
-$assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
+$assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind/platform-ps4).Path
 ./tests/Flipside.PS4.Replay/test-player.ps1 -Runner $runner
 ./tests/Flipside.PS4.Replay/test.ps1 -Runner $runner -PackedAssets $assets
 ```
@@ -28,7 +28,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind).Path
 - `test-player.ps1` 可用 `-Player` 指定普通版的 PKG 或独立文件目录。默认运行 180 帧，再检查帧数 0、越界赛道、`wss://`、冲突的键盘选项均以 2 退出，无安全随机源的直接联机请求以 4 退出。可传 `-FullHd -Hid -Touchpad -SaveData` 启用附加功能，也可用 `-Ime` 替代 `-Hid` 单测软键盘模式的启动。
 - `test.ps1 -Test Simulation` 发布无图形对照。加载游戏目录和赛道，复用桌面端的 [ReplayChecks.cs](../Flipside.Checks/ReplayChecks.cs) 与双人输入，逐逻辑帧比对两根车轴和四个车轮。
 - `test.ps1 -Test Game` 发布真实 GNM 客户端，启用现有的双人回放和两个画面检查点。测试检查绑定模块、GPU 特效计数、音频混音、比赛结果、返回标题和退出。可用 `-FullHd` 改为 1080p，或 `-DisableEffects` 复现基础 2D 路径。不指定 `-Test` 时默认跑 Simulation 和 Game。
-- `test.ps1 -Test Formats` 单独检查 RGBA8、BC3 和 BC7 三份临时清单、非法格式和缓存冲突。它在贴图编码前停止，不接受 `-PackedAssets`。其他模式复用可信缓存时，传入 `-PackedAssets $assets`，测试会核对发布包、启动镜像、图标、目录文件与资源包的哈希。
+- `test.ps1 -Test Formats` 单独检查 RGBA8、BC3 和 BC7 三种 WindPack 配置的传递、非法格式和缓存冲突。它在贴图编码前停止，不接受 `-PackedAssets`。其他模式复用可信缓存时，传入 `-PackedAssets $assets`，测试会核对发布包、启动镜像、图标、目录文件与资源包的哈希。
 - 两个脚本均支持 `-Out` 指定新目录。游戏测试将完整 RGBA8 图像写在 `game/run/user/temp/FLIP00001/`，`frames.json` 记录尺寸、颜色采样与哈希。特效累计次数和像素散列受渲染时序影响。判定依据是回放状态、非空且不同的两帧、多项特效实际执行、无意外回退和退出状态。
 
 重现 1080p 离线回放与图集校验可使用以下命令。图集校验需要运行在 .NET 10 或更新版本上的 PowerShell，示例使用默认的 RGBA8 图集。压缩缓存应按实际格式选择 `-Encoding bc3` 或 `-Encoding bc7`。
@@ -53,7 +53,7 @@ $test = './tests/Flipside.PS4.Replay/test.ps1'
 - **OnlineHost** 发布普通 PS4 游戏，由 PS4 创建第 2 条赛道的房间，Windows 端加入。脚本按需下载 WindEngine 的 `tests/PS4Host/input.ps1`，仅向本次启动的模拟器 SDL 窗口发送按键。Windows 对手必须从中继的 250 个确认帧里观察到左、右和跳跃三种操作。PS4 在绘制 1,200 帧后退出。整个游戏未编入录制手柄。
 - **Online** 使用 Windows 对手创建固定种子 37、三圈的第 1 条赛道，PS4 测试版以客人身份加入。两端分别读取[双人输入](../Flipside.Checks/Fixtures/track1-dual.inputs)中属于自己的部分。[测试手柄](Online/OnlineReplay.cs)实现引擎的 `IInputSource`，比赛使用正常的取样、发送、加载和渲染路径。两端核对每个确认帧的输入，每 25 帧比较状态哈希，并检查第 2,660 帧、胜者、分数与房间累计胜场。最后重赛 50 帧，由 Windows 对手断开，PS4 必须收到 `PeerLeft`、清空上局状态并返回大厅。
 - `-Rounds` 默认为 1，可用 1 到 12。每轮至少约 107 秒，较长测试可设 `-TimeoutSeconds 3600`。每轮结束后记录一次强制回收后的托管内存。`run/emulator.csv` 每 5 秒记录一次模拟器进程的专用字节数和工作集，含模拟器自身的内存。两项数据可供对比趋势，无法单独排除泄漏。
-- 联机脚本将中继及 Windows 对手输出写到 `opponent.log`，客体的输出与退出状态位于 `run/guest.log`、`run/result.json`，`online.json` 保存比较结果。测试完成后可保留这些日志、审计和发布清单，删除专用输出目录中的 `build`、`app`、`desktop`、`run/package` 与 `run/user`。如需复用本次生成的图集，先保留 `build/obj/Flipside.Game/release/wind`。
+- 联机脚本将中继及 Windows 对手输出写到 `opponent.log`，客体的输出与退出状态位于 `run/guest.log`、`run/result.json`，`online.json` 保存比较结果。测试完成后可保留这些日志、审计和发布清单，删除专用输出目录中的 `build`、`app`、`desktop`、`run/package` 与 `run/user`。如需复用本次生成的图集，先保留 `build/obj/Flipside.Game/release/wind/platform-ps4`。
 
 可选的 **DesktopOnline** 不需要 PS4 SDK，使用同一份游戏代码和录制手柄在 Windows 做无窗口对照。只有此项需要 `WindEngine.Testing`。该依赖会从 NuGet.org 自动还原。
 

@@ -18,4 +18,12 @@
     <WindEngineAppTitle Include="zh" Text="Flipside · 双人旋转赛车" />
     <WindEngineAppTitle Include="en" Text="Flipside" />
   </ItemGroup>
+  <!-- WindEngine.Build updates existing references during NuGet targets evaluation.
+       WP7 and Windows.Legacy build their converted clients separately. -->
+  <ItemGroup Condition="'$(FlipsidePlatform)' != ''">
+    <ProjectReference Include="$(FlipsideRoot)src/Flipside.Client/Flipside.Client.csproj">
+      <!-- Flipside.Game owns the asset manifest but targets plain net10.0. -->
+      <AdditionalProperties Condition="'$(FlipsidePlatform)' == 'Vita.Homebrew'">WindEngineEffectTarget=gxm</AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
 </Project>

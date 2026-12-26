@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- The shared platform targets reference net10.0 directly. The phone needs the converted DLLs. -->
+    <!-- The phone uses converted DLLs and its own packaging targets. -->
     <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
     <WindEngineRoot Condition="'$(WindEngineRoot)' == ''">$(FlipsideRoot)artifacts/windengine-source/</WindEngineRoot>
     <PhonePlatform>$(WindEngineRoot)/src/platforms/WindEngine.Platforms.WP7</PhonePlatform>
@@ -45,7 +45,7 @@
                                    '%(_ResolvedProjectReferencePaths.Filename)' == 'NLayer'" />
     </ItemGroup>
     <Error Condition="'@(_PlatformLibrary->Count())' != '3'" Text="Missing converted WindEngine, Markdig or NLayer from the WP7 platform." />
-    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c $(Configuration) --artifacts-path &quot;$(_Modern)&quot; &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
+    <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8" Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c $(Configuration) --artifacts-path &quot;$(_Modern)&quot; -p:WindEngineResourcePlatform=wp7 &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
     <PropertyGroup>
       <_PlatformArgs>@(_PlatformLibrary->'&quot;--support=%(FullPath)&quot;', ' ')</_PlatformArgs>
     </PropertyGroup>

@@ -34,21 +34,24 @@ if ($CompilerCache) { $common += "-p:WindGnmCompilerCache=$([IO.Path]::GetFullPa
 if ($PackedAssets) { $common += "-p:FlipsidePS4PackedAssets=$((Resolve-Path -LiteralPath $PackedAssets).Path)" }
 
 if ($Test -eq 'Formats') {
-    if ($PackedAssets) { throw 'Format checks operate on staged manifests, not a packed catalog.' }
+    if ($PackedAssets) { throw 'Format checks require a fresh profile selection.' }
     $source = "$root/assets/flipside.pack.json"
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
     $project = "$root/platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj"
     $properties = @($common | Where-Object { $_ -like '-p:*' })
     $properties += @('-p:Configuration=Release',"-p:ArtifactsPath=$Out/build")
-    $projectObj = "$Out/build/obj/Flipside.PS4.Homebrew/release"
-    # End before project compilation. In particular, do not encode any BC7 pages here.
+    dotnet restore $project @properties
+    # Verify the actual properties passed to Client, without encoding any BC7 pages.
+    $profiles = Get-Content "$root/assets/wind.profiles.json" -Raw | ConvertFrom-Json -AsHashtable
     foreach ($format in 'rgba8888','bc3','bc7') {
-        dotnet msbuild $project -m:2 -nologo -restore '-t:PrepareForBuild;WindGnmPrepareAssets' @properties "-p:FlipsidePS4TextureFormat=$format"
-        $staged = "$projectObj/wind-gnm/flipside.pack.json"
-        $manifest = [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText($staged))
-        if ($manifest.get_Item('textureFormat').ToString() -cne $format -or
-            (Get-FileHash -LiteralPath $source).Hash -cne $sourceHash) { throw 'Unexpected PS4 manifest or changed source.' }
-        "PASS staged $format, shared source unchanged" | Tee-Object -FilePath "$Out/formats.log" -Append
+        $items = dotnet msbuild $project -nologo -v:q -t:PrepareFlipsidePS4Textures -getItem:ProjectReference @properties "-p:FlipsidePS4TextureFormat=$format" |
+            Out-String | ConvertFrom-Json
+        $client = $items.Items.ProjectReference | Where-Object Filename -eq 'Flipside.Client'
+        $profile = "ps4-$format"
+        if (($client.AdditionalProperties -split ';') -cnotcontains "WindEngineResourceProfile=$profile" -or
+            $profiles.profiles[$profile].textureFormat -cne $format -or
+            (Get-FileHash -LiteralPath $source).Hash -cne $sourceHash) { throw "Unexpected PS4 profile or changed manifest: $format" }
+        "PASS selected $profile, shared source unchanged" | Tee-Object -FilePath "$Out/formats.log" -Append
     }
     $PSNativeCommandUseErrorActionPreference = $false
     foreach ($case in 'unsupported','conflict') {
@@ -168,7 +171,7 @@ if ($Test -in 'Online','OnlineHost','DesktopOnline') {
         if ($DisableEffects) { $options += '-p:FlipsideGnmEffects=false' }
         Publish-Replay "$root/platforms/Flipside.PS4.Homebrew/Flipside.PS4.Homebrew.csproj" $Out $options
         $online.Runner = $runner
-        if (!$PackedAssets) { $online.Assets = "$Out/build/obj/Flipside.Game/release/wind" }
+        if (!$PackedAssets) { $online.Assets = "$Out/build/obj/Flipside.Game/release/wind/platform-ps4" }
     }
     & "$PSScriptRoot/Online/verify.ps1" @online
     if ($Test -ne 'DesktopOnline') { Confirm-ReplayPackage $Out }

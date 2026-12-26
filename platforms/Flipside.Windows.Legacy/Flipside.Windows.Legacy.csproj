@@ -24,9 +24,9 @@
       <_Conversion>$(MSBuildThisFileDirectory)Convert.targets</_Conversion>
     </PropertyGroup>
     <Exec StdOutEncoding="UTF-8" StdErrEncoding="UTF-8"
-          Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c Release -t:Build,CheckLegacyConversion --artifacts-path &quot;$(_Stage)&quot; &quot;-p:CustomAfterMicrosoftCommonTargets=$(_Conversion)&quot; &quot;-p:WindEngineLegacyLibraries=$(WindEngineLegacyLibraries)&quot; &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
+          Command="dotnet build &quot;$(FlipsideRoot)src/Flipside.Client&quot; -c Release -t:Build,CheckLegacyConversion --artifacts-path &quot;$(_Stage)&quot; &quot;-p:CustomAfterMicrosoftCommonTargets=$(_Conversion)&quot; &quot;-p:WindEngineLegacyLibraries=$(WindEngineLegacyLibraries)&quot; -p:WindEngineResourcePlatform=windows-legacy &quot;-p:WindEngineVersion=$(WindEngineVersion)&quot; &quot;-p:WindEngineBuildVersion=$(WindEngineBuildVersion)&quot;" />
     <Error Condition="!Exists('$(_Client)/build.json')" Text="Missing ILBackport client output." />
-    <ReadLinesFromFile File="$(_Stage)/obj/Flipside.Game/release/wind/assets/Flipside.catalog.files">
+    <ReadLinesFromFile File="$(_Stage)/obj/Flipside.Game/release/wind/platform-windows-legacy/assets/Flipside.catalog.files">
       <Output TaskParameter="Lines" ItemName="_CurrentBundle" />
     </ReadLinesFromFile>
     <Error Condition="'@(_CurrentBundle)' == ''" Text="Missing Flipside resource bundles." />
