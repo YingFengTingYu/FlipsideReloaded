@@ -249,9 +249,9 @@ Player {0}
 [touch-cancel]
 Cancel
 [touch-reset]
-Restore defaults
+Reset
 [touch-save]
-Save layout
+Save
 [touch-save-status]
 Could not save the layout. Try again.
 [save.progress]

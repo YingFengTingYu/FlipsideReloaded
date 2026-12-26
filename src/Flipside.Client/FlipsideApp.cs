@@ -231,13 +231,13 @@ public sealed partial class FlipsideApp : Application
     {
         assets.BeginSpriteFrame(screen is "mtv" or "nitrome" ? screen : race is null ? "menu" : "race", race?.Track);
         graphics.Clear(new Color(16, 20, 32));
-        if (screen != "touch-layout" && demo && titleDemo is not null)
+        if (demo && titleDemo is not null)
         {
             Rect bounds = viewport.RaceBounds;
             float alpha = smoothRendering ? (float)interpolation : 1;
             renderer.DrawTitle(graphics, titleDemo.CommandsFor(bounds.Width, bounds.Height, alpha), bounds);
         }
-        else if (screen != "touch-layout" && race is not null)
+        else if (race is not null)
         {
             renderer.Draw(graphics, race, viewport, interpolateLastTick ? (float)interpolation : 1);
             // A rematch can still draw the previous race while waiting for the peer.

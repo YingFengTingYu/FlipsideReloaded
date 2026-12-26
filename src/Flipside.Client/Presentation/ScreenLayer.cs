@@ -77,7 +77,7 @@ public sealed partial class ScreenLayer : IDisposable
         this.ui = ui;
         this.assets = assets;
         this.activate = activate;
-        text = new GlyphFont(assets, fallbackFont, displayFont);
+        text = new GlyphFont(assets, fallbackFont, displayFont, localization?.Culture == "zh-Hans");
         screens = ReadLayouts(layouts, localization);
     }
 
@@ -127,8 +127,6 @@ public sealed partial class ScreenLayer : IDisposable
         // The race uses Start/Select directly, and has no focusable menu.
         var nextViewport = new Viewport(screenName is "race" or "title" or "mtv" or "nitrome" ? null : activate)
             { Layout = UiLayoutSpec.Fill(), Fade = fade, Preview = preview };
-        if (preview is not null)
-            nextViewport.AddChild(preview);
         var nextViews = new ItemView[items.Length];
         for (int i = 0; i < items.Length; i++)
         {
@@ -137,6 +135,9 @@ public sealed partial class ScreenLayer : IDisposable
             nextViews[i] = view;
             nextViewport.AddChild(view.Node);
         }
+        // Keep the interactive layout preview above the authored panel.
+        if (preview is not null)
+            nextViewport.AddChild(preview);
 
         Hide();
         var root = new UiRoot(nextViewport)
@@ -523,14 +524,6 @@ public sealed partial class ScreenLayer : IDisposable
 
         public void Update(ScreenItemOverride state)
         {
-            string nextLabel = state.Label ?? Item.Label ?? "";
-            if (nextLabel != label)
-            {
-                label = nextLabel;
-                text = label.Length == 0 ? null : layer.text.Layout(label, Item);
-            }
-            Node.AccessibleName = state.AccessibleName ?? Item.AccessibleName ?? (label.Length == 0 ? Item.Action ?? "" : label);
-
             int nextFrame = state.Frame ?? 0;
             if (frame != nextFrame)
             {
@@ -544,6 +537,16 @@ public sealed partial class ScreenLayer : IDisposable
                 hovered = nextOver >= 0 ? Sample(nextOver) : null;
             }
 
+            string nextLabel = state.Label ?? Item.Label ?? "";
+            if (nextLabel != label)
+            {
+                label = nextLabel;
+                // Keep long settings clear of both rounded ends of the button.
+                float available = Item.Arcade && normal is not null
+                    ? ((float)NormalArtBounds().Width - 24) / labelScale : float.PositiveInfinity;
+                text = label.Length == 0 ? null : layer.text.Layout(label, Item, available);
+            }
+            Node.AccessibleName = state.AccessibleName ?? Item.AccessibleName ?? (label.Length == 0 ? Item.Action ?? "" : label);
             Node.Visible = state.Visible ?? true;
             Node.Enabled = !(state.Disabled ?? false);
             if (Node is not UiButtonNode)
@@ -706,6 +709,8 @@ public sealed partial class ScreenLayer : IDisposable
         {
             bool active = Node.Enabled && (isHovered || isFocusVisible);
             float opacity = Math.Clamp(Item.Opacity, 0, 1);
+            if (!Node.Enabled && Item.Arcade)
+                opacity *= .4f;
             Color tint = Item.Tint ?? Color.White;
             tint = new Color(
                 tint.Red,
@@ -768,7 +773,7 @@ public sealed partial class ScreenLayer : IDisposable
         }
     }
 
-    private sealed class GlyphFont(AssetBank assets, Font? fallback, Font? display)
+    private sealed class GlyphFont(AssetBank assets, Font? fallback, Font? display, bool chinese)
     {
         private const float LineGap = 3;
         private const float LetterGap = 0;
@@ -777,14 +782,17 @@ public sealed partial class ScreenLayer : IDisposable
         private readonly Dictionary<Rune, SpriteFrame?> glyphs = [];
         private (float Top, float Height)? metrics;
 
-        public LabelLayout Layout(string label, ScreenItem item)
+        public LabelLayout Layout(string label, ScreenItem item, float available)
         {
+            // Short English captions use the original 26 × 15 sprites. Longer settings
+            // and symbols need the narrower, outlined font in either language.
+            bool styled = display is not null && (item.NativeLabel
+                ? item.Arcade : chinese && (item.Arcade || item.LabelKey is not null));
+            if (styled && !chinese)
+                label = label.ToUpperInvariant();
             string[] lines = label.Replace("\r", "").Split('\n');
-            // Match the wide 26 × 15 authored glyphs. Keep the original sprites for
-            // numeric scores, initials, names and the English menu.
-            bool styled = display is not null && (item.Arcade || (!item.NativeLabel && item.LabelKey is not null));
             Font? font = styled ? display : item.NativeLabel ? fallback : null;
-            float sx = styled ? (item.NativeLabel ? .82f : 1.06f) : 1;
+            float sx = styled ? (item.Arcade ? .82f : 1.06f) : 1;
             float sy = styled ? .69f : 1;
             var (top, lineHeight) = font is not null ? (0f, (float)font.GetHeight()) : (metrics ??= MeasureFont());
             var rows = new LabelRow[lines.Length];
@@ -794,6 +802,8 @@ public sealed partial class ScreenLayer : IDisposable
                     ? new LabelRow([], lines[i], font.StringWidth(lines[i]), lineHeight)
                     : LayoutRow(lines[i], top);
                 lineHeight = Math.Max(lineHeight, rows[i].Height);
+                if (available > 0 && rows[i].Width * sx > available)
+                    sx = available / rows[i].Width;
             }
             return new LabelLayout(rows, lineHeight, LineGap, font ?? fallback, sx, sy);
         }

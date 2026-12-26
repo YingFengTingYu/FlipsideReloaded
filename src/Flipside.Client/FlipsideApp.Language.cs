@@ -31,12 +31,9 @@ public sealed partial class FlipsideApp
     {
         using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
         using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
-        bool chinese = Localization.Culture == "zh-Hans";
-        if (chinese)
-            menuFont ??= Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
-        var displayFont = chinese ? menuFont : null;
-        renderer.SetHudLanguage(onlineStrings, displayFont);
-        return new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, displayFont);
+        menuFont ??= Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
+        renderer.SetHudLanguage(onlineStrings, Localization.Culture == "zh-Hans" ? menuFont : null);
+        return new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, menuFont);
     }
 
     private void SelectLanguage(string choice)

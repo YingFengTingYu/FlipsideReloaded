@@ -49,7 +49,6 @@
    "x": 275,
    "y": 367,
    "action": "settings",
-   "nativeLabel": true,
    "over": 10,
    "arcade": true
   },
@@ -235,8 +234,7 @@
    "action": "online",
    "width": 136,
    "height": 20,
-   "nativeLabel": true,
-   "labelScale": 1,
+   "labelScale": 0.82,
    "arcade": true
   },
   {
@@ -2360,7 +2358,6 @@
    "x": 275,
    "y": 62,
    "key": "settings.title",
-   "nativeLabel": true,
    "labelScale": 1.35,
    "arcade": true
   },
@@ -2450,7 +2447,6 @@
    "y": 334,
    "action": "back",
    "key": "settings.back",
-   "nativeLabel": true,
    "over": 10,
    "height": 30,
    "arcade": true
@@ -2467,7 +2463,6 @@
    "x": 275,
    "y": 115,
    "key": "language.title",
-   "nativeLabel": true,
    "labelScale": 1.35,
    "arcade": true,
    "labelKey": "language.title"
@@ -2511,7 +2506,6 @@
    "y": 274,
    "action": "back",
    "labelKey": "settings.back",
-   "nativeLabel": true,
    "over": 10,
    "height": 36,
    "arcade": true
@@ -2519,22 +2513,30 @@
  ],
  "touch-layout": [
   {
+   "art": "#174",
+   "x": 275,
+   "y": 200,
+   "matrix": [1.39, 0, 0, 1.78, 0, 0]
+  },
+  {
    "art": "",
    "x": 275,
    "y": 28,
    "key": "touch-layout",
-   "nativeLabel": true,
-   "labelScale": 1.5
+   "labelScale": 1.15,
+   "arcade": true
   },
   {
-   "art": "",
-   "x": 136,
+   "art": "#261",
+   "x": 142,
    "y": 61,
    "action": "touch-preview",
    "nativeLabel": true,
-   "nativeButton": true,
-   "width": 224,
-   "height": 36
+   "width": 236,
+   "height": 36,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 0.85
   },
   {
    "art": "",
@@ -2544,38 +2546,43 @@
    "nativeLabel": true
   },
   {
-   "art": "",
+   "art": "#230",
    "x": 150,
    "y": 328,
    "action": "touch-smaller",
    "label": "−",
    "nativeLabel": true,
-   "nativeButton": true,
-   "width": 64,
-   "height": 34
+   "width": 80,
+   "height": 34,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 1.25
   },
   {
    "art": "",
    "x": 275,
    "y": 328,
    "key": "touch-size",
-   "nativeLabel": true
+   "nativeLabel": true,
+   "arcade": true
   },
   {
-   "art": "",
+   "art": "#230",
    "x": 400,
    "y": 328,
    "action": "touch-larger",
    "label": "+",
    "nativeLabel": true,
-   "nativeButton": true,
-   "width": 64,
-   "height": 34
+   "width": 80,
+   "height": 34,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 1.25
   },
   {
    "art": "",
    "x": 275,
-   "y": 352,
+   "y": 349,
    "key": "touch-save-status",
    "nativeLabel": true,
    "tint": [
@@ -2586,35 +2593,38 @@
    ]
   },
   {
-   "art": "",
+   "art": "#262",
    "x": 101,
-   "y": 377,
+   "y": 371,
    "action": "back",
    "key": "touch-cancel",
-   "nativeLabel": true,
-   "nativeButton": true,
    "width": 160,
-   "height": 38
+   "height": 38,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 0.83
   },
   {
-   "art": "",
+   "art": "#262",
    "x": 275,
-   "y": 377,
+   "y": 371,
    "action": "touch-reset",
-   "nativeLabel": true,
-   "nativeButton": true,
    "width": 160,
-   "height": 38
+   "height": 38,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 0.83
   },
   {
-   "art": "",
+   "art": "#262",
    "x": 449,
-   "y": 377,
+   "y": 371,
    "action": "touch-save",
-   "nativeLabel": true,
-   "nativeButton": true,
    "width": 160,
-   "height": 38
+   "height": 38,
+   "arcade": true,
+   "over": 10,
+   "labelScale": 0.83
   }
  ],
  "paused": [
@@ -2676,7 +2686,6 @@
    "x": 275,
    "y": 293,
    "action": "settings",
-   "nativeLabel": true,
    "over": 10,
    "arcade": true
   },
@@ -3035,7 +3044,6 @@
    "x": 275,
    "y": 293,
    "action": "settings",
-   "nativeLabel": true,
    "over": 10,
    "arcade": true
   },

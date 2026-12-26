@@ -281,16 +281,16 @@ public sealed partial class FlipsideApp
             {
                 UiRect pane = Pane(seat);
                 ArrangeSeat(seat);
-                g.Color = new Color(24, 37, 55);
+                g.Color = new Color(0, 44, 44, 70);
                 g.FillRect(pane.ToRect());
-                g.Color = new Color(68, 95, 114);
+                g.Color = new Color(0, 253, 255, 160);
                 g.DrawRect(pane.ToRect());
                 if (Split)
                 {
                     float scale = pane.Width / 502;
                     var baseline = Transform2D.CreateTranslation(pane.X + 12 * scale, pane.Y + 21 * scale)
                         * Transform2D.CreateScale(scale);
-                    g.DrawStringMatrix(playerLabels[seat], baseline, font, new Color(213, 233, 241));
+                    g.DrawStringMatrix(playerLabels[seat], baseline, font, Color.White);
                 }
                 for (int index = 2 * seat; index < 2 * seat + 2; index++)
                     controls[index].Draw(g, selected: selected == index);
