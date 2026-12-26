@@ -39,8 +39,8 @@ internal static class LanguageChecks
                 (language.StartsWith("zh") ? "保存失败，请重试。" : "Could not save. Try again."))
                 throw new InvalidOperationException("The score retry prompt did not match the interface language.");
             bool chinese = language.StartsWith("zh");
-            if (app.Localization.Translate("touch.stick-follow") != (chinese ? "摇杆位置：跟随手指" : "Stick position: Follow finger") ||
-                app.Localization.Translate("touch.stick-fixed") != (chinese ? "摇杆位置：全固定" : "Stick position: Fixed"))
+            if (app.Localization.Translate("touch.stick-follow") != (chinese ? "摇杆位置：跟随手指" : "Stick: Follow") ||
+                app.Localization.Translate("touch.stick-fixed") != (chinese ? "摇杆位置：全固定" : "Stick: Fixed"))
                 throw new InvalidOperationException("The stick position options did not match the interface language.");
             CheckMenus(app, chinese);
             lobby.GetType().GetMethod("Connect", flags)!.Invoke(lobby, [true]);
@@ -83,10 +83,11 @@ internal static class LanguageChecks
         using (var app = Create(registry, input, "zh-HK"))
         {
             OpenSettings(app);
-            ClickMenu(app, input, "language");
+            // The extended ends of the settings buttons lie outside Play's original width.
+            Click(app, input, 120, LayoutChecks.FindMenuNode(app, "language").Bounds.Center.Y);
             if (!LayoutChecks.FindMenuNode(app, "language:system").Node.AccessibleName.Contains("跟随系统"))
                 throw new InvalidOperationException("Unknown language should follow the system.");
-            ClickMenu(app, input, "back");
+            Click(app, input, 430, LayoutChecks.FindMenuNode(app, "back").Bounds.Center.Y);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             object lobby = typeof(FlipsideApp).GetField("lobby", flags)!.GetValue(app)!;
             var room = (UiTextInputNode)typeof(OnlineLobby).GetField("room", flags)!.GetValue(lobby)!;
@@ -130,10 +131,17 @@ internal static class LanguageChecks
         var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
         var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
         var play = screens["title"].Single(item => item.Action == "play");
-        foreach (var button in screens["title"].Where(item => item.Action is "scores" or "help" or "credits" or "settings"))
-            if (button.Art != play.Art || button.Over != play.Over || button.LabelScale != play.LabelScale ||
-                button.NativeLabel != play.NativeLabel || button.Arcade != play.Arcade || button.LabelKey is null)
-                throw new InvalidOperationException("Title button style differs from Play: " + button.Action);
+        foreach (string screen in new[] { "title", "settings", "language", "touch-layout" })
+        {
+            foreach (var button in screens[screen].Where(item => item.Action is not (null or "music" or "sound")))
+            {
+                if (!button.IsTitleButton || button.Art != play.Art || button.Over != play.Over ||
+                    button.Scale != play.Scale || button.LabelScale != play.LabelScale ||
+                    button.NativeLabel || button.NativeButton || button.Arcade ||
+                    (screen == "title" && button.LabelKey is null))
+                    throw new InvalidOperationException($"Button style differs from Play: {screen}/{button.Action}");
+            }
+        }
         foreach (var item in screens.Values.SelectMany(items => items))
         {
             if (item.LabelKey is { } key && (string.IsNullOrWhiteSpace(item.Label) || item.Label == key))

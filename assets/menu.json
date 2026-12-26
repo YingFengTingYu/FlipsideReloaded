@@ -2355,94 +2355,86 @@
    "arcade": true
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 94,
    "action": "language",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 124,
    "action": "touch-layout",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 154,
    "action": "touch-display",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 184,
    "action": "stick-position",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 214,
    "action": "gamepad-deadzone",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 244,
    "action": "gamepad-vibration",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 274,
    "action": "smooth",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 304,
    "action": "frame-rate",
-   "nativeLabel": true,
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 334,
    "action": "back",
    "key": "settings.back",
    "over": 10,
-   "height": 30,
-   "arcade": true
+   "width": 337,
+   "height": 30
   }
  ],
  "language": [
@@ -2461,47 +2453,44 @@
    "labelKey": "language.title"
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 151,
    "action": "language:system",
    "labelKey": "language.system",
-   "nativeLabel": true,
    "over": 10,
-   "height": 36,
-   "arcade": true
+   "width": 337,
+   "height": 36
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 192,
    "action": "language:zh-Hans",
    "labelKey": "language.zh-Hans",
-   "nativeLabel": true,
    "over": 10,
-   "height": 36,
-   "arcade": true
+   "width": 337,
+   "height": 36
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 233,
    "action": "language:en",
    "labelKey": "language.en",
-   "nativeLabel": true,
    "over": 10,
-   "height": 36,
-   "arcade": true
+   "width": 337,
+   "height": 36
   },
   {
-   "art": "#180",
+   "art": "#258",
    "x": 275,
    "y": 274,
    "action": "back",
    "labelKey": "settings.back",
    "over": 10,
-   "height": 36,
-   "arcade": true
+   "width": 337,
+   "height": 36
   }
  ],
  "touch-layout": [
@@ -2520,16 +2509,13 @@
    "arcade": true
   },
   {
-   "art": "#261",
+   "art": "#258",
    "x": 142,
    "y": 61,
    "action": "touch-preview",
-   "nativeLabel": true,
    "width": 236,
    "height": 36,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 0.85
+   "over": 10
   },
   {
    "art": "",
@@ -2539,17 +2525,14 @@
    "nativeLabel": true
   },
   {
-   "art": "#230",
+   "art": "#258",
    "x": 150,
    "y": 328,
    "action": "touch-smaller",
    "label": "−",
-   "nativeLabel": true,
    "width": 80,
    "height": 34,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 1.25
+   "over": 10
   },
   {
    "art": "",
@@ -2560,17 +2543,14 @@
    "arcade": true
   },
   {
-   "art": "#230",
+   "art": "#258",
    "x": 400,
    "y": 328,
    "action": "touch-larger",
    "label": "+",
-   "nativeLabel": true,
    "width": 80,
    "height": 34,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 1.25
+   "over": 10
   },
   {
    "art": "",
@@ -2586,38 +2566,32 @@
    ]
   },
   {
-   "art": "#262",
+   "art": "#258",
    "x": 101,
    "y": 371,
    "action": "back",
    "key": "touch-cancel",
    "width": 160,
    "height": 38,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 0.83
+   "over": 10
   },
   {
-   "art": "#262",
+   "art": "#258",
    "x": 275,
    "y": 371,
    "action": "touch-reset",
    "width": 160,
    "height": 38,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 0.83
+   "over": 10
   },
   {
-   "art": "#262",
+   "art": "#258",
    "x": 449,
    "y": 371,
    "action": "touch-save",
    "width": 160,
    "height": 38,
-   "arcade": true,
-   "over": 10,
-   "labelScale": 0.83
+   "over": 10
   }
  ],
  "paused": [

@@ -185,19 +185,19 @@ Player {0} controller disconnected. Please reconnect.
 [gamepad.lost-both]
 Both controllers disconnected. Please reconnect.
 [gamepad.deadzone]
-Stick dead zone: {0}%
+Dead zone: {0}%
 [gamepad.vibration-on]
-Controller vibration: On
+Vibration: On
 [gamepad.vibration-off]
-Controller vibration: Off
+Vibration: Off
 [motion.on]
-Smooth motion: On
+Smoothing: On
 [motion.off]
-Smooth motion: Off
+Smoothing: Off
 [rate.display]
 Match display
 [rate.cap]
-Limit to {0} FPS
+{0} FPS cap
 [rate.limited]
 {0} (limited)
 [rate.failed]
@@ -215,7 +215,7 @@ Language / 语言: {0}
 [language.title]
 Language
 [language.system]
-System default
+System
 [language.zh-Hans]
 简体中文
 [language.en]
@@ -223,21 +223,21 @@ English
 [language.selected]
 ✓ {0}
 [touch.display-auto]
-Touch controls: Auto
+Touch: Auto
 [touch.display-always]
-Touch controls: Always show
+Touch: Always
 [touch.display-hidden]
-Touch controls: Hidden
+Touch: Hidden
 [touch-layout]
 Touch layout
 [touch.stick-follow]
-Stick position: Follow finger
+Stick: Follow
 [touch.stick-fixed]
-Stick position: Fixed
+Stick: Fixed
 [touch.solo]
-Single-player layout ↔
+1 Player ↔
 [touch.split]
-Split-screen layout ↔
+2 Players ↔
 [touch.guide]
 Drag to move. Tap to resize.
 [touch.stick-size]

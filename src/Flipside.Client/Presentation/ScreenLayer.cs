@@ -35,7 +35,10 @@ public sealed record ScreenItem(
     string? LabelKey = null,
     string? AccessibleName = null,
     bool Arcade = false
-);
+)
+{
+    internal bool IsTitleButton => Art == "#258";
+}
 
 public readonly record struct ScreenItemOverride(
     string? Label = null,
@@ -542,8 +545,12 @@ public sealed partial class ScreenLayer : IDisposable
             {
                 label = nextLabel;
                 // Keep long settings clear of both rounded ends of the button.
-                float available = Item.Arcade && normal is not null
-                    ? ((float)NormalArtBounds().Width - 24) / labelScale : float.PositiveInfinity;
+                float available = float.PositiveInfinity;
+                if ((Item.IsTitleButton || Item.Arcade) && normal is not null)
+                {
+                    float width = Item.Width > 0 ? Item.Width : (float)NormalArtBounds().Width;
+                    available = (width - 2 * PanelCap) / labelScale;
+                }
                 text = label.Length == 0 ? null : layer.text.Layout(label, Item, available);
             }
             Node.AccessibleName = state.AccessibleName ?? Item.AccessibleName ?? (label.Length == 0 ? Item.Action ?? "" : label);
@@ -591,6 +598,12 @@ public sealed partial class ScreenLayer : IDisposable
         public void SetLayout(UiTransform transform, UiRect clip,
             ArtworkLayout nextArtworkLayout = ArtworkLayout.Original, float nextPanelExtension = 0)
         {
+            if (Item.IsTitleButton && Item.Width > 0 && normal is { } button)
+            {
+                nextPanelExtension = Item.Width / Item.Scale - button.Image.Width;
+                if (nextPanelExtension != 0)
+                    nextArtworkLayout = ArtworkLayout.ExtendPanel;
+            }
             if (viewportTransform == transform && viewportClip == clip
                 && artworkLayout == nextArtworkLayout && panelExtension == nextPanelExtension)
                 return;
@@ -709,7 +722,7 @@ public sealed partial class ScreenLayer : IDisposable
         {
             bool active = Node.Enabled && (isHovered || isFocusVisible);
             float opacity = Math.Clamp(Item.Opacity, 0, 1);
-            if (!Node.Enabled && Item.Arcade)
+            if (!Node.Enabled && (Item.IsTitleButton || Item.Arcade))
                 opacity *= .4f;
             Color tint = Item.Tint ?? Color.White;
             tint = new Color(
@@ -775,40 +788,43 @@ public sealed partial class ScreenLayer : IDisposable
 
     private sealed class GlyphFont(AssetBank assets, Font? fallback, Font? display, bool chinese)
     {
+        public const float DisplayScaleX = 1.06f;
+        public const float DisplayScaleY = .69f;
         private const float LineGap = 3;
         private const float LetterGap = 0;
         private const float SpaceWidth = 7;
+        private const float ButtonSpaceWidth = 12;
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .?,-!:'";
         private readonly Dictionary<Rune, SpriteFrame?> glyphs = [];
         private (float Top, float Height)? metrics;
 
         public LabelLayout Layout(string label, ScreenItem item, float available)
         {
-            // Short English captions use the original 26 × 15 sprites. Longer settings
-            // and symbols need the narrower, outlined font in either language.
+            // Title and settings buttons share the same glyphs and nominal size.
             bool styled = display is not null && (item.NativeLabel
-                ? item.Arcade : chinese && (item.Arcade || item.LabelKey is not null));
+                ? item.Arcade : chinese && (item.IsTitleButton || item.Arcade || item.LabelKey is not null));
             if (styled && !chinese)
                 label = label.ToUpperInvariant();
             string[] lines = label.Replace("\r", "").Split('\n');
             Font? font = styled ? display : item.NativeLabel ? fallback : null;
-            float sx = styled ? (item.Arcade ? .82f : 1.06f) : 1;
-            float sy = styled ? .69f : 1;
+            float sx = styled ? (item.Arcade ? .82f : DisplayScaleX) : 1;
+            float sy = styled ? DisplayScaleY : 1;
+            Font? symbols = item.IsTitleButton ? display : null;
             var (top, lineHeight) = font is not null ? (0f, (float)font.GetHeight()) : (metrics ??= MeasureFont());
             var rows = new LabelRow[lines.Length];
             for (int i = 0; i < lines.Length; i++)
             {
                 rows[i] = font is not null
                     ? new LabelRow([], lines[i], font.StringWidth(lines[i]), lineHeight)
-                    : LayoutRow(lines[i], top);
+                    : LayoutRow(lines[i], top, symbols);
                 lineHeight = Math.Max(lineHeight, rows[i].Height);
                 if (available > 0 && rows[i].Width * sx > available)
                     sx = available / rows[i].Width;
             }
-            return new LabelLayout(rows, lineHeight, LineGap, font ?? fallback, sx, sy);
+            return new LabelLayout(rows, lineHeight, LineGap, font ?? symbols ?? fallback, sx, sy);
         }
 
-        private LabelRow LayoutRow(string line, float top)
+        private LabelRow LayoutRow(string line, float top, Font? symbols)
         {
             List<Letter> letters = [];
             float width = 0;
@@ -817,7 +833,16 @@ public sealed partial class ScreenLayer : IDisposable
                 SpriteFrame? frame = Sample(Rune.ToUpperInvariant(character));
                 if (character.Value == ' ' && frame is null)
                 {
-                    width += SpaceWidth + LetterGap;
+                    width += (symbols is null ? SpaceWidth : ButtonSpaceWidth) + LetterGap;
+                    continue;
+                }
+                // A checkmark, a percent sign or a language name should not replace
+                // the original English sprites for the rest of the button.
+                if (frame is null && symbols is not null)
+                {
+                    string symbol = character.ToString();
+                    letters.Add(new Letter(null, width, 0, symbol));
+                    width += symbols.StringWidth(symbol) * DisplayScaleX + LetterGap;
                     continue;
                 }
                 if (frame is null && fallback is not null)
@@ -883,7 +908,7 @@ public sealed partial class ScreenLayer : IDisposable
         }
     }
 
-    private readonly record struct Letter(SpriteFrame Glyph, float X, float Y);
+    private readonly record struct Letter(SpriteFrame? Glyph, float X, float Y, string? Symbol = null);
 
     private readonly record struct LabelRow(
         Letter[] Letters,
@@ -930,11 +955,20 @@ public sealed partial class ScreenLayer : IDisposable
                 }
                 foreach (var letter in row.Letters)
                 {
-                    letter.Glyph.Draw(
-                        g,
-                        transform * Transform2D.CreateTranslation(left + letter.X, top + letter.Y),
-                        tint
-                    );
+                    if (letter.Glyph is { } glyph)
+                    {
+                        glyph.Draw(g, transform * Transform2D.CreateTranslation(left + letter.X, top + letter.Y), tint);
+                    }
+                    else if (letter.Symbol is { } symbol && fallback is not null)
+                    {
+                        var baseline = transform
+                            * Transform2D.CreateTranslation(left + letter.X, top + lineHeight * .5f)
+                            * Transform2D.CreateScale(GlyphFont.DisplayScaleX, GlyphFont.DisplayScaleY)
+                            * Transform2D.CreateTranslation(0, fallback.GetAscent() - fallback.GetHeight() * .5f);
+                        baseline.M02 += g.TransX;
+                        baseline.M12 += g.TransY;
+                        g.DrawStringMatrix(symbol, baseline, fallback, tint);
+                    }
                 }
                 top += lineHeight + lineGap;
             }

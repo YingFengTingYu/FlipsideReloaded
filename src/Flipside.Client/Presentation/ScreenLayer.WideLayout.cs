@@ -7,6 +7,8 @@ namespace Flipside.Client.Presentation;
 
 public sealed partial class ScreenLayer
 {
+    private const int PanelCap = 12;
+
     private enum ArtworkLayout
     {
         Original,
@@ -98,17 +100,16 @@ public sealed partial class ScreenLayer
         float left = transform.M02 + frame.OffsetX * transform.M00;
         float top = transform.M12 + frame.OffsetY * transform.M11;
         float height = image.Height * transform.M11;
-        if (layout == ArtworkLayout.ExtendPanel && image.Width > 24)
+        if (layout == ArtworkLayout.ExtendPanel && image.Width > 2 * PanelCap)
         {
-            // The original panel has a uniform middle and rounded caps. Keep the cap widths.
-            const int cap = 12;
-            float capWidth = cap * transform.M00;
-            float middleWidth = (image.Width - 2 * cap + extension) * transform.M00;
+            // Both panels and title buttons have a uniform middle and rounded caps.
+            float capWidth = PanelCap * transform.M00;
+            float middleWidth = (image.Width - 2 * PanelCap + extension) * transform.M00;
             left -= extension * transform.M00 / 2;
-            DrawRegion(graphics, image, new Rect(0, 0, cap, image.Height), left, top, capWidth, height, tint);
-            DrawRegion(graphics, image, new Rect(cap, 0, image.Width - 2 * cap, image.Height),
+            DrawRegion(graphics, image, new Rect(0, 0, PanelCap, image.Height), left, top, capWidth, height, tint);
+            DrawRegion(graphics, image, new Rect(PanelCap, 0, image.Width - 2 * PanelCap, image.Height),
                 left + capWidth, top, middleWidth, height, tint);
-            DrawRegion(graphics, image, new Rect(image.Width - cap, 0, cap, image.Height),
+            DrawRegion(graphics, image, new Rect(image.Width - PanelCap, 0, PanelCap, image.Height),
                 left + capWidth + middleWidth, top, capWidth, height, tint);
             return;
         }
