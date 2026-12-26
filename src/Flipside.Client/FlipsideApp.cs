@@ -34,6 +34,7 @@ public sealed partial class FlipsideApp : Application
     private OnlineStrings onlineStrings = null!;
     private Font titleFont = null!;
     private Font uiFont = null!;
+    private Font? menuFont;
     private RaceSession? race;
     private string screen = "";
     private string informationReturn = "title";
@@ -93,7 +94,9 @@ public sealed partial class FlipsideApp : Application
         renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects, RequireGpuEffects = RequireRaceGpuEffects };
         using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
         using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
-        menus = new ScreenLayer(UI, assets, layouts, QueueAction, uiFont);
+        if (culture == "zh-Hans")
+            menuFont = Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
+        menus = new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, menuFont);
         string[] tracks = Enumerable
             .Range(1, TrackCount)
             .Select(number => onlineStrings.Format("lobby.track-number", number))
@@ -284,6 +287,7 @@ public sealed partial class FlipsideApp : Application
         cleanup.Run(ReleaseConnection);
         cleanup.Dispose(lobby);
         cleanup.Dispose(menus);
+        cleanup.Dispose(menuFont);
         cleanup.Dispose(race);
         cleanup.Dispose(renderer);
         cleanup.Dispose(Localization);
@@ -687,12 +691,13 @@ public sealed partial class FlipsideApp : Application
         if (CustomizeTouchSettings(item) is { } touchSetting)
             return touchSetting;
         if (item.Action == "music")
-            return AudioItem(item, musicEnabled, "Music");
+            return AudioItem(item, musicEnabled, onlineStrings[musicEnabled ? "menu.music-on" : "menu.music-off"]);
         if (item.Action == "sound")
-            return AudioItem(item, soundEnabled, "Sound");
+            return AudioItem(item, soundEnabled, onlineStrings[soundEnabled ? "menu.sound-on" : "menu.sound-off"]);
         if (TryNumberedItem(item.Action, "level:", out int selected))
             return selected >= unlocked
-                ? new ScreenItemOverride(Label: "", Disabled: true, Frame: 20)
+                ? new ScreenItemOverride(Label: "", Disabled: true, Frame: 20,
+                    AccessibleName: onlineStrings.Format("menu.locked", selected + 1))
                 : default;
         if (TryNumberedItem(item.Key, "score:", out int index))
         {
@@ -709,7 +714,8 @@ public sealed partial class FlipsideApp : Application
 
     private ScreenItemOverride AudioItem(ScreenItem item, bool enabled, string label) =>
         new(
-            Label: string.IsNullOrEmpty(item.Art) ? $"{label} {(enabled ? "on" : "off")}" : null,
+            Label: string.IsNullOrEmpty(item.Art) ? label : null,
+            AccessibleName: label,
             Frame: !string.IsNullOrEmpty(item.Art) && assets.FrameCount(item.Art) > 1
                 ? (enabled ? 0 : 10)
                 : null,

@@ -8,7 +8,8 @@
    "label": "Play",
    "labelX": 0.00014999999999076863,
    "labelY": 0.0,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.play"
   },
   {
    "art": "#259",
@@ -18,7 +19,8 @@
    "label": "Scores",
    "labelX": 0.00014999999999076863,
    "labelY": 0.0,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.scores"
   },
   {
    "art": "#260",
@@ -28,7 +30,8 @@
    "label": "Help",
    "labelX": 0.00014999999999076863,
    "labelY": 0.0,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.help"
   },
   {
    "art": "#261",
@@ -38,7 +41,8 @@
    "label": "Credits",
    "labelX": 0.00014999999999076863,
    "labelY": 0.0,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.credits"
   },
   {
    "art": "#261",
@@ -46,7 +50,8 @@
    "y": 367,
    "action": "settings",
    "nativeLabel": true,
-   "over": 10
+   "over": 10,
+   "arcade": true
   },
   {
    "art": "#1406",
@@ -127,7 +132,8 @@
    "y": 213.0,
    "action": "single",
    "label": "",
-   "over": 10
+   "over": 10,
+   "accessKey": "menu.solo"
   },
   {
    "art": "#290",
@@ -135,7 +141,8 @@
    "y": 213.0,
    "action": "double",
    "label": "",
-   "over": 10
+   "over": 10,
+   "accessKey": "menu.split"
   },
   {
    "art": "#262",
@@ -145,7 +152,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1409",
@@ -158,7 +166,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.mode-guide", "x": 275, "y": 122, "scale": 1}
   },
   {
    "art": "#1402",
@@ -201,19 +210,22 @@
    "art": "",
    "label": "Select game",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.mode"
   },
   {
    "art": "",
    "label": "1 Player",
    "x": 160,
-   "y": 281
+   "y": 281,
+   "labelKey": "menu.solo"
   },
   {
    "art": "",
    "label": "2 Player",
    "x": 390,
-   "y": 281
+   "y": 281,
+   "labelKey": "menu.split"
   },
   {
    "art": "",
@@ -224,7 +236,8 @@
    "width": 136,
    "height": 20,
    "nativeLabel": true,
-   "labelScale": 1
+   "labelScale": 1,
+   "arcade": true
   },
   {
    "art": "#223",
@@ -402,7 +415,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1402",
@@ -445,7 +459,8 @@
    "art": "",
    "label": "Select level",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.track"
   },
   {
    "art": "",
@@ -833,7 +848,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1402",
@@ -876,7 +892,8 @@
    "art": "",
    "label": "Select level",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.track"
   },
   {
    "art": "#223",
@@ -904,7 +921,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1402",
@@ -947,7 +965,8 @@
    "art": "",
    "label": "Scores",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.scores"
   },
   {
    "art": "#1120",
@@ -1274,14 +1293,18 @@
    "x": 428,
    "y": 322,
    "action": "score-next",
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.next",
+   "labelScale": 0.83
   },
   {
    "art": "#1126",
    "x": 122,
    "y": 322,
    "action": "score-prev",
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.prev",
+   "labelScale": 0.83
   },
   {
    "art": "#223",
@@ -1309,7 +1332,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1402",
@@ -1359,7 +1383,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.drive-one", "x": 119, "y": 134, "scale": 0.93}
   },
   {
    "art": "#1411",
@@ -1372,7 +1397,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.drive-two", "x": 119, "y": 255, "scale": 0.93}
   },
   {
    "art": "#1412",
@@ -1385,7 +1411,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.jump-one", "x": 275, "y": 134, "scale": 0.93}
   },
   {
    "art": "#1413",
@@ -1398,7 +1425,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.jump-two", "x": 275, "y": 255, "scale": 0.93}
   },
   {
    "art": "#1414",
@@ -1411,7 +1439,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.spin-one", "x": 431, "y": 134, "scale": 0.93}
   },
   {
    "art": "#1415",
@@ -1424,7 +1453,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.spin-two", "x": 431, "y": 255, "scale": 0.93}
   },
   {
    "art": "#1417",
@@ -1503,21 +1533,24 @@
    "art": "",
    "label": "Help",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.help"
   },
   {
    "art": "",
    "label": "Player 1",
    "x": 52,
    "y": 106,
-   "align": "left"
+   "align": "left",
+   "labelKey": "menu.player-one"
   },
   {
    "art": "",
    "label": "Player 2",
    "x": 52,
    "y": 286,
-   "align": "left"
+   "align": "left",
+   "labelKey": "menu.player-two"
   },
   {
    "art": "#223",
@@ -1536,7 +1569,14 @@
    "art": "#1408",
    "x": 0.0,
    "y": -9.0,
-   "matrix": [1, 0, 0, 1.17, 0, 0]
+   "matrix": [
+    1,
+    0,
+    0,
+    1.17,
+    0,
+    0
+   ]
   },
   {
    "art": "#262",
@@ -1546,7 +1586,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1425",
@@ -1559,7 +1600,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.art", "x": 275, "y": 181, "scale": 0.85}
   },
   {
    "art": "#1426",
@@ -1572,7 +1614,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.programming", "x": 275, "y": 224, "scale": 0.85}
   },
   {
    "art": "#1427",
@@ -1585,7 +1628,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.music", "x": 275, "y": 267, "scale": 0.85}
   },
   {
    "art": "#1429",
@@ -1603,7 +1647,8 @@
     1.0,
     0,
     0
-   ]
+   ],
+   "caption": {"key": "caption.creator", "x": 274, "y": 121, "scale": 0.9}
   },
   {
    "art": "#1431",
@@ -1664,7 +1709,8 @@
    "art": "",
    "label": "Credits",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.credits"
   },
   {
    "art": "",
@@ -1699,7 +1745,12 @@
    "labelScale": 0.92,
    "height": 24,
    "nativeLabel": true,
-   "tint": [116, 234, 248, 255]
+   "tint": [
+    116,
+    234,
+    248,
+    255
+   ]
   },
   {
    "art": "#223",
@@ -1747,7 +1798,8 @@
    "y": 10.0,
    "action": "pause",
    "label": "",
-   "over": 9
+   "over": 9,
+   "accessKey": "menu.pause"
   },
   {
    "art": "#223",
@@ -1775,7 +1827,8 @@
    "label": "Back",
    "labelX": -0.0004270000000019536,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#273",
@@ -1785,12 +1838,14 @@
    "label": "Submit score",
    "labelX": 0.45905000000001905,
    "labelY": -0.9999389999999995,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.submit-score"
   },
   {
    "art": "#1432",
    "x": 74.0,
-   "y": 93.0
+   "y": 93.0,
+   "caption": {"key": "caption.final", "x": 125, "y": 99, "scale": 1}
   },
   {
    "art": "#1435",
@@ -1800,7 +1855,8 @@
   {
    "art": "#1436",
    "x": 112.0,
-   "y": 270.0
+   "y": 270.0,
+   "caption": {"key": "caption.freedom", "x": 275, "y": 281, "scale": 1}
   },
   {
    "art": "#1402",
@@ -1843,7 +1899,8 @@
    "art": "",
    "label": "Congratulations!",
    "x": 275,
-   "y": 73
+   "y": 73,
+   "labelKey": "menu.congrats"
   },
   {
    "art": "",
@@ -1879,7 +1936,8 @@
    "label": "Back",
    "labelX": 0.00018299999999271677,
    "labelY": 6.100000000053285e-05,
-   "over": 10
+   "over": 10,
+   "labelKey": "menu.back"
   },
   {
    "art": "#1402",
@@ -1932,7 +1990,8 @@
    "over": 9,
    "labelX": 90,
    "labelY": 12,
-   "labelScale": 0.82
+   "labelScale": 0.82,
+   "labelKey": "menu.submit"
   },
   {
    "art": "",
@@ -1957,7 +2016,8 @@
    "over": 9,
    "labelX": 90,
    "labelY": 12,
-   "labelScale": 0.82
+   "labelScale": 0.82,
+   "labelKey": "menu.clear"
   },
   {
    "art": "#1115",
@@ -2301,7 +2361,8 @@
    "y": 66,
    "key": "settings.title",
    "nativeLabel": true,
-   "labelScale": 1.35
+   "labelScale": 1.35,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2310,7 +2371,8 @@
    "action": "touch-layout",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2319,7 +2381,8 @@
    "action": "touch-display",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2328,7 +2391,8 @@
    "action": "stick-position",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2337,7 +2401,8 @@
    "action": "gamepad-deadzone",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2346,7 +2411,8 @@
    "action": "gamepad-vibration",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2355,7 +2421,8 @@
    "action": "smooth",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2364,7 +2431,8 @@
    "action": "frame-rate",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2374,7 +2442,8 @@
    "key": "settings.back",
    "nativeLabel": true,
    "over": 10,
-   "height": 32
+   "height": 32,
+   "arcade": true
   }
  ],
  "touch-layout": [
@@ -2438,7 +2507,12 @@
    "y": 352,
    "key": "touch-save-status",
    "nativeLabel": true,
-   "tint": [255, 192, 136, 255]
+   "tint": [
+    255,
+    192,
+    136,
+    255
+   ]
   },
   {
    "art": "",
@@ -2479,9 +2553,12 @@
    "y": 200.0
   },
   {
-   "art": "#175",
-   "x": 193.0,
-   "y": 282.0
+   "art": "",
+   "x": 275,
+   "y": 149,
+   "labelKey": "menu.resume-hint",
+   "nativeLabel": true,
+   "labelScale": 0.92
   },
   {
    "art": "#180",
@@ -2491,7 +2568,8 @@
    "label": "Continue",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.continue"
   },
   {
    "art": "#181",
@@ -2501,13 +2579,15 @@
    "label": "End game",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.end"
   },
   {
    "art": "",
    "label": "Paused",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.paused"
   },
   {
    "art": "#180",
@@ -2517,7 +2597,8 @@
    "key": "smooth",
    "label": "Smooth display: On",
    "nativeLabel": true,
-   "over": 10
+   "over": 10,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2525,7 +2606,8 @@
    "y": 293,
    "action": "settings",
    "nativeLabel": true,
-   "over": 10
+   "over": 10,
+   "arcade": true
   },
   {
    "art": "#223",
@@ -2543,7 +2625,8 @@
   {
    "art": "#175",
    "x": 193.0,
-   "y": 282.0
+   "y": 282.0,
+   "caption": {"key": "caption.advance", "x": 275, "y": 289, "scale": 0.86}
   },
   {
    "art": "#182",
@@ -2553,7 +2636,8 @@
    "label": "Continue",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.continue"
   },
   {
    "art": "#181",
@@ -2563,12 +2647,14 @@
    "label": "End game",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.end"
   },
   {
    "art": "#183",
    "x": 127.0,
-   "y": 142.0
+   "y": 142.0,
+   "caption": {"key": "caption.level-score", "x": 150, "y": 149, "scale": 0.95}
   },
   {
    "art": "",
@@ -2581,7 +2667,8 @@
   {
    "art": "#185",
    "x": 124.0,
-   "y": 164.0
+   "y": 164.0,
+   "caption": {"key": "caption.total-score", "x": 150, "y": 171, "scale": 0.95}
   },
   {
    "art": "",
@@ -2595,7 +2682,8 @@
    "art": "",
    "label": "Level complete",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.complete"
   },
   {
    "art": "#223",
@@ -2613,7 +2701,8 @@
   {
    "art": "#187",
    "x": 202.0,
-   "y": 282.0
+   "y": 282.0,
+   "caption": {"key": "caption.again", "x": 275, "y": 289, "scale": 0.86}
   },
   {
    "art": "#188",
@@ -2623,7 +2712,8 @@
    "label": "Retry level",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.retry"
   },
   {
    "art": "#181",
@@ -2633,7 +2723,8 @@
    "label": "End game",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.end"
   },
   {
    "art": "#189",
@@ -2643,12 +2734,14 @@
    "label": "Submit score",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.submit-score"
   },
   {
    "art": "#190",
    "x": 127.0,
-   "y": 142.0
+   "y": 142.0,
+   "caption": {"key": "caption.total-score", "x": 150, "y": 149, "scale": 0.95}
   },
   {
    "art": "",
@@ -2662,7 +2755,8 @@
    "art": "",
    "label": "Level failed",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.failed"
   },
   {
    "art": "#223",
@@ -2680,7 +2774,8 @@
   {
    "art": "#175",
    "x": 193.0,
-   "y": 282.0
+   "y": 282.0,
+   "caption": {"key": "caption.advance", "x": 275, "y": 289, "scale": 0.86}
   },
   {
    "art": "#196",
@@ -2690,7 +2785,8 @@
    "label": "Back",
    "over": 10,
    "labelX": 0.00018299999999271677,
-   "labelY": 6.100000000053285e-05
+   "labelY": 6.100000000053285e-05,
+   "labelKey": "menu.back"
   },
   {
    "art": "#198",
@@ -2700,12 +2796,14 @@
   {
    "art": "#199",
    "x": 204.6,
-   "y": 152.0
+   "y": 152.0,
+   "caption": {"key": "caption.one", "x": 228, "y": 157, "scale": 0.85}
   },
   {
    "art": "#200",
    "x": 299.1,
-   "y": 152.0
+   "y": 152.0,
+   "caption": {"key": "caption.two", "x": 322, "y": 157, "scale": 0.85}
   },
   {
    "art": "",
@@ -2727,7 +2825,8 @@
    "art": "",
    "label": "Player 1 wins!",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.one-wins"
   },
   {
    "art": "#223",
@@ -2745,7 +2844,8 @@
   {
    "art": "#175",
    "x": 193.0,
-   "y": 282.0
+   "y": 282.0,
+   "caption": {"key": "caption.advance", "x": 275, "y": 289, "scale": 0.86}
   },
   {
    "art": "#196",
@@ -2755,7 +2855,8 @@
    "label": "Back",
    "over": 10,
    "labelX": 0.00018299999999271677,
-   "labelY": 6.100000000053285e-05
+   "labelY": 6.100000000053285e-05,
+   "labelKey": "menu.back"
   },
   {
    "art": "#198",
@@ -2765,12 +2866,14 @@
   {
    "art": "#199",
    "x": 204.6,
-   "y": 152.0
+   "y": 152.0,
+   "caption": {"key": "caption.one", "x": 228, "y": 157, "scale": 0.85}
   },
   {
    "art": "#200",
    "x": 299.1,
-   "y": 152.0
+   "y": 152.0,
+   "caption": {"key": "caption.two", "x": 322, "y": 157, "scale": 0.85}
   },
   {
    "art": "",
@@ -2792,7 +2895,8 @@
    "art": "",
    "label": "Player 2 wins!",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.two-wins"
   },
   {
    "art": "#223",
@@ -2808,9 +2912,12 @@
    "y": 200.0
   },
   {
-   "art": "#175",
-   "x": 193.0,
-   "y": 282.0
+   "art": "",
+   "x": 275,
+   "y": 149,
+   "labelKey": "menu.online-hint",
+   "nativeLabel": true,
+   "labelScale": 0.92
   },
   {
    "art": "#180",
@@ -2820,7 +2927,8 @@
    "label": "Continue",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.continue"
   },
   {
    "art": "#181",
@@ -2830,13 +2938,15 @@
    "label": "End game",
    "over": 10,
    "labelX": 0.45905000000001905,
-   "labelY": -0.9999389999999995
+   "labelY": -0.9999389999999995,
+   "labelKey": "menu.end"
   },
   {
    "art": "",
-   "label": "Paused",
+   "label": "Race menu",
    "x": 275,
-   "y": 114
+   "y": 114,
+   "labelKey": "menu.online-pause"
   },
   {
    "art": "#180",
@@ -2846,7 +2956,8 @@
    "key": "smooth",
    "label": "Smooth display: On",
    "nativeLabel": true,
-   "over": 10
+   "over": 10,
+   "arcade": true
   },
   {
    "art": "#180",
@@ -2854,7 +2965,8 @@
    "y": 293,
    "action": "settings",
    "nativeLabel": true,
-   "over": 10
+   "over": 10,
+   "arcade": true
   },
   {
    "art": "#223",

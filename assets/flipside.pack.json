@@ -4,6 +4,9 @@
   "class": "FlipsideResources",
   "compress": true,
   "textureFormat": "rgba8888",
+  "imports": [
+    "engine:NotoSansCjk"
+  ],
   "resources": [
     {
       "id": "Sound0ad9d4b235b0ad77345f",
@@ -76,6 +79,12 @@
       "group": "data",
       "type": "wind.binary",
       "source": "menu.json"
+    },
+    {
+      "id": "MenuType",
+      "group": "ui",
+      "type": "wind.fontstyle",
+      "source": "menu-type.json"
     },
     {
       "id": "TitleOpening",

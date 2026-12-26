@@ -31,7 +31,10 @@ public sealed record ScreenItem(
     float? LabelScale = null,
     Rect? Clip = null,
     bool NativeLabel = false,
-    bool NativeButton = false
+    bool NativeButton = false,
+    string? LabelKey = null,
+    string? AccessibleName = null,
+    bool Arcade = false
 );
 
 public readonly record struct ScreenItemOverride(
@@ -39,7 +42,8 @@ public readonly record struct ScreenItemOverride(
     bool? Disabled = null,
     int? Frame = null,
     int? Over = null,
-    bool? Visible = null
+    bool? Visible = null,
+    string? AccessibleName = null
 );
 
 /// <summary>Renders authored screen layouts with native WindEngine focus and input routing.</summary>
@@ -65,14 +69,16 @@ public sealed partial class ScreenLayer : IDisposable
         AssetBank assets,
         Stream layouts,
         Action<string> activate,
-        Font? fallbackFont = null
+        Font? fallbackFont = null,
+        Localization? localization = null,
+        Font? displayFont = null
     )
     {
         this.ui = ui;
         this.assets = assets;
         this.activate = activate;
-        text = new GlyphFont(assets, fallbackFont);
-        screens = ReadLayouts(layouts);
+        text = new GlyphFont(assets, fallbackFont, displayFont);
+        screens = ReadLayouts(layouts, localization);
     }
 
     public string? ScreenName { get; private set; }
@@ -260,7 +266,7 @@ public sealed partial class ScreenLayer : IDisposable
         }
     }
 
-    private static Dictionary<string, ScreenItem[]> ReadLayouts(Stream stream)
+    private static Dictionary<string, ScreenItem[]> ReadLayouts(Stream stream, Localization? localization)
     {
         using var json = JsonDocument.Parse(stream);
         var result = new Dictionary<string, ScreenItem[]>(StringComparer.Ordinal);
@@ -270,6 +276,19 @@ public sealed partial class ScreenLayer : IDisposable
             int i = 0;
             foreach (var value in screen.Value.EnumerateArray())
             {
+                // Some English captions are entire sprites. Replace only the caption,
+                // keeping its original artwork in the English layout.
+                var caption = ReadOptional(value, "caption");
+                string? captionKey = caption?.GetProperty("key").GetString();
+                if (localization?.Culture == "zh-Hans" && caption is { } position && captionKey is not null)
+                {
+                    items[i++] = new ScreenItem("", Number(position, "x"), Number(position, "y"),
+                        Label: localization.Translate(captionKey), Key: captionKey, LabelScale: Number(position, "scale", 1),
+                        NativeLabel: true);
+                    continue;
+                }
+                string? labelKey = String(value, "labelKey");
+                string? accessKey = String(value, "accessKey") ?? captionKey;
                 float scale = Number(value, "scale", 1);
                 float? labelScale = ReadOptional(value, "labelScale") is { } size
                     ? Finite(size, "labelScale")
@@ -284,7 +303,7 @@ public sealed partial class ScreenLayer : IDisposable
                     String(value, "art") ?? "",
                     Number(value, "x"),
                     Number(value, "y"),
-                    String(value, "label"),
+                    labelKey is not null && localization is not null ? localization.Translate(labelKey) : String(value, "label"),
                     String(value, "action"),
                     value.TryGetProperty("over", out var over)
                     && over.ValueKind != JsonValueKind.Null
@@ -294,7 +313,7 @@ public sealed partial class ScreenLayer : IDisposable
                     Number(value, "height"),
                     scale,
                     String(value, "align"),
-                    String(value, "key"),
+                    String(value, "key") ?? captionKey,
                     ReadMatrix(value),
                     ReadTint(value),
                     Number(value, "opacity", 1),
@@ -303,7 +322,10 @@ public sealed partial class ScreenLayer : IDisposable
                     labelScale,
                     ReadClip(value),
                     value.TryGetProperty("nativeLabel", out var nativeLabel) && nativeLabel.GetBoolean(),
-                    value.TryGetProperty("nativeButton", out var nativeButton) && nativeButton.GetBoolean()
+                    value.TryGetProperty("nativeButton", out var nativeButton) && nativeButton.GetBoolean(),
+                    labelKey,
+                    accessKey is not null ? localization?.Translate(accessKey) : null,
+                    value.TryGetProperty("arcade", out var arcade) && arcade.GetBoolean()
                 );
             }
             result.Add(screen.Name, items);
@@ -505,9 +527,9 @@ public sealed partial class ScreenLayer : IDisposable
             if (nextLabel != label)
             {
                 label = nextLabel;
-                text = label.Length == 0 ? null : layer.text.Layout(label, Item.NativeLabel);
-                Node.AccessibleName = label.Length == 0 ? Item.Action ?? "" : label;
+                text = label.Length == 0 ? null : layer.text.Layout(label, Item);
             }
+            Node.AccessibleName = state.AccessibleName ?? Item.AccessibleName ?? (label.Length == 0 ? Item.Action ?? "" : label);
 
             int nextFrame = state.Frame ?? 0;
             if (frame != nextFrame)
@@ -746,7 +768,7 @@ public sealed partial class ScreenLayer : IDisposable
         }
     }
 
-    private sealed class GlyphFont(AssetBank assets, Font? fallback)
+    private sealed class GlyphFont(AssetBank assets, Font? fallback, Font? display)
     {
         private const float LineGap = 3;
         private const float LetterGap = 0;
@@ -755,10 +777,15 @@ public sealed partial class ScreenLayer : IDisposable
         private readonly Dictionary<Rune, SpriteFrame?> glyphs = [];
         private (float Top, float Height)? metrics;
 
-        public LabelLayout Layout(string label, bool native)
+        public LabelLayout Layout(string label, ScreenItem item)
         {
             string[] lines = label.Replace("\r", "").Split('\n');
-            Font? font = native ? fallback : null;
+            // Match the wide 26 × 15 authored glyphs. Keep the original sprites for
+            // numeric scores, initials, names and the English menu.
+            bool styled = display is not null && (item.Arcade || (!item.NativeLabel && item.LabelKey is not null));
+            Font? font = styled ? display : item.NativeLabel ? fallback : null;
+            float sx = styled ? (item.NativeLabel ? .82f : 1.06f) : 1;
+            float sy = styled ? .69f : 1;
             var (top, lineHeight) = font is not null ? (0f, (float)font.GetHeight()) : (metrics ??= MeasureFont());
             var rows = new LabelRow[lines.Length];
             for (int i = 0; i < lines.Length; i++)
@@ -768,7 +795,7 @@ public sealed partial class ScreenLayer : IDisposable
                     : LayoutRow(lines[i], top);
                 lineHeight = Math.Max(lineHeight, rows[i].Height);
             }
-            return new LabelLayout(rows, lineHeight, LineGap, fallback);
+            return new LabelLayout(rows, lineHeight, LineGap, font ?? fallback, sx, sy);
         }
 
         private LabelRow LayoutRow(string line, float top)
@@ -859,11 +886,13 @@ public sealed partial class ScreenLayer : IDisposable
         LabelRow[] rows,
         float lineHeight,
         float lineGap,
-        Font? fallback
+        Font? fallback,
+        float scaleX,
+        float scaleY
     )
     {
-        public float Width { get; } = rows.Max(row => row.Width);
-        public float Height { get; } = (rows.Length * lineHeight) + ((rows.Length - 1) * lineGap);
+        public float Width { get; } = rows.Max(row => row.Width) * scaleX;
+        public float Height { get; } = ((rows.Length * lineHeight) + ((rows.Length - 1) * lineGap)) * scaleY;
 
         public void Draw(DrawingContext g, Transform2D transform, float alignment, Color tint)
         {
@@ -871,7 +900,9 @@ public sealed partial class ScreenLayer : IDisposable
             {
                 return;
             }
-            float top = -Height * .5f;
+            if (scaleX != 1 || scaleY != 1)
+                transform *= Transform2D.CreateScale(scaleX, scaleY);
+            float top = -Height * .5f / scaleY;
             foreach (var row in rows)
             {
                 float left = -row.Width * alignment;

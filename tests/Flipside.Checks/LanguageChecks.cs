@@ -1,6 +1,7 @@
 using WindEngine.App.Storage;
 using System.Reflection;
 using Flipside.Client;
+using Flipside.Client.Presentation;
 using Flipside.Network;
 using WindEngine;
 using WindEngine.UI.Controls;
@@ -39,6 +40,7 @@ internal static class LanguageChecks
             if (app.Localization.Translate("touch.stick-follow") != (chinese ? "摇杆位置：跟随手指" : "Stick position: Follow finger") ||
                 app.Localization.Translate("touch.stick-fixed") != (chinese ? "摇杆位置：全固定" : "Stick position: Fixed"))
                 throw new InvalidOperationException("The stick position options did not match the interface language.");
+            CheckMenus(app, chinese);
             lobby.GetType().GetMethod("Connect", flags)!.Invoke(lobby, [true]);
             string validation = Field<UiLabelNode>("status").Text;
             if (!validation.Contains("1") || !validation.Contains(LockstepClient.MaximumRoomLength.ToString())
@@ -51,6 +53,42 @@ internal static class LanguageChecks
                     throw new InvalidOperationException("Missing translated relay error " + key);
             }
         }
-        Console.WriteLine("English, Simplified Chinese and fallback lobby text, input errors and accessibility passed.");
+        Console.WriteLine("English, Simplified Chinese and fallback menus, sprite captions, lobby text and accessibility passed.");
+    }
+
+    private static void CheckMenus(FlipsideApp app, bool chinese)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var layer = (ScreenLayer)typeof(FlipsideApp).GetField("menus", flags)!.GetValue(app)!;
+        var screens = (Dictionary<string, ScreenItem[]>)typeof(ScreenLayer).GetField("screens", flags)!.GetValue(layer)!;
+        foreach (var item in screens.Values.SelectMany(items => items))
+        {
+            if (item.LabelKey is { } key && (string.IsNullOrWhiteSpace(item.Label) || item.Label == key))
+                throw new InvalidOperationException($"Missing menu translation for {key}.");
+            if (item.Key is { } caption && caption.StartsWith("caption.", StringComparison.Ordinal) &&
+                (string.IsNullOrEmpty(item.Art) != chinese || (item.Label ?? item.AccessibleName) != app.Localization.Translate(caption)))
+                throw new InvalidOperationException($"Expected translated Chinese text or English sprite for {caption}.");
+        }
+
+        var show = typeof(FlipsideApp).GetMethod("ShowScreen", flags)!.CreateDelegate<Action<string>>(app);
+        void Check(string screen, string id, string zh, string en)
+        {
+            show(screen);
+            string actual = LayoutChecks.FindMenuNode(app, id).Node.AccessibleName;
+            if (actual != (chinese ? zh : en))
+                throw new InvalidOperationException($"Unexpected {app.Localization.Culture} label for {screen}/{id}: {actual}");
+        }
+        Check("title", "play", "开始游戏", "Play");
+        Check("mode", "single", "单人竞速", "1 Player");
+        Check("mode", "double", "双人竞速", "2 Player");
+        Check("help", "caption.spin-one", "空中按 ← 或 → 翻转", "Left / Right to spin in the air");
+        Check("credits", "caption.programming", "程序", "Programming");
+        Check("scores", "score-next", "下一页", "Next");
+        Check("paused", "resume", "继续", "Continue");
+        Check("complete", "caption.total-score", "累计得分", "Total score");
+        Check("failed", "restart", "重新挑战", "Retry level");
+        Check("congrats", "submit", "提交成绩", "Submit score");
+        Check("submit", "save-score", "提交", "Submit");
+        Check("p1win", "levels", "返回", "Back");
     }
 }

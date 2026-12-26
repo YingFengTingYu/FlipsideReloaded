@@ -145,6 +145,9 @@ public sealed partial class FlipsideApp
 
     private ScreenItemOverride? CustomizeOnlineResult(ScreenItem item)
     {
+        // The rematch button occupies the space used by the local continue hint.
+        if (item.Key == "caption.advance" && connection is not null)
+            return new(Visible: false);
         if (item.Action != "online-rematch" || connection is not { } active)
             return null;
         if (active.State != LockstepState.Finished)

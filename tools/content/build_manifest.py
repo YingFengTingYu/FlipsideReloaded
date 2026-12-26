@@ -98,6 +98,7 @@ class ContentManifest:
             "fonts": self.fonts(),
         }
         self.add("Layout", "data", "wind.binary", "menu.json")
+        self.add("MenuType", "ui", "wind.fontstyle", "menu-type.json")
         self.add("TitleOpening", "data", "wind.binary", "title-opening.json")
         self.add("Online", "ui", "wind.localization", "locale/en.txt")
         self.resources["Online"]["variants"] = [{"locale": "zh-Hans", "source": "locale/zh-Hans.txt"}]
@@ -113,6 +114,7 @@ class ContentManifest:
             "class": "FlipsideResources",
             "compress": True,
             "textureFormat": "rgba8888",
+            "imports": ["engine:NotoSansCjk"],
             "resources": list(self.resources.values()),
             "atlases": [{
                 "id": "SpriteAtlas",

@@ -26,6 +26,8 @@ internal static partial class OnlineChecks
             guest.Connect(hosting: false);
             var first = PlayRound(host, guest, inputs);
             Require(first.PlayerOneWins + first.PlayerTwoWins == 1, "The first result did not add exactly one win.");
+            Require(!LayoutChecks.FindMenuNode(guest.App, "caption.advance").Node.Visible,
+                "Local continue hint overlaps the online rematch button.");
 
             guest.ClickResult("online-rematch");
             Require(guest.Connection?.RematchRequested == true && host.State == LockstepState.Finished,

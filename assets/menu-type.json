@@ -1,0 +1,8 @@
+{
+  "font": "engine:NotoSansCjk",
+  "layers": [
+    { "name": "edge", "color": [0, 44, 44, 255], "bold": 1.6 },
+    { "name": "face", "color": [0, 253, 255, 255], "bold": 0.45 }
+  ],
+  "layout_layer": "face"
+}

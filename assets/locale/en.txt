@@ -1,3 +1,109 @@
+[menu.play]
+Play
+[menu.scores]
+Scores
+[menu.help]
+Help
+[menu.credits]
+Credits
+[menu.back]
+Back
+[menu.mode]
+Select game
+[menu.solo]
+1 Player
+[menu.split]
+2 Player
+[menu.track]
+Select level
+[menu.player-one]
+Player 1
+[menu.player-two]
+Player 2
+[menu.congrats]
+Congratulations!
+[menu.submit-score]
+Submit score
+[menu.submit]
+Submit
+[menu.clear]
+Clear
+[menu.continue]
+Continue
+[menu.end]
+End game
+[menu.paused]
+Paused
+[menu.resume-hint]
+Press P to resume
+[menu.online-pause]
+Race menu
+[menu.online-hint]
+The online race is still running.
+[menu.retry]
+Retry level
+[menu.complete]
+Level complete
+[menu.failed]
+Level failed
+[menu.one-wins]
+Player 1 wins!
+[menu.two-wins]
+Player 2 wins!
+[caption.mode-guide]
+Choose a mode to race the computer or a friend.
+[caption.drive-one]
+Left / Right to drive
+[caption.drive-two]
+A / D to drive
+[caption.jump-one]
+Up to jump
+[caption.jump-two]
+W to jump
+[caption.spin-one]
+Left / Right to spin in the air
+[caption.spin-two]
+A / D to spin in the air
+[caption.art]
+Artwork
+[caption.programming]
+Programming
+[caption.music]
+Music
+[caption.creator]
+Game by Nitrome
+[caption.final]
+Your final score is
+[caption.freedom]
+Winning the tournament has earned you your freedom!
+[caption.level-score]
+Level score
+[caption.total-score]
+Total score
+[caption.one]
+Player 1
+[caption.two]
+Player 2
+[caption.advance]
+Press Space to continue
+[caption.again]
+Press Space to retry
+[menu.prev]
+Prev
+[menu.next]
+Next
+[menu.pause]
+Pause
+[menu.music-on]
+Music on
+[menu.music-off]
+Music off
+[menu.sound-on]
+Sound on
+[menu.sound-off]
+Sound off
+[menu.locked]
+Track {0} locked
 [mode.online]
 Online
 [lobby.title]

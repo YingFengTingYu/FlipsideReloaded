@@ -68,7 +68,7 @@ public sealed partial class ScreenLayer
         || item.Key?.StartsWith("score:", StringComparison.Ordinal) == true;
 
     private static bool IsPlayerChoice(ScreenItem item) =>
-        item.Action is "single" or "double" || item.Label is "1 Player" or "2 Player";
+        item.Action is "single" or "double" || item.LabelKey is "menu.solo" or "menu.split";
 
     private static UiTransform MoveItem(UiTransform menu, ScreenItem item, float x, float y) => menu with
     {

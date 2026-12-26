@@ -248,6 +248,8 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 游戏资源位于 `assets/`。`sprites.json` 中每个精灵帧包含相对路径及 `x`、`y` 偏移。修改资源目录或登记内容后，运行 `python tools/content/build_manifest.py` 更新清单和索引。可用 `-p:FlipsideContentRoot=<目录>` 指定其他资源目录，清单生成器也接受该目录作为参数。 [着色器构建](assets/effects/README.md)
 
+菜单文案在 `assets/locale/en.txt` 和 `zh-Hans.txt` 中成对维护。`menu.json` 用 `labelKey` 指定文字，用 `accessKey` 给图形按钮命名。原图自带英文说明时，`caption` 指定中文替换文字的位置与缩放。英文版保留原图，分数、姓名和字母键沿用原版字图。中文标题和按钮使用 `menu-type.json` 的两层字体样式，引用引擎自带的 `engine:NotoSansCjk`。需要同样效果的原生文字控件可以设置 `"arcade": true`。
+
 ## 发布
 
 在 Windows x64 上，Linux x64 从 NuGet.org 还原发布 SDK。其他 Linux 目标使用 CI 脚本准备对应的交叉发布工具。Switch 端使用 .NET 11 libnx 工作负载，默认输出带 RomFS 的 `Flipside.Switch.Homebrew.nro`。安装 [预编译 workload](https://github.com/YingFengTingYu/NativeAOT_libnx/releases/tag/v11.0.1-preview.4) 后，系统版直接用 `dotnet`。独立版在 PowerShell 里执行 `. D:/libnx/dotnet/activate.ps1` 激活对应 CLI。[Switch 回放说明](tests/SwitchReplay/README.md)
@@ -292,6 +294,7 @@ dotnet run -c Release --project tests/Flipside.Gpu.Checks
 - 同一比赛帧的画面对照。 [截图测试](tools/reference_images/README.md)
 - 本机双端、延迟和断线测试。 [联机测试](tests/Flipside.Checks/ONLINE.md)
 - Windows 真窗口截图和显存用量。 [实机检查](tests/Flipside.Residency.Checks/README.md)
+- `languages` 检查简体中文、英文与其他语言回退，覆盖菜单按钮、图中文字替换、联机大厅和无障碍名称。
 - `scores` 还检查进度、触屏布局和成绩的备份恢复、损坏保护及提示。启动时的通知在进入菜单后依次显示，写入失败时优先提示。
 - `frame-rate` 在无窗口环境中点击设置按钮，以模拟时间验证绘制上限、固定逻辑步长、后台更新和重启后恢复偏好。设备上的实际刷新率需要单独测量。
 - `gamepad` 用两个模拟手柄验证死区边界、设置保存、设备顺序、起跳、重撞、断开与暂停。`online` 另测客机驾驶第二辆车时仅本机第一只手柄收到起跳反馈。震动强度和触感需用实体手柄确认。
