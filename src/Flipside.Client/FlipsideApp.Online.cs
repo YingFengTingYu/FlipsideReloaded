@@ -138,25 +138,33 @@ public sealed partial class FlipsideApp
         }
     }
 
-    private ScreenItem? OnlineResultItem(string screenName) =>
-        connection is not null && screenName is ("p1win" or "p2win")
-            ? new ScreenItem("", 275, 306, Action: "online-rematch", Width: 248, Height: 36,
-                NativeLabel: true, NativeButton: true)
-            : null;
+    private static ScreenItem[] OnlineResultItems(ScreenItem[] items)
+    {
+        // Insert both rows at the original Back button's depth, below the transition.
+        int back = Array.FindIndex(items, item => item.Action == "levels");
+        return [
+            .. items.AsSpan(0, back),
+            new ScreenItem("#180", 275, 240, Action: "online-rematch", Over: 10, Width: 288, Height: 36, LabelY: -1),
+            new ScreenItem("", 275, 240, Key: "rematch-status", NativeLabel: true),
+            items[back] with { Y = 280 },
+            .. items.AsSpan(back + 1)
+        ];
+    }
 
     private ScreenItemOverride? CustomizeOnlineResult(ScreenItem item)
     {
-        // The rematch button occupies the space used by the local continue hint.
         if (item.Key == "caption.advance" && connection is not null)
             return new(Visible: false);
-        if (item.Action != "online-rematch" || connection is not { } active)
+        if ((item.Action != "online-rematch" && item.Key != "rematch-status") || connection is not { } active)
             return null;
-        if (active.State != LockstepState.Finished)
-            return new(Label: preparedOnlineRace is not null ? onlineStrings["result.waiting-ready"] :
-                pendingRaceLoad?.Label ?? onlineStrings["connection.loading"], Disabled: true);
-        return active.RematchRequested
-            ? new(Label: onlineStrings["result.waiting-rematch"], Disabled: true)
-            : new(Label: onlineStrings["result.rematch"]);
+        bool finished = active.State == LockstepState.Finished;
+        bool waiting = !finished || active.RematchRequested;
+        if (item.Action == "online-rematch")
+            return new(Label: onlineStrings["result.rematch"], Visible: !waiting, Disabled: waiting);
+        string status = finished ? onlineStrings["result.waiting-rematch"]
+            : preparedOnlineRace is not null ? onlineStrings["result.waiting-ready"]
+            : pendingRaceLoad?.Label ?? onlineStrings["connection.loading"];
+        return new(Label: status, Visible: waiting);
     }
 
     private void RequestOnlineRematch()

@@ -28,6 +28,11 @@ internal static partial class OnlineChecks
             Require(first.PlayerOneWins + first.PlayerTwoWins == 1, "The first result did not add exactly one win.");
             Require(!LayoutChecks.FindMenuNode(guest.App, "caption.advance").Node.Visible,
                 "Local continue hint overlaps the online rematch button.");
+            var rematch = LayoutChecks.FindMenuNode(guest.App, "online-rematch");
+            var back = LayoutChecks.FindMenuNode(guest.App, "levels");
+            Require(rematch.Bounds.Bottom < back.Bounds.Top && back.Bounds.Bottom < 308 &&
+                rematch.Node.AccessibleName == guest.App.Localization.Translate("result.rematch"),
+                "Rematch must sit above Back inside the result panel.");
 
             guest.ClickResult("online-rematch");
             Require(guest.Connection?.RematchRequested == true && host.State == LockstepState.Finished,
@@ -35,8 +40,9 @@ internal static partial class OnlineChecks
             Require(host.TrySendRematch(), "The other player could not accept the rematch.");
             Wait(() => host.State == LockstepState.PreparingRace, guest, "rematch negotiation");
             Wait(() => guest.Connection?.State == LockstepState.WaitingForReady, guest, "guest preparation");
-            var waiting = LayoutChecks.FindMenuNode(guest.App, "online-rematch").Node;
-            Require(!waiting.Enabled && waiting.AccessibleName == guest.App.Localization.Translate("result.waiting-ready"),
+            var waiting = LayoutChecks.FindMenuNode(guest.App, "rematch-status").Node;
+            Require(!rematch.Node.Enabled && !rematch.Node.Visible && waiting.Visible &&
+                waiting.AccessibleName == guest.App.Localization.Translate("result.waiting-ready"),
                 "Rematch did not switch from loading to waiting for the opponent.");
             var second = PlayRound(host, guest, inputs);
             Require(second.PlayerOneWins + second.PlayerTwoWins == 2, "The second result did not preserve and increment the room score.");

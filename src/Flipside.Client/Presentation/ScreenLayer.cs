@@ -106,7 +106,7 @@ public sealed partial class ScreenLayer : IDisposable
         => Show(screenName, overrideItem, null);
 
     internal void Show(string? screenName, Func<ScreenItem, ScreenItemOverride>? overrideItem,
-        ScreenItem? extra, UiNode? preview = null, ScreenItem? notice = null)
+        Func<ScreenItem[], ScreenItem[]>? layout, UiNode? preview = null, ScreenItem? notice = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (screenName is null)
@@ -125,8 +125,8 @@ public sealed partial class ScreenLayer : IDisposable
         {
             throw new KeyNotFoundException($"Unknown screen '{screenName}'.");
         }
-        if (extra is not null)
-            items = [.. items, extra];
+        if (layout is not null)
+            items = layout(items);
         if (notice is not null)
             items = [.. items, notice];
         // The race uses Start/Select directly, and has no focusable menu.

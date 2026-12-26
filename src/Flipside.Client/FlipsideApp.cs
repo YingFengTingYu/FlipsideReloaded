@@ -636,7 +636,14 @@ public sealed partial class FlipsideApp : Application
         };
         var notice = next is "mtv" or "nitrome" or "touch-layout"
             ? null : new ScreenItem("", 275, noticeY, Key: "notice", NativeLabel: true);
-        menus.Show(next, CustomizeItem, OnlineResultItem(next) ?? LocalLoadItem(next), touchEditor, notice);
+        menus.Show(next, CustomizeItem, LayoutScreen, touchEditor, notice);
+    }
+
+    private ScreenItem[] LayoutScreen(ScreenItem[] items)
+    {
+        if (connection is not null && screen is "p1win" or "p2win")
+            return OnlineResultItems(items);
+        return LocalLoadItem(screen) is { } loading ? [.. items, loading] : items;
     }
 
     private ScreenItemOverride CustomizeItem(ScreenItem item)
