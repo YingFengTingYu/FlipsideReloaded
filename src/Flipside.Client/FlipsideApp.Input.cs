@@ -37,7 +37,11 @@ public sealed partial class FlipsideApp
                 ReceiveKeyboard(keyboard);
                 break;
             case InputEventKind.Touch:
+                if (input.TouchState.State == InputTouchState.Pressed) lastPointerWasTouch = true;
                 ReceiveTouch(input);
+                break;
+            case InputEventKind.Mouse when input.MouseState.LeftButton == InputButtonState.Pressed:
+                lastPointerWasTouch = false;
                 break;
             case InputEventKind.Reset:
                 gamepadPauseHeld = false;
@@ -92,6 +96,7 @@ public sealed partial class FlipsideApp
     private void ReceiveGamepads(InputGamePadFrame frame)
     {
         CheckRacePads(frame);
+        ObserveDrivingInput();
         if (UseGamepadRoomCodes)
         {
             var held = frame[0].Buttons & (InputGamePadButtons.LeftShoulder | InputGamePadButtons.RightShoulder);
@@ -125,10 +130,9 @@ public sealed partial class FlipsideApp
         byte second = (byte)(
             KeyboardControls((KeyCode)'A', (KeyCode)'D', (KeyCode)'W') | secondJumpEdge
         );
-        var deadZone = new StickDeadZone(GamepadDeadZone.IndependentAxes, deadZonePercent / 100f);
-        first |= GamepadControls(Input.GetGamepad(0, deadZone));
+        first |= ReadPad(0);
         if (split)
-            second |= GamepadControls(Input.GetGamepad(1, deadZone));
+            second |= ReadPad(1);
         foreach (TouchControl touch in TouchControls)
         {
             if (touch.Player == 0)
@@ -145,6 +149,9 @@ public sealed partial class FlipsideApp
             | (keyboard.IsKeyUp(right) ? 0 : RightCommand)
             | (keyboard.IsKeyUp(jump) ? 0 : JumpCommand)
         );
+
+    private byte ReadPad(int slot) => GamepadControls(Input.GetGamepad(slot,
+        new StickDeadZone(GamepadDeadZone.IndependentAxes, deadZonePercent / 100f)));
 
     private static byte GamepadControls(InputGamePadState pad) =>
         !pad.IsConnected

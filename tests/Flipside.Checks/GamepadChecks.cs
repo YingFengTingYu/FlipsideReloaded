@@ -19,6 +19,12 @@ internal static class GamepadChecks
         {
             Click(app, input, 275, 200);
             ClickMenu(app, input, "settings");
+            var display = LayoutChecks.FindMenuNode(app, "touch-display");
+            Check(display.Node.AccessibleName.EndsWith("Auto"), "default automatic touch controls");
+            ClickMenu(app, input, "touch-display");
+            Check(app.TouchVisible(0) && app.TouchVisible(1), "force controls on even without a touchscreen");
+            ClickMenu(app, input, "touch-display");
+            Check(!app.TouchVisible(0), "hide touch controls");
             var zone = LayoutChecks.FindMenuNode(app, "gamepad-deadzone");
             var rumble = LayoutChecks.FindMenuNode(app, "gamepad-vibration");
             Check(zone.Bounds.Top >= LayoutChecks.FindMenuNode(app, "stick-position").Bounds.Bottom &&
@@ -38,6 +44,9 @@ internal static class GamepadChecks
         using var player = Create(registry, input, "zh-CN");
         Click(player, input, 275, 200);
         ClickMenu(player, input, "settings");
+        Check(LayoutChecks.FindMenuNode(player, "touch-display").Node.AccessibleName == "触屏按键：隐藏",
+            "restore touch visibility after reopening");
+        ClickMenu(player, input, "touch-display");
         Check(LayoutChecks.FindMenuNode(player, "gamepad-deadzone").Node.AccessibleName == "手柄摇杆死区：20%" &&
               LayoutChecks.FindMenuNode(player, "gamepad-vibration").Node.AccessibleName == "手柄震动：关",
             "restore both settings after reopening");
@@ -58,6 +67,17 @@ internal static class GamepadChecks
             Thread.Sleep(1);
         }
         var session = raceField.GetValue(player) as RaceSession ?? throw new TimeoutException("Race did not start.");
+        Check(!player.TouchVisible(0) && !player.TouchVisible(1), "desktop mouse does not show touch controls");
+        void Tap(int y)
+        {
+            var point = new InputPoint(96, y);
+            input.Enqueue(InputEvent.Touch(new(6, point, point, false, InputTouchState.Pressed)));
+            input.Enqueue(InputEvent.Touch(new(6, point, point, true, InputTouchState.Released)));
+            Step();
+        }
+        Tap(140);
+        Tap(344);
+        Check(player.TouchVisible(0) && player.TouchVisible(1), "a real touch overrides a reported zero capacity");
         var read = typeof(FlipsideApp).GetMethod("ReadLocalControls", Private)!
             .CreateDelegate<Func<bool, (byte, byte)>>(player);
         var one = new InputGamePadState(13, InputGamePadButtons.None, new(-.2f, 1));
@@ -65,9 +85,11 @@ internal static class GamepadChecks
         input.Gamepads = new(one) { [1] = two };
         Step();
         Check(read(true) == (0, 2), "independent axes and inclusive threshold on both pads");
+        Check(player.TouchVisible(0) && !player.TouchVisible(1), "player two driving keeps player one's touch UI");
         input.Gamepads = new(two) { [1] = one with { Buttons = InputGamePadButtons.DPadLeft } };
         Step();
         Check(read(true) == (1, 2), "direction buttons bypass the dead zone and slots survive reordering");
+        Check(!player.TouchVisible(0) && !player.TouchVisible(1), "both controllers in use");
         one = one with { LeftStick = default };
         two = two with { LeftStick = default };
         input.Gamepads = new(one with { Buttons = InputGamePadButtons.A }) { [1] = two };

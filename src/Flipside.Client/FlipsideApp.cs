@@ -82,6 +82,7 @@ public sealed partial class FlipsideApp : Application
         LoadGamepadSettings();
         LoadPreferences();
         LoadTouchLayouts();
+        LoadTouchDisplay();
         string culture = OnlineStrings.CultureFor(GetSystemLanguage());
         Localization.SetCulture(culture);
         assets = AssetBank.Open(Resources, Audio);
@@ -249,7 +250,7 @@ public sealed partial class FlipsideApp : Application
             if (raceOpening is not null && pendingRaceLoad is null && preparedOnlineRace is null)
                 ReleaseRaceOpening();
         }
-        if (screen == "race" && ShowTouchControls)
+        if (screen == "race" && ShowTouchControls && touchDisplay != TouchDisplay.Hidden)
             DrawTouchControls(graphics);
 #if FLIPSIDE_SWITCH_REPLAY
         ReplayAfterDraw(graphics);
@@ -381,6 +382,9 @@ public sealed partial class FlipsideApp : Application
                 fixedStick = !fixedStick;
                 SavePreferences();
                 menus.Refresh();
+                break;
+            case "touch-display":
+                CycleTouchDisplay();
                 break;
             case "touch-preview" when touchEditor is { } preview:
                 preview.ToggleSplit();
@@ -576,6 +580,7 @@ public sealed partial class FlipsideApp : Application
         race = next;
         connectedRacePads = next is null ? 0 : RacePads(Input.Gamepads);
         missingRacePads = 0;
+        if (next is not null) ResetTouchDisplay();
         assets.Audio.BeginTrackSounds(soundEnabled ? next : null);
         if (next is not null)
             next.SmoothMotion = smoothRendering;

@@ -3,6 +3,7 @@ using WindEngine.Graphics.Drawing;
 using Flipside.Client.Presentation;
 using WindEngine;
 using WindEngine.UI.Geometry;
+using WindEngine.UI.Input;
 using Vector2 = System.Numerics.Vector2;
 
 namespace Flipside.Client;
@@ -13,6 +14,44 @@ public sealed partial class FlipsideApp
     private readonly TouchControl[] splitControls = [new(0, false), new(0, true), new(1, false), new(1, true)];
     private TouchLayout[] touchLayouts = [TouchLayout.Default, TouchLayout.Default, TouchLayout.Default];
     private bool fixedStick;
+    private enum TouchDisplay { Auto, Always, Hidden }
+    private TouchDisplay touchDisplay;
+    private readonly bool[] touchInUse = new bool[2];
+    private bool lastPointerWasTouch;
+
+    private void ResetTouchDisplay()
+    {
+        bool visible = UI.LastInputMethod switch
+        {
+            UiInputMethod.Pointer => lastPointerWasTouch,
+            UiInputMethod.None => Input.MaximumTouchCount != 0,
+            _ => false,
+        };
+        touchInUse[0] = touchInUse[1] = visible;
+    }
+
+    internal bool TouchVisible(int seat) =>
+        ShowTouchControls && (touchDisplay == TouchDisplay.Always ||
+            touchDisplay == TouchDisplay.Auto && touchInUse[seat]);
+
+    // Each pane remembers its last driving input, even when the other player
+    // is holding a key or steering continuously with a controller.
+    private void ObserveDrivingInput()
+    {
+        if (!CanDrive) return;
+        var controls = TouchControls;
+        for (int i = 0; i < controls.Length; i += 2)
+        {
+            int seat = controls[i].Player;
+            int slot = IsLocalSplit ? seat : 0;
+            if (controls[i].FingerId.HasValue || controls[i + 1].FingerId.HasValue)
+                touchInUse[seat] = true;
+            else if (ReadPad(slot) != 0 ||
+                (slot == 0 && KeyboardControls(KeyCode.Left, KeyCode.Right, KeyCode.Up) != 0) ||
+                ((!IsLocalSplit || slot == 1) && KeyboardControls((KeyCode)'A', (KeyCode)'D', (KeyCode)'W') != 0))
+                touchInUse[seat] = false;
+        }
+    }
 
     private ReadOnlySpan<TouchControl> TouchControls => IsLocalSplit ? splitControls : connection?.LocalSeat switch
     {
@@ -72,6 +111,7 @@ public sealed partial class FlipsideApp
             TouchControl stick = controls[index], jump = controls[index + 1];
             if (!stick.PlayArea.Contains(point))
                 continue;
+            touchInUse[stick.Player] = true;
             if (jump.Contains(point))
             {
                 if (jump.FingerId is null)
@@ -93,6 +133,7 @@ public sealed partial class FlipsideApp
         for (int index = 0; index < controls.Length; index += 2)
         {
             TouchControl stick = controls[index], jump = controls[index + 1];
+            if (!TouchVisible(stick.Player)) continue;
             byte commands = IsLocalSplit && stick.Player == 1 ? second : first;
             // A floating stick can start at the very edge of its player's pane.
             UiRect area = stick.PlayArea;

@@ -94,6 +94,12 @@ Settings
 This project is completely free and open source.
 [settings.back]
 Back
+[touch.display-auto]
+Touch controls: Auto
+[touch.display-always]
+Touch controls: Always show
+[touch.display-hidden]
+Touch controls: Hidden
 [touch-layout]
 Touch layout
 [touch.stick-follow]

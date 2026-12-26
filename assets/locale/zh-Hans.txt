@@ -94,6 +94,12 @@
 本项目完全免费开源。
 [settings.back]
 返回
+[touch.display-auto]
+触屏按键：自动
+[touch.display-always]
+触屏按键：始终显示
+[touch.display-hidden]
+触屏按键：隐藏
 [touch-layout]
 触屏布局
 [touch.stick-follow]

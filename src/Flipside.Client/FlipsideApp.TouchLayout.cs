@@ -21,12 +21,52 @@ public sealed partial class FlipsideApp
     private string settingsReturn = "title";
     private TouchLayoutEditor? touchEditor;
     private bool touchLayoutSaveFailed;
+    private const string TouchDisplayKey = "flipside.touchDisplay";
+
+    private void LoadTouchDisplay()
+    {
+        try
+        {
+            if (Registry.GetInt(TouchDisplayKey) is int value && value is 1 or 2)
+                touchDisplay = (TouchDisplay)value;
+        }
+        catch (Exception error) when (IsSaveError(error))
+        {
+            Trace.TraceWarning("Could not read touch control visibility. " + error.Message);
+        }
+    }
+
+    private void CycleTouchDisplay()
+    {
+        touchDisplay = touchDisplay switch
+        {
+            TouchDisplay.Auto => TouchDisplay.Always,
+            TouchDisplay.Always => TouchDisplay.Hidden,
+            _ => TouchDisplay.Auto
+        };
+        try
+        {
+            Registry.SetInt(TouchDisplayKey, (int)touchDisplay);
+            if (!Registry.Flush()) Trace.TraceWarning("Could not persist touch control visibility.");
+        }
+        catch (Exception error) when (IsSaveError(error))
+        {
+            Trace.TraceWarning("Could not save touch control visibility. " + error.Message);
+        }
+        menus.Refresh();
+    }
 
     private ScreenItemOverride? CustomizeTouchSettings(ScreenItem item)
     {
         string? key = item.Key ?? item.Action;
         return key switch
         {
+            "touch-display" => new(Label: onlineStrings[touchDisplay switch
+            {
+                TouchDisplay.Always => "touch.display-always",
+                TouchDisplay.Hidden => "touch.display-hidden",
+                _ => "touch.display-auto"
+            }]),
             "stick-position" => new(Label: onlineStrings[fixedStick ? "touch.stick-fixed" : "touch.stick-follow"]),
             "touch-preview" => new(Label: onlineStrings[touchEditor?.Split == true ? "touch.split" : "touch.solo"]),
             "touch-size" when touchEditor is { } editor =>
