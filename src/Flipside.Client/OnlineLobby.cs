@@ -14,7 +14,7 @@ using WindEngine.UI.Scrolling;
 
 namespace Flipside.Client;
 
-/// <summary>Launch into a relay room. Use a zero-based track to host, or null to join.</summary>
+/// <summary>Launch into a relay room. Use RaceSetup.TrackIndex to host, or null to join.</summary>
 public readonly record struct OnlineRaceRequest(Uri Endpoint, string RoomCode, byte? HostTrack);
 
 internal sealed class OnlineLobby : IDisposable
@@ -43,7 +43,6 @@ internal sealed class OnlineLobby : IDisposable
     private readonly UiButtonNode createRoom;
     private readonly UiButtonNode joinRoom;
     private readonly UiButtonNode back;
-    private readonly int trackCount;
     private readonly bool roomPresets;
     private readonly Action<OnlineRaceRequest> connect;
     private UiRect viewportBounds;
@@ -54,15 +53,11 @@ internal sealed class OnlineLobby : IDisposable
     private bool busy;
 
     public OnlineLobby(
-        UiManager ui, OnlineStrings strings, Func<ScreenLayer> menu, Font bodyFont, int trackCount, bool roomPresets,
+        UiManager ui, OnlineStrings strings, Func<ScreenLayer> menu, Font bodyFont, bool roomPresets,
         Action<OnlineRaceRequest> connect, Action cancel)
     {
-        if (trackCount is < 1 or > 256)
-            throw new ArgumentOutOfRangeException(nameof(trackCount), "Use 1–256 race tracks.");
-
         this.ui = ui;
         this.strings = strings;
-        this.trackCount = trackCount;
         this.roomPresets = roomPresets;
         this.connect = connect;
 
@@ -260,7 +255,7 @@ internal sealed class OnlineLobby : IDisposable
     public void Show(int initialTrack = 0)
     {
         if (IsVisible) return;
-        selectedTrack = Math.Clamp(initialTrack, 0, trackCount - 1);
+        selectedTrack = Math.Clamp(initialTrack, 0, RaceSetup.TrackCount - 1);
         SetTrackName();
         SetConnectionStatus(strings["lobby.ready"]);
         handle = ui.AddRoot(root);
@@ -274,7 +269,7 @@ internal sealed class OnlineLobby : IDisposable
 
     public void Start(OnlineRaceRequest request)
     {
-        if (request.HostTrack is byte index && index >= trackCount)
+        if (request.HostTrack is byte index && index >= RaceSetup.TrackCount)
             throw new ArgumentOutOfRangeException(nameof(request));
         selectedTrack = request.HostTrack ?? 0;
         SetTrackName();
@@ -328,7 +323,7 @@ internal sealed class OnlineLobby : IDisposable
         this.busy = busy;
         if (busy) handle?.InputRouter.SetFocus(back);
         relay.Enabled = room.Enabled = createRoom.Enabled = joinRoom.Enabled = !busy;
-        previous.Enabled = next.Enabled = !busy && trackCount > 1;
+        previous.Enabled = next.Enabled = !busy;
         back.Text = back.AccessibleName = busy ? strings["lobby.cancel"] : strings["lobby.back"];
     }
 
@@ -336,15 +331,15 @@ internal sealed class OnlineLobby : IDisposable
 
     private void SelectTrack(int offset)
     {
-        selectedTrack = (selectedTrack + offset + trackCount) % trackCount;
+        selectedTrack = (selectedTrack + offset + RaceSetup.TrackCount) % RaceSetup.TrackCount;
         SetTrackName();
     }
 
     private void SetTrackName()
     {
-        track.Text = strings.Format("lobby.track-number", selectedTrack + 1);
+        track.Text = strings.Format("lobby.track-number", RaceSetup.TrackNumber(selectedTrack));
         previous.AccessibleDescription = next.AccessibleDescription = strings.Format("lobby.selected", track.Text);
-        previous.Enabled = next.Enabled = !busy && trackCount > 1;
+        previous.Enabled = next.Enabled = !busy;
     }
 
     private void Connect(bool hosting)

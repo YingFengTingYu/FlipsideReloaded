@@ -68,7 +68,7 @@ internal static partial class OnlineChecks
     {
         Wait(() => host.State == LockstepState.PreparingRace, guest, "round preparation");
         RaceSetup setup = host.Setup;
-        using var race = new RaceSession(setup.Track + 1, true, setup.Seed, laps: setup.Laps);
+        using var race = new RaceSession(RaceSetup.TrackNumber(setup.Track), true, setup.Seed, laps: setup.Laps);
         Require(host.TrySendReady(), "The host could not report ready.");
         Wait(() => host.State == LockstepState.Racing && guest.State == "race", guest, "round start");
 

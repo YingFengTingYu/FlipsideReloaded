@@ -11,6 +11,21 @@ public readonly record struct RaceSetup(uint Seed, byte Track, byte Laps)
     public const int MinimumLaps = MatchLimits.MinimumLaps;
     public const int MaximumLaps = MatchLimits.MaximumLaps;
 
+    // Keep save and wire indices 0–14 assigned to tracks 1–15. The title circuit uses slot 15.
+    public static int TrackNumber(int index)
+    {
+        if ((uint)index >= TrackCount)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        return index == TrackCount - 1 ? 0 : index + 1;
+    }
+
+    public static byte TrackIndex(int number)
+    {
+        if ((uint)number >= TrackCount)
+            throw new ArgumentOutOfRangeException(nameof(number));
+        return (byte)(number == 0 ? TrackCount - 1 : number - 1);
+    }
+
     public LockstepErrorCode ValidationError => Track >= TrackCount ? LockstepErrorCode.InvalidTrack
         : Laps is < MinimumLaps or > MaximumLaps ? LockstepErrorCode.InvalidLapCount : LockstepErrorCode.None;
 }

@@ -698,7 +698,7 @@ internal static class LayoutChecks
                     $"The Back button left the center of {Screen} at {window}.");
 
             if (Screen is not ("single" or "double")) return;
-            for (int i = 1; i <= RaceSetup.TrackCount; i++)
+            for (int i = 0; i < RaceSetup.TrackCount; i++)
                 Inside(window.Safe, Button($"level:{i}").Bounds, $"Level {i}");
         }
 

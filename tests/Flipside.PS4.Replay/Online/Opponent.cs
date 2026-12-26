@@ -227,7 +227,8 @@ internal static class Opponent
         const string url = "ws://127.0.0.1:5088/race";
         if (!LaunchOptions.TryParse([], out _) || !LaunchOptions.TryParse(["--frames", "180"], out var timed) ||
             timed.FrameLimit != 180 || !LaunchOptions.TryParse(["--host", url, Room, "15"], out var last) ||
-            last.Online?.HostTrack != 14 || !LaunchOptions.TryParse(["--host", url, Room], out var first) ||
+            last.Online?.HostTrack != 14 || !LaunchOptions.TryParse(["--host", url, Room, "0"], out var title) ||
+            title.Online?.HostTrack != 15 || !LaunchOptions.TryParse(["--host", url, Room], out var first) ||
             first.Online?.HostTrack != 0 || !LaunchOptions.TryParse(["--join", url, Room], out var guest) ||
             guest.Online is not { HostTrack: null, RoomCode: Room } ||
             !LaunchOptions.TryParse(["--ime"], out var software) || !software.Ime ||
@@ -237,7 +238,7 @@ internal static class Opponent
         string[][] invalid =
         [
             ["--frames", "0"], ["--join", url, ""], ["--join", url, "room with spaces"],
-            ["--join", url, Room, "1"], ["--host", url, Room, "0"], ["--host", url, Room, "16"],
+            ["--join", url, Room, "1"], ["--host", url, Room, "-1"], ["--host", url, Room, "16"],
             ["--join", "http://127.0.0.1/race", Room], ["--join", "wss://127.0.0.1/race", Room],
             ["--host", "ws://name@127.0.0.1/race", Room], ["--join", url + "#fragment", Room],
             ["--1080p", "--1080p"], ["--frames", "1", "--frames", "2"], ["--hid", "--unknown"],
@@ -245,6 +246,6 @@ internal static class Opponent
         ];
         if (invalid.Any(args => LaunchOptions.TryParse(args, out _)))
             throw new InvalidOperationException("An invalid PS4 launch option was accepted.");
-        Console.WriteLine($"[DESKTOP] PASS launch arguments valid=7 invalid={invalid.Length}");
+        Console.WriteLine($"[DESKTOP] PASS launch arguments valid=8 invalid={invalid.Length}");
     }
 }

@@ -302,7 +302,7 @@ English
 [error.PreparationExpired]
 等待双方加载超时，房间已关闭。
 [error.InvalidTrack]
-请选择第 1 至 15 条赛道。
+请选择编号为 0 至 15 的赛道。
 [error.InvalidLapCount]
 请选择 1 至 9 圈。
 [error.RematchExpired]

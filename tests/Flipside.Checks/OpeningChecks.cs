@@ -59,12 +59,12 @@ internal static class OpeningChecks
             throw new Exception("Cancel left a race or preload behind.");
 
         Select("double");
-        Action($"level:{RaceSetup.TrackCount}");
+        Action($"level:{RaceSetup.TrackCount - 1}");
         Until(Loading);
         app.Resize(960, 540, 550, 400);
         app.Resources.SetMemoryPressure(GraphicsMemoryPressure.OverBudget);
         app.Resources.PreloadFrameBudget = TimeSpan.FromMilliseconds(3);
-        Until(() => Field("race") is RaceSession { Track: RaceSetup.TrackCount, PlayerViews: 2 });
+        Until(() => Field("race") is RaceSession { Track: RaceSetup.TrackCount - 1, PlayerViews: 2 });
         if (!Released())
             throw new Exception("First draw left preload leases behind.");
         var pages = Assets().Where(r => r.Id.Name.StartsWith("SpriteAtlasPage")).ToArray();

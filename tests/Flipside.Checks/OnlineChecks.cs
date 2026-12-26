@@ -70,7 +70,7 @@ internal static partial class OnlineChecks
                 Advance(guest, 1);
                 Thread.Sleep(5);
             }
-            if (matches < 40 || host.Session!.Track != 1 || host.Session.PlayerViews != 2)
+            if (matches < 40 || host.Session!.Track != 0 || guest.Session!.Track != 0 || host.Session.PlayerViews != 2)
                 throw new InvalidOperationException(
                     $"Only {matches} frames compared or wrong track."
                 );
@@ -220,6 +220,12 @@ internal static partial class OnlineChecks
             Require(LobbyField<UiLabelNode>("track").Text == "Track 2", "Track selection did not respond after resizing.");
             Click(LobbyField<UiButtonNode>("previous"));
             Require(LobbyField<UiLabelNode>("track").Text == "Track 1", "The host did not return to the first track.");
+            Click(LobbyField<UiButtonNode>("previous"));
+            Require(LobbyField<UiLabelNode>("track").Text == "Track 0", "Track 0 must precede track 1.");
+            Click(LobbyField<UiButtonNode>("previous"));
+            Require(LobbyField<UiLabelNode>("track").Text == "Track 15", "Track 0 must wrap back to 15.");
+            Click(LobbyField<UiButtonNode>("next"));
+            Require(LobbyField<UiLabelNode>("track").Text == "Track 0", "Track 15 must wrap to 0.");
             AssertVisible(LobbyField<UiLabelNode>("heading"));
             AssertVisible(LobbyField<UiButtonNode>("createRoom"));
             AssertVisible(LobbyField<UiButtonNode>("joinRoom"));

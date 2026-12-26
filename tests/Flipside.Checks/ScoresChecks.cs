@@ -30,7 +30,7 @@ internal static class ScoresChecks
         CheckNotices();
 
         var data = new ScoresStorage { FailBoardRead = true };
-        var legacy = new byte[3 + RaceSetup.TrackCount * sizeof(int)];
+        var legacy = new byte[3 + 15 * sizeof(int)];
         legacy[0] = 1;
         legacy[1] = 6;
         legacy[2] = 2;
@@ -46,7 +46,7 @@ internal static class ScoresChecks
         {
             byte[] migrated = data.Files[Preferences];
             Check(data.Files[Preferences + ".bak"].AsSpan().SequenceEqual(legacy), "migration backs up v1");
-            Check(migrated[0] == 2 && migrated[1] == RaceSetup.TrackCount && migrated[2] == 6,
+            Check(migrated[0] == 3 && migrated[1] == RaceSetup.TrackCount && migrated[2] == 6,
                 "migration opens all tracks, preserves audio flags and enables smoothing");
             Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(3)) == migratedBest,
                 "migration converts completion tick to HUD time");
@@ -86,7 +86,7 @@ internal static class ScoresChecks
             {
                 latestBest = race.View(0).TimeFrames;
                 Check(race.PlayerWon && latestBest > 0 && latestBest < migratedBest, "fixture improves the best record");
-                Set(app, "track", race.Track - 1);
+                Set(app, "track", (int)RaceSetup.TrackIndex(race.Track));
                 Set(app, "race", race);
                 try
                 {
@@ -108,11 +108,48 @@ internal static class ScoresChecks
             typeof(FlipsideApp).GetMethod("LoadBoard", Private)!.Invoke(reloaded, null);
             Check(Get<List<(string Name, int Points)>>(reloaded, "board").SequenceEqual([("FIRST", 100)]),
                 "recovers the last readable board");
-            Check(Get<int[]>(reloaded, "bestFrames")[0] == latestBest, "version 2 time is not migrated again");
+            Check(Get<int[]>(reloaded, "bestFrames")[0] == latestBest, "current time is not migrated again");
             Check(!Get<bool>(reloaded, "smoothRendering"), "disabled smoothing preference survives reload");
         }
         CheckSaveRecovery(data.Files[Preferences], latestBest);
+        CheckTitleCircuit(data, latestBest);
         Console.WriteLine("Scores, progress and touch layout migration, recovery and write protection passed.");
+    }
+
+    private static void CheckTitleCircuit(ScoresStorage data, int firstBest)
+    {
+        int titleBest;
+        using (var app = CreateApp(data))
+        {
+            var activate = Actions(app);
+            activate("single");
+            activate("level:0");
+            var race = WaitForRace(0);
+            FinishChecks.Drive(race);
+            app.Tick(TimeSpan.FromMilliseconds(40));
+            titleBest = race.View(0).TimeFrames;
+            Check(Get<string>(app, "screen") == "complete" && titleBest > 0 && race.LevelScore > 0,
+                "a player can win and score on the title circuit");
+            activate("next");
+            WaitForRace(1);
+
+            RaceSession WaitForRace(int number)
+            {
+                for (int i = 0; i < 500; i++)
+                {
+                    app.Tick(TimeSpan.FromMilliseconds(40));
+                    if (Get<RaceSession?>(app, "race") is { Demo: false } current && current.Track == number)
+                        return current;
+                    Thread.Sleep(1);
+                }
+                throw new TimeoutException($"Did not enter track {number}.");
+            }
+        }
+        using var reloaded = CreateApp(data);
+        Actions(reloaded)("single");
+        var times = Get<int[]>(reloaded, "bestFrames");
+        Check(times[0] == firstBest && times[^1] == titleBest && Item(reloaded, "score:0").Visible,
+            "the title circuit and first track retain independent times");
     }
 
     private static void CheckTrackSelection(FlipsideApp app)
@@ -121,7 +158,7 @@ internal static class ScoresChecks
         foreach (string mode in new[] { "double", "single" })
         {
             activate(mode);
-            for (int i = 1; i <= RaceSetup.TrackCount; i++)
+            for (int i = 0; i < RaceSetup.TrackCount; i++)
             {
                 var card = Item(app, $"level:{i}");
                 Check(card.Visible && card.Enabled && card.AccessibleName == i.ToString(),
@@ -157,14 +194,20 @@ internal static class ScoresChecks
     private static void CheckSaveRecovery(byte[] preferences, int best)
     {
         var data = new ScoresStorage();
-        data.Files[Preferences] = preferences.ToArray();
-        data.Files[Preferences][1] = 1; // Existing v2 profile with only the first track unlocked.
+        byte[] version2 = preferences[..^sizeof(int)];
+        version2[0] = 2;
+        version2[1] = 1; // Existing v2 profile with only the first track unlocked.
+        BinaryPrimitives.WriteInt32LittleEndian(version2.AsSpan(^sizeof(int)), 1500);
+        data.Files[Preferences] = version2;
         data.Files[Layout] = new byte[1 + 3 * 4 * sizeof(float)];
         data.Files[Layout][0] = 1;
         using (var app = CreateApp(data))
         {
             var activate = Actions(app);
             CheckTrackSelection(app);
+            Check(!Item(app, "score:0").Visible && Item(app, "score:15").AccessibleName == "1:00.00",
+                "v2 keeps the last track's record and starts track zero empty");
+            Check(!Get<bool>(app, "smoothRendering"), "v2 keeps disabled smoothing");
             activate("smooth");
             Check(data.Files[Preferences][1] == RaceSetup.TrackCount, "saving a setting records all tracks as available");
             activate("settings");

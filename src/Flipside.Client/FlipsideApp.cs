@@ -17,7 +17,8 @@ public sealed partial class FlipsideApp : Application
     private const int TrackCount = RaceSetup.TrackCount;
     private const int DefaultLaps = 3;
     private const string SaveName = "flipside.bin";
-    private const byte PreferencesVersion = 2;
+    private const byte PreferencesVersion = 3;
+    private const int OriginalTrackCount = 15;
     private const int LegacyBestTimeOffset = 160;
     private const byte SmoothRenderingFlag = 4;
     private const byte FixedStickFlag = 8;
@@ -36,7 +37,7 @@ public sealed partial class FlipsideApp : Application
     private string screen = "";
     private string informationReturn = "title";
     private string? pendingAction;
-    private int track;
+    private int track; // Save and network slot. RaceSession.Track is the displayed track number.
     private int drawnFrames;
     private bool localMultiplayer;
     private bool demo;
@@ -89,7 +90,7 @@ public sealed partial class FlipsideApp : Application
         TrackContent.Load(Resources);
         renderer = new RaceRenderer(assets) { EnableGpuEffects = EnableRaceGpuEffects, RequireGpuEffects = RequireRaceGpuEffects };
         menus = CreateMenuLayer();
-        lobby = new OnlineLobby(UI, onlineStrings, () => menus, uiFont, TrackCount, UseGamepadRoomCodes, QueueConnection, () =>
+        lobby = new OnlineLobby(UI, onlineStrings, () => menus, uiFont, UseGamepadRoomCodes, QueueConnection, () =>
             QueueAction("cancel-online")
         );
         ApplyViewport();
@@ -434,10 +435,13 @@ public sealed partial class FlipsideApp : Application
                     StartRace(track, localMultiplayer);
                 break;
             case "next":
-                if (screen == "complete" && track == TrackCount - 1)
+                if (screen != "complete")
+                    break;
+                int nextNumber = RaceSetup.TrackNumber(track) + 1;
+                if (nextNumber == TrackCount)
                     OpenMenu("congrats");
-                else if (screen == "complete" && track + 1 < TrackCount)
-                    StartRace(track + 1, localMultiplayer);
+                else
+                    StartRace(RaceSetup.TrackIndex(nextNumber), localMultiplayer);
                 break;
             case "music":
                 musicEnabled = !musicEnabled;
@@ -723,10 +727,10 @@ public sealed partial class FlipsideApp : Application
             key is null
             || !key.StartsWith(prefix, StringComparison.Ordinal)
             || !int.TryParse(key.AsSpan(prefix.Length), out int number)
-            || number is < 1 or > TrackCount
+            || number is < 0 or >= TrackCount
         )
             return false;
-        index = number - 1;
+        index = RaceSetup.TrackIndex(number);
         return true;
     }
 
@@ -760,15 +764,18 @@ public sealed partial class FlipsideApp : Application
     private static Preferences? DecodePreferences(ReadOnlyMemory<byte> bytes)
     {
         var save = bytes.Span;
-        if (!save.IsEmpty && save[0] > PreferencesVersion)
+        if (save.IsEmpty || save[0] == 0)
+            return null;
+        if (save[0] > PreferencesVersion)
             throw new InvalidDataException("Unsupported Flipside preferences version.");
-        if (save.Length != 3 + TrackCount * sizeof(int) || save[0] is not (1 or PreferencesVersion)
-            || save[1] is < 1 or > TrackCount)
+        // V3 appends the title circuit time after the original 15 records.
+        int savedTracks = save[0] is 1 or 2 ? OriginalTrackCount : TrackCount;
+        if (save.Length != 3 + savedTracks * sizeof(int) || save[1] < 1 || save[1] > savedTracks)
             return null;
 
         bool legacy = save[0] == 1;
         var times = new int[TrackCount];
-        for (int index = 0; index < times.Length; index++)
+        for (int index = 0; index < savedTracks; index++)
         {
             int frames = BinaryPrimitives.ReadInt32LittleEndian(save[(3 + index * sizeof(int))..]);
             if (frames < 0)

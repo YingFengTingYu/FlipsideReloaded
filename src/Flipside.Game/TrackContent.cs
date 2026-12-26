@@ -11,7 +11,7 @@ public static class TrackContent
 
     public static void Load(ResourceManager resources)
     {
-        byte[][] data = new byte[MatchLimits.TrackCount + 1][];
+        byte[][] data = new byte[MatchLimits.TrackCount][];
         for (int i = 0; i < data.Length; i++)
         {
             using var lease = resources

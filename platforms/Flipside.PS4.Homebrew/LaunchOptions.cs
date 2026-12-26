@@ -45,9 +45,9 @@ internal readonly record struct LaunchOptions
             return false;
         byte track = 1;
         if (args.Length == 4 && (!byte.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out track)
-            || track is < 1 or > RaceSetup.TrackCount))
+            || track >= RaceSetup.TrackCount))
             return false;
-        options = options with { Online = new OnlineRaceRequest(endpoint, args[2], args[0] == "--host" ? (byte)(track - 1) : null) };
+        options = options with { Online = new OnlineRaceRequest(endpoint, args[2], args[0] == "--host" ? RaceSetup.TrackIndex(track) : null) };
         return true;
     }
 }

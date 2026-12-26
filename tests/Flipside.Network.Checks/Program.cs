@@ -61,8 +61,14 @@ async Task CheckVersionAsync()
 
 async Task CheckInvalidSetupAsync()
 {
-    Require(new RaceSetup(0, RaceSetup.TrackCount - 1, RaceSetup.MaximumLaps).ValidationError == LockstepErrorCode.None,
-        "The last official track and maximum laps were rejected.");
+    for (int number = 0; number <= 15; number++)
+    {
+        byte index = RaceSetup.TrackIndex(number);
+        Require(index == (number == 0 ? 15 : number - 1) && RaceSetup.TrackNumber(index) == number,
+            $"Track {number} has an incompatible wire index.");
+        Require(new RaceSetup(0, index, RaceSetup.MaximumLaps).ValidationError == LockstepErrorCode.None,
+            $"Track {number} and maximum laps were rejected.");
+    }
     Require(new RaceSetup(0, 0, RaceSetup.MinimumLaps).ValidationError == LockstepErrorCode.None,
         "The first official track and minimum laps were rejected.");
     foreach (var (setup, reason) in new[]
@@ -94,7 +100,7 @@ async Task CheckInvalidSetupAsync()
         using var join = LockstepClient.Connect(endpoint, room);
         await CheckClosedAsync(join, LockstepErrorCode.RoomMissing);
     }
-    Console.WriteLine("Client and relay agreed on official tracks 0 through 14 and laps 1 through 9. Invalid requests created no rooms.");
+    Console.WriteLine("Client and relay agreed on official tracks 0 through 15 and laps 1 through 9. Invalid requests created no rooms.");
 }
 
 async Task CheckEarlyInputAsync()

@@ -301,7 +301,7 @@ A player did not verify the result at tick {0}.
 [error.PreparationExpired]
 The room closed before both players finished loading.
 [error.InvalidTrack]
-Choose a track from 1 to 15.
+Choose a track from 0 to 15.
 [error.InvalidLapCount]
 Choose between 1 and 9 laps.
 [error.RematchExpired]

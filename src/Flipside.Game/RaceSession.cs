@@ -20,7 +20,7 @@ public sealed partial class RaceSession : IDisposable
 
     public RaceSession(int track, bool multiplayer, uint seed = 1, bool demo = false, int laps = 3)
     {
-        if (track is < 0 or > MatchLimits.TrackCount)
+        if (track is < 0 or >= MatchLimits.TrackCount)
             throw new ArgumentOutOfRangeException(nameof(track));
         if (laps is < MatchLimits.MinimumLaps or > MatchLimits.MaximumLaps)
             throw new ArgumentOutOfRangeException(nameof(laps));

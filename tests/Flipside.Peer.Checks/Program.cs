@@ -36,7 +36,7 @@ try
                 throw new InvalidOperationException(connection.Error);
             case LockstepState.PreparingRace:
                 var setup = connection.Setup;
-                race ??= new RaceSession(setup.Track + 1, true, setup.Seed, laps: setup.Laps);
+                race ??= new RaceSession(RaceSetup.TrackNumber(setup.Track), true, setup.Seed, laps: setup.Laps);
                 connection.TrySendReady();
                 break;
             case LockstepState.Racing:

@@ -241,6 +241,6 @@ public sealed partial class FlipsideApp
         public bool BrowserFrameQueued { get; set; }
         public bool BrowserFrameReached { get; set; }
 
-        public RaceSession Construct() => new(Track + 1, Multiplayer, seed, laps: laps);
+        public RaceSession Construct() => new(RaceSetup.TrackNumber(Track), Multiplayer, seed, laps: laps);
     }
 }
