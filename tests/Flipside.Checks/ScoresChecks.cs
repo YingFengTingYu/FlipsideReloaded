@@ -6,6 +6,7 @@ using System.Text;
 using Flipside.Client;
 using Flipside.Client.Presentation;
 using Flipside.Game;
+using Flipside.Network;
 using WindEngine;
 using WindEngine.UI.Core;
 using WindEngine.UI.Geometry;
@@ -24,11 +25,12 @@ internal static class ScoresChecks
             Check(Get<bool>(fresh, "smoothRendering"), "new players start with smooth display enabled");
             Actions(fresh)("title");
             Check(!Item(fresh, "notice").Visible, "first launch is not a recovery");
+            CheckTrackSelection(fresh);
         }
         CheckNotices();
 
         var data = new ScoresStorage { FailBoardRead = true };
-        var legacy = new byte[3 + 15 * sizeof(int)];
+        var legacy = new byte[3 + RaceSetup.TrackCount * sizeof(int)];
         legacy[0] = 1;
         legacy[1] = 6;
         legacy[2] = 2;
@@ -44,7 +46,8 @@ internal static class ScoresChecks
         {
             byte[] migrated = data.Files[Preferences];
             Check(data.Files[Preferences + ".bak"].AsSpan().SequenceEqual(legacy), "migration backs up v1");
-            Check(migrated[0] == 2 && migrated[1] == 6 && migrated[2] == 6, "migration preserves unlock and audio flags and enables smoothing");
+            Check(migrated[0] == 2 && migrated[1] == RaceSetup.TrackCount && migrated[2] == 6,
+                "migration opens all tracks, preserves audio flags and enables smoothing");
             Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(3)) == migratedBest,
                 "migration converts completion tick to HUD time");
             Check(BinaryPrimitives.ReadInt32LittleEndian(migrated.AsSpan(7)) == 0, "migration preserves unset time");
@@ -52,7 +55,7 @@ internal static class ScoresChecks
             Check(Get<bool>(app, "smoothRendering"), "legacy preferences use the new smoothing default");
             activate("smooth");
             Check(data.Files[Preferences][2] == 2, "turning off smoothing preserves audio flags");
-            activate("single");
+            CheckTrackSelection(app);
             Check(Item(app, "score:1") is { Visible: true, AccessibleName: "1:00.80" },
                 "HUD time appears on narrow single-player selection");
             Check(!Item(app, "score:2").Visible, "unset time leaves the slot empty");
@@ -112,6 +115,21 @@ internal static class ScoresChecks
         Console.WriteLine("Scores, progress and touch layout migration, recovery and write protection passed.");
     }
 
+    private static void CheckTrackSelection(FlipsideApp app)
+    {
+        var activate = Actions(app);
+        foreach (string mode in new[] { "double", "single" })
+        {
+            activate(mode);
+            for (int i = 1; i <= RaceSetup.TrackCount; i++)
+            {
+                var card = Item(app, $"level:{i}");
+                Check(card.Visible && card.Enabled && card.AccessibleName == i.ToString(),
+                    $"{mode} track {i} is numbered and playable");
+            }
+        }
+    }
+
     private static void CheckNotices()
     {
         var data = new ScoresStorage();
@@ -139,13 +157,16 @@ internal static class ScoresChecks
     private static void CheckSaveRecovery(byte[] preferences, int best)
     {
         var data = new ScoresStorage();
-        data.Files[Preferences] = preferences;
+        data.Files[Preferences] = preferences.ToArray();
+        data.Files[Preferences][1] = 1; // Existing v2 profile with only the first track unlocked.
         data.Files[Layout] = new byte[1 + 3 * 4 * sizeof(float)];
         data.Files[Layout][0] = 1;
         using (var app = CreateApp(data))
         {
             var activate = Actions(app);
+            CheckTrackSelection(app);
             activate("smooth");
+            Check(data.Files[Preferences][1] == RaceSetup.TrackCount, "saving a setting records all tracks as available");
             activate("settings");
             activate("touch-layout");
             activate("touch-larger");
@@ -160,8 +181,8 @@ internal static class ScoresChecks
         BinaryPrimitives.WriteSingleLittleEndian(data.Files[Layout].AsSpan(1), float.NaN);
         using (var app = CreateApp(data))
         {
-            Check(Get<int>(app, "unlocked") == 6 && Get<int[]>(app, "bestFrames")[0] == best,
-                "truncated progress recovers unlocks and times");
+            Check(Get<int[]>(app, "bestFrames")[0] == best, "truncated progress recovers times");
+            CheckTrackSelection(app);
             var activate = Actions(app);
             activate("title");
             Check(Item(app, "notice").AccessibleName.Contains("restored from a backup"), "recovered progress notice");
@@ -179,7 +200,7 @@ internal static class ScoresChecks
                     "preserves invalid " + file);
         }
         using (var app = CreateApp(data))
-            Check(Get<int>(app, "unlocked") == 6 && Get<int[]>(app, "bestFrames")[0] == best,
+            Check(Get<int[]>(app, "bestFrames")[0] == best,
                 "a new setting does not erase recovered progress");
 
         foreach (bool future in new[] { true, false })

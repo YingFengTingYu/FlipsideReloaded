@@ -113,8 +113,6 @@
 音效已开启
 [menu.sound-off]
 音效已关闭
-[menu.locked]
-第 {0} 关未解锁
 [mode.online]
 联机
 [lobby.title]

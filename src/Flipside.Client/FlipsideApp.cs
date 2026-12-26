@@ -38,7 +38,6 @@ public sealed partial class FlipsideApp : Application
     private string informationReturn = "title";
     private string? pendingAction;
     private int track;
-    private int unlocked = 1;
     private int drawnFrames;
     private bool localMultiplayer;
     private bool demo;
@@ -440,7 +439,7 @@ public sealed partial class FlipsideApp : Application
             case "next":
                 if (screen == "complete" && track == TrackCount - 1)
                     OpenMenu("congrats");
-                else if (screen == "complete" && track + 1 < unlocked)
+                else if (screen == "complete" && track + 1 < TrackCount)
                     StartRace(track + 1, localMultiplayer);
                 break;
             case "music":
@@ -482,11 +481,7 @@ public sealed partial class FlipsideApp : Application
                     menus.Refresh();
                     break;
                 }
-                if (
-                    screen is "single" or "double"
-                    && TryNumberedItem(action, "level:", out int selected)
-                    && selected < unlocked
-                )
+                if (screen is "single" or "double" && TryNumberedItem(action, "level:", out int selected))
                 {
                     StartRace(selected, localMultiplayer, resetScore: true);
                 }
@@ -620,7 +615,6 @@ public sealed partial class FlipsideApp : Application
         int frames = race.View(0).TimeFrames;
         if (frames > 0 && (bestFrames[track] == 0 || frames < bestFrames[track]))
             bestFrames[track] = frames;
-        unlocked = Math.Clamp(Math.Max(unlocked, track + 2), 1, TrackCount);
         SavePreferences();
         ShowScreen("complete");
         PlayMusic("menu");
@@ -695,11 +689,6 @@ public sealed partial class FlipsideApp : Application
             return AudioItem(item, musicEnabled, onlineStrings[musicEnabled ? "menu.music-on" : "menu.music-off"]);
         if (item.Action == "sound")
             return AudioItem(item, soundEnabled, onlineStrings[soundEnabled ? "menu.sound-on" : "menu.sound-off"]);
-        if (TryNumberedItem(item.Action, "level:", out int selected))
-            return selected >= unlocked
-                ? new ScreenItemOverride(Label: "", Disabled: true, Frame: 20,
-                    AccessibleName: onlineStrings.Format("menu.locked", selected + 1))
-                : default;
         if (TryNumberedItem(item.Key, "score:", out int index))
         {
             int frames = bestFrames[index];
@@ -761,7 +750,7 @@ public sealed partial class FlipsideApp : Application
             PlayMusic(screen is "race" or "paused" or "onlinepause" ? "game" : "menu");
     }
 
-    private sealed record Preferences(bool Legacy, int Unlocked, byte Flags, int[] Times);
+    private sealed record Preferences(bool Legacy, byte Flags, int[] Times);
     private bool canWritePreferences;
 
     // OpenSave also validates the primary and backup during writes. Decode without
@@ -785,7 +774,7 @@ public sealed partial class FlipsideApp : Application
             // V1 measured completion including the opening and finish delay.
             times[index] = legacy ? Math.Max(0, frames - LegacyBestTimeOffset) : frames;
         }
-        return new Preferences(legacy, save[1], save[2], times);
+        return new Preferences(legacy, save[2], times);
     }
 
     private void LoadPreferences()
@@ -800,7 +789,6 @@ public sealed partial class FlipsideApp : Application
             if (save is null)
                 return;
 
-            unlocked = save.Unlocked;
             musicEnabled = (save.Flags & 1) != 0;
             soundEnabled = (save.Flags & 2) != 0;
             smoothRendering = save.Legacy || (save.Flags & SmoothRenderingFlag) != 0;
@@ -831,7 +819,7 @@ public sealed partial class FlipsideApp : Application
         }
         Span<byte> save = stackalloc byte[3 + TrackCount * sizeof(int)];
         save[0] = PreferencesVersion;
-        save[1] = (byte)unlocked;
+        save[1] = TrackCount; // Older clients read this byte as the number of unlocked tracks.
         save[2] = (byte)((musicEnabled ? 1 : 0) | (soundEnabled ? 2 : 0)
             | (smoothRendering ? SmoothRenderingFlag : 0) | (fixedStick ? FixedStickFlag : 0));
         for (int index = 0; index < TrackCount; index++)

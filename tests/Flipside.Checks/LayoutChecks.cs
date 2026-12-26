@@ -8,6 +8,7 @@ using System.Reflection;
 using Flipside.Client;
 using Flipside.Client.Presentation;
 using Flipside.Game;
+using Flipside.Network;
 using WindEngine;
 using WindEngine.UI.Core;
 using WindEngine.UI.Geometry;
@@ -697,12 +698,8 @@ internal static class LayoutChecks
                     $"The Back button left the center of {Screen} at {window}.");
 
             if (Screen is not ("single" or "double")) return;
-            for (int i = 1; i <= 15; i++)
-            {
-                var card = FindMenuNode(App, $"level:{i}");
-                Require(card.Node.Visible && card.Node.Enabled == (i == 1), $"Wrong state for level {i}.");
-                Inside(window.Safe, card.Bounds, $"Level {i}");
-            }
+            for (int i = 1; i <= RaceSetup.TrackCount; i++)
+                Inside(window.Safe, Button($"level:{i}").Bounds, $"Level {i}");
         }
 
         public void CheckSelectionResize(Window wide)
@@ -720,12 +717,13 @@ internal static class LayoutChecks
             App.Tick(TimeSpan.Zero);
             Near(Button("level:1").Bounds, wideCard, "Level card after resizing back");
             CheckMenu();
-            Tap(Physical(originalCard.Center), touch: false);
+            // The old center can land on level two once the columns spread out.
+            float left = Math.Max(originalCard.Left, wideCard.Right);
+            float right = Math.Min(originalCard.Right, Button("level:2").Bounds.Left);
+            Require(left < right, "The old first card does not overlap the gap between columns.");
+            Tap(Physical(new UiPoint((left + right) / 2, originalCard.Center.Y)), touch: false);
             Tick(25);
             Require(Screen == screen, "The former level-one position started the race after resizing.");
-            Tap(Physical(FindMenuNode(App, "level:2").Bounds.Center), touch: true);
-            Tick(25);
-            Require(Screen == screen, "A locked level started a race.");
         }
 
         public void CheckRaceResize(Window resized)

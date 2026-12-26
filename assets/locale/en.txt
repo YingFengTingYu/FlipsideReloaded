@@ -112,8 +112,6 @@ Music off
 Sound on
 [menu.sound-off]
 Sound off
-[menu.locked]
-Track {0} locked
 [mode.online]
 Online
 [lobby.title]
