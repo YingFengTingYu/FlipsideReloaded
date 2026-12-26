@@ -210,7 +210,7 @@
 [settings.back]
 返回
 [language.setting]
-语言 / Language：{0}
+语言：{0}
 [language.title]
 选择语言
 [language.system]

@@ -71,11 +71,12 @@ internal static class LanguageChecks
                 LayoutChecks.FindMenuNode(app, "touch-layout").Bounds.Top)
                 throw new InvalidOperationException("Language and touch layout controls overlap.");
         }
-        void Select(FlipsideApp app, string choice, string culture)
+        void Select(FlipsideApp app, string choice, string culture, string expectedLabel)
         {
             ClickMenu(app, input, "language");
             ClickMenu(app, input, "language:" + choice);
             if (app.Localization.Culture != culture || registry.GetString("flipside.language") != choice ||
+                LayoutChecks.FindMenuNode(app, "language").Node.AccessibleName != expectedLabel ||
                 LayoutChecks.FindMenuNode(app, "settings.title").Node.AccessibleName != (culture == "en" ? "Settings" : "设置"))
                 throw new InvalidOperationException("Language change did not apply immediately: " + choice);
         }
@@ -83,6 +84,8 @@ internal static class LanguageChecks
         using (var app = Create(registry, input, "zh-HK"))
         {
             OpenSettings(app);
+            if (LayoutChecks.FindMenuNode(app, "language").Node.AccessibleName != "语言：跟随系统")
+                throw new InvalidOperationException("Expected the Chinese system language label.");
             // The extended ends of the settings buttons lie outside Play's original width.
             Click(app, input, 120, LayoutChecks.FindMenuNode(app, "language").Bounds.Center.Y);
             if (!LayoutChecks.FindMenuNode(app, "language:system").Node.AccessibleName.Contains("跟随系统"))
@@ -93,10 +96,10 @@ internal static class LanguageChecks
             var room = (UiTextInputNode)typeof(OnlineLobby).GetField("room", flags)!.GetValue(lobby)!;
             var track = (UiLabelNode)typeof(OnlineLobby).GetField("track", flags)!.GetValue(lobby)!;
             room.Text = "keep-42";
-            Select(app, "en", "en");
+            Select(app, "en", "en", "Language: English");
             if (room.Text != "keep-42" || room.AccessibleName != "Room code" || track.Text != "Track 1")
                 throw new InvalidOperationException("Changing language reset the lobby or left stale captions.");
-            Select(app, "zh-Hans", "zh-Hans");
+            Select(app, "zh-Hans", "zh-Hans", "语言：简体中文");
             if (room.Text != "keep-42" || room.AccessibleName != "房间码" || track.Text != "赛道 1")
                 throw new InvalidOperationException("Changing back did not refresh the lobby.");
             CheckMenus(app, true);
@@ -104,9 +107,9 @@ internal static class LanguageChecks
         using (var app = Create(registry, input, "en-GB"))
         {
             OpenSettings(app);
-            if (!LayoutChecks.FindMenuNode(app, "language").Node.AccessibleName.Contains("简体中文"))
+            if (LayoutChecks.FindMenuNode(app, "language").Node.AccessibleName != "语言：简体中文")
                 throw new InvalidOperationException("Explicit Chinese did not survive a restart.");
-            Select(app, "system", "en");
+            Select(app, "system", "en", "Language: System");
             CheckMenus(app, false);
         }
         using var restored = Create(registry, input, "zh-CN");

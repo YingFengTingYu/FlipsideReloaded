@@ -209,7 +209,7 @@ This project is completely free and open source.
 [settings.back]
 Back
 [language.setting]
-Language / 语言: {0}
+Language: {0}
 [language.title]
 Language
 [language.system]
