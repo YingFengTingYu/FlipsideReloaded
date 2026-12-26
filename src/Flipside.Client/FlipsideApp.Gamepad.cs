@@ -11,6 +11,36 @@ public sealed partial class FlipsideApp
     private int deadZonePercent = 32;
     private bool vibrationEnabled = true;
     private readonly int[] nextImpactFrame = new int[2];
+    private int connectedRacePads;
+    private int missingRacePads;
+
+    private int RacePads(InputGamePadFrame pads)
+    {
+        static bool Physical(InputGamePadState pad) => pad.IsConnected && !pad.IsKeyboard;
+        return (Physical(pads[0]) ? 1 : 0) | (IsLocalSplit && Physical(pads[1]) ? 2 : 0);
+    }
+
+    private void CheckRacePads(InputGamePadFrame pads)
+    {
+        if (!IsActive || race is not { Demo: false, Finished: false }) return;
+        int current = RacePads(pads);
+        int lost = connectedRacePads & ~current;
+        connectedRacePads = current;
+        int missing = (missingRacePads | lost) & ~current;
+        if (missing == missingRacePads) return;
+        missingRacePads = missing;
+        if (lost != 0 && screen == "race" && connection is null)
+            QueueAction("pause");
+        menus.Refresh();
+    }
+
+    private string? DisconnectedPadMessage()
+    {
+        if (missingRacePads == 0) return null;
+        if (!IsLocalSplit) return onlineStrings["gamepad.lost"];
+        return missingRacePads == 3 ? onlineStrings["gamepad.lost-both"]
+            : onlineStrings.Format("gamepad.lost-seat", missingRacePads);
+    }
 
     private void LoadGamepadSettings()
     {

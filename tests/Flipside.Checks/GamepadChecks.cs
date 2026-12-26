@@ -89,12 +89,22 @@ internal static class GamepadChecks
         Step();
         Check(input.Vibrations.Count(x => x.Duration > TimeSpan.Zero) == 1, "holding jump does not repeat");
         input.Gamepads = new(one);
+        int atDisconnect = session.Frame;
         Step();
         Check(input.Vibrations.Any(x => x.Device == 27 && x.Duration == TimeSpan.Zero),
             "disconnected controller silenced");
+        var notice = LayoutChecks.FindMenuNode(player, "notice").Node;
+        Check(session.Frame == atDisconnect && notice.Visible && notice.AccessibleName.Contains("玩家 2"),
+            "pause immediately and identify the disconnected seat");
+        input.Gamepads = new(one) { [1] = two };
+        Step();
+        Check(!notice.Visible && session.Frame == atDisconnect, "reconnect without starting the race");
+        ClickMenu(player, input, "resume");
+        Step();
+        Check(session.Frame > atDisconnect, "resume after reconnect");
         for (int i = 0; i < 20; i++) Step();
         Check(!input.Vibrations.Any(x => x.Device == 13), "gentle landings stay silent");
-        input.Gamepads = new(one with { Buttons = InputGamePadButtons.DPadRight });
+        input.Gamepads = new(one with { Buttons = InputGamePadButtons.DPadRight }) { [1] = two };
         for (int i = 0; i < 250 && !input.Vibrations.Any(x => x.Device == 13); i++) Step();
         Check(input.Vibrations.Any(x => x.Device == 13 && x.Low > .5f && x.Duration.TotalMilliseconds == 110),
             "high-speed collision on the first pad");

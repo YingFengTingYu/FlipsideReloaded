@@ -78,6 +78,14 @@ internal static partial class OnlineChecks
                 host.Input.Vibrations.Any(v => v.Duration.TotalMilliseconds == 65) ||
                 host.Input.Vibrations.Concat(guest.Input.Vibrations).Any(v => v.Device == 22))
                 throw new InvalidOperationException("Only the guest's first pad should feel the guest's jump.");
+            guest.Input.Gamepads = default;
+            guest.Step();
+            if (guest.State != "race" || !LayoutChecks.FindMenuNode(guest.App, "notice").Node.Visible)
+                throw new InvalidOperationException("An online controller disconnect must warn without pausing.");
+            guest.Input.Gamepads = new(new InputGamePadState(11, InputGamePadButtons.None, default));
+            guest.Step();
+            if (LayoutChecks.FindMenuNode(guest.App, "notice").Node.Visible)
+                throw new InvalidOperationException("Online controller warning survived reconnection.");
             guest.App.Dispose();
             WaitFor(() => host.State == "online" && host.Connection == null);
             Console.WriteLine(

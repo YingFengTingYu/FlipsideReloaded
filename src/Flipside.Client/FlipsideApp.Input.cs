@@ -91,6 +91,7 @@ public sealed partial class FlipsideApp
 
     private void ReceiveGamepads(InputGamePadFrame frame)
     {
+        CheckRacePads(frame);
         if (UseGamepadRoomCodes)
         {
             var held = frame[0].Buttons & (InputGamePadButtons.LeftShoulder | InputGamePadButtons.RightShoulder);

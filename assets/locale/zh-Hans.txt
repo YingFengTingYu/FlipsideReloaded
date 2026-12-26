@@ -62,6 +62,12 @@
 等待对手同意……
 [pause.leave]
 离开比赛
+[gamepad.lost]
+手柄已断开，请重新连接或改用其他操作方式
+[gamepad.lost-seat]
+玩家 {0} 的手柄已断开，请重新连接
+[gamepad.lost-both]
+两只手柄均已断开，请重新连接
 [gamepad.deadzone]
 手柄摇杆死区：{0}%
 [gamepad.vibration-on]

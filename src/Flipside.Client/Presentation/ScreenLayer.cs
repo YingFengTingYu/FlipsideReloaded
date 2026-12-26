@@ -95,7 +95,7 @@ public sealed partial class ScreenLayer : IDisposable
         => Show(screenName, overrideItem, null);
 
     internal void Show(string? screenName, Func<ScreenItem, ScreenItemOverride>? overrideItem,
-        ScreenItem? extra, UiNode? preview = null)
+        ScreenItem? extra, UiNode? preview = null, ScreenItem? notice = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (screenName is null)
@@ -116,6 +116,8 @@ public sealed partial class ScreenLayer : IDisposable
         }
         if (extra is not null)
             items = [.. items, extra];
+        if (notice is not null)
+            items = [.. items, notice];
         // The race uses Start/Select directly, and has no focusable menu.
         var nextViewport = new Viewport(screenName is "race" or "title" or "mtv" or "nitrome" ? null : activate)
             { Layout = UiLayoutSpec.Fill(), Fade = fade, Preview = preview };
@@ -704,6 +706,13 @@ public sealed partial class ScreenLayer : IDisposable
                 DrawArtwork(g, frame, displaySpriteTransform, itemClip, tint, artworkLayout, panelExtension);
                 if (screenBlend)
                     g.DrawMode = previousMode;
+            }
+            if (Item.Key == "notice" && text is { } message)
+            {
+                var box = new UiRect(Item.X - message.Width / 2 - 12, Item.Y - message.Height / 2 - 6,
+                    message.Width + 24, message.Height + 12);
+                g.Color = new Color(12, 19, 34, 224);
+                g.FillRect(viewportTransform.TransformRect(box).ToRect());
             }
             text?.Draw(g, displayLabelTransform, alignment, tint);
             if (isFocusVisible || (active && hovered is null))

@@ -574,6 +574,8 @@ public sealed partial class FlipsideApp : Application
     {
         RaceSession? old = race;
         race = next;
+        connectedRacePads = next is null ? 0 : RacePads(Input.Gamepads);
+        missingRacePads = 0;
         assets.Audio.BeginTrackSounds(soundEnabled ? next : null);
         if (next is not null)
             next.SmoothMotion = smoothRendering;
@@ -620,17 +622,26 @@ public sealed partial class FlipsideApp : Application
     private void ShowScreen(string next)
     {
         if (screen == "race" && next != "race") StopGamepadFeedback();
+        // A player may choose to continue on keyboard or touch without reconnecting.
+        if (next == "race" && connection is null) missingRacePads = 0;
         screen = next;
         helpFrame = 0;
         ClearJumpEdges();
         ClearTouchControls();
         if (next != "touch-layout")
             touchEditor = null;
-        menus.Show(next, CustomizeItem, OnlineResultItem(next) ?? LocalLoadItem(next), touchEditor);
+        var notice = next is "race" or "paused" or "onlinepause"
+            ? new ScreenItem("", 275, 58, Key: "notice", NativeLabel: true) : null;
+        menus.Show(next, CustomizeItem, OnlineResultItem(next) ?? LocalLoadItem(next), touchEditor, notice);
     }
 
     private ScreenItemOverride CustomizeItem(ScreenItem item)
     {
+        if (item.Key == "notice")
+        {
+            string? message = DisconnectedPadMessage();
+            return new(Label: message, Visible: message is not null);
+        }
         if (CustomizeOnlineResult(item) is { } onlineResult)
             return onlineResult;
         if (item.Action == "online")
