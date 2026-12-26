@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Flipside.Client;
+using WindEngine.Generated;
 using WindEngine.App.Storage;
 using WindEngine.Graphics.Rendering;
 using WindEngine.Platforms.Windows.Legacy;
@@ -12,7 +13,7 @@ internal static class Program
     {
         int frames = 0;
         GraphicsBackend backend = GraphicsBackend.Auto;
-        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flipside.Legacy");
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Id);
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -39,9 +40,9 @@ internal static class Program
             }
         }
 
-        using var host = new WindowsLegacyHost(WindEngine.Generated.AppInfo.Title, FlipsideApp.Width, FlipsideApp.Height, backend);
+        using var host = new WindowsLegacyHost(AppInfo.Title, FlipsideApp.Width, FlipsideApp.Height, backend);
         host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
-        host.Run(services => new FlipsideApp(services) { FrameLimit = frames }, GameStorage.InDirectory(root));
+        host.Run(services => new FlipsideApp(services, AppInfo.DisplayVersion) { FrameLimit = frames }, GameStorage.InDirectory(root));
         return 0;
     }
 }

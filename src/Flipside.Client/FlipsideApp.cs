@@ -25,6 +25,7 @@ public sealed partial class FlipsideApp : Application
     private static readonly Uri ProjectRepository = new("https://github.com/YingFengTingYu/FlipsideReloaded");
     private readonly int[] bestFrames = new int[TrackCount];
     private readonly Action<string> playRaceAudio;
+    private readonly string? versionLabel;
     private AssetBank assets = null!;
     private ScreenLayer menus = null!;
     private GameViewport viewport = GameViewport.Original;
@@ -54,7 +55,7 @@ public sealed partial class FlipsideApp : Application
         playerOneWins,
         playerTwoWins;
 
-    public FlipsideApp(AppHostServices services)
+    public FlipsideApp(AppHostServices services, string? displayVersion = null)
         : base(services, frameSchedule: new FrameScheduleOptions
         {
             UpdatesPerSecond = LockstepClient.TickRate,
@@ -63,6 +64,7 @@ public sealed partial class FlipsideApp : Application
         })
     {
         playRaceAudio = PlayRaceAudio;
+        versionLabel = string.IsNullOrEmpty(displayVersion) ? null : "v" + displayVersion;
     }
 
     public int FrameLimit { get; init; }
@@ -659,6 +661,8 @@ public sealed partial class FlipsideApp : Application
         }
         if (CustomizeOnlineResult(item) is { } onlineResult)
             return onlineResult;
+        if (item.Key == "credits.version")
+            return new(Label: versionLabel, Visible: versionLabel is not null);
         if (item.Key == "credits.open-source")
             return new(Label: onlineStrings[item.Key]);
         if (item.Action == "project-repository")

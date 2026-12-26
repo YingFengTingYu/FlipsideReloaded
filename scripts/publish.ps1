@@ -71,7 +71,10 @@ if ($Platform -eq 'OpenHarmony') {
 }
 
 if ($Platform -eq 'macOS') {
-    $appBundle = Join-Path $output 'Flipside.app'
+    $appProperties = @($options | Where-Object { $_ -like '-p:*' })
+    $appTitle = dotnet msbuild $project @appProperties -nologo -p:Configuration=Release "-p:RuntimeIdentifier=$RuntimeIdentifier" -getProperty:ApplicationTitle
+    if ($LASTEXITCODE -or !$appTitle -or $appTitle -match '[/\\]') { throw 'Could not resolve the macOS application name.' }
+    $appBundle = Join-Path $output "$appTitle.app"
     $publishDirectory = Join-Path $output 'publish'
     $options += "-p:AppBundleDir=$appBundle"
 }

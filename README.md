@@ -1,4 +1,4 @@
-# Flipside · 双人旋转赛车
+# Flipside Reloaded · 双人旋转赛车重置版
 
 开着两轮赛车冲上墙壁和天花板，跳过缺口，抢在对手前跑完三圈。游戏有 16 条赛道，可以自己挑战电脑，也可以和朋友在同一台设备上分屏，或者各用一台设备联机。
 
@@ -18,9 +18,9 @@
 | PS Vita | `package-vita-arm` | 在支持自制软件的设备上安装 `Flipside-vita-arm.vpk`。 |
 | Linux（glibc） | `package-linux-<架构>` | 选择 x64、ARM64、RISC-V64 或 LoongArch64 的包。解压后运行 `./Flipside`，把 `Game.content` 留在同一文件夹。 |
 | Linux（musl） | `package-linux-musl-<架构>` | 选择对应架构的 musl 包。解压后的运行方式相同。 |
-| Nintendo Switch | `package-switch-arm64` | 将 `Flipside-switch-arm64.nro` 放入 SD 卡的 `switch/Flipside/`，从 Homebrew Menu 启动。 |
+| Nintendo Switch | `package-switch-arm64` | 将 `Flipside-switch-arm64.nro` 放入 SD 卡的 `switch/org.windengine.flipside/`，从 Homebrew Menu 启动。 |
 | Android（ARM64） | `package-android-arm64` | 从下载包解出 `Flipside-android-arm64.apk`，打开后按系统提示安装。 |
-| Apple 芯片的 Mac | `package-osx-arm64` | 解压后自行签名，再打开 `Flipside.app`。 |
+| Apple 芯片的 Mac | `package-osx-arm64` | 解压后自行签名，再打开 `Flipside Reloaded.app`。 |
 | iPhone | `package-ios-arm64` | 需要自行签名后安装。 |
 | Apple Vision Pro | `package-visionos-arm64` | `Flipside-visionos-arm64-unsigned.ipa` 需配置开发签名、权限和描述文件后才能安装。尚未在实体头显上验证。 |
 | visionOS 模拟器 | `package-visionossimulator-arm64` | 在 Apple 芯片 Mac 上解压后按[模拟器说明](DEVELOPMENT.md#visionos-客户端)签名并安装。 |
@@ -30,7 +30,7 @@
 
 点一下画面或按空格跳过片头，然后点 **开始游戏（Play）**。自己玩选 **单人竞速**，两个人共用一台设备选 **双人竞速**。两种模式都能直接选择全部 16 条赛道。选关页最上方的 **0** 就是主界面背景里的赛道，单人获胜后可以继续挑战第 1 关。单人选关时还可以看到自己在每条赛道的最快夺冠时间。
 
-Switch 默认以 720p 渲染。要启用 **1080p**，在 SD 卡上创建空文件 `switch/Flipside/1080p.flag`，再启动游戏。删除这个文件并重启游戏即可恢复 720p。插拔底座不会自动切换分辨率。
+Switch 默认以 720p 渲染。要启用 **1080p**，在 SD 卡上创建空文件 `switch/org.windengine.flipside/1080p.flag`，再启动游戏。删除这个文件并重启游戏即可恢复 720p。插拔底座不会自动切换分辨率。
 
 Windows Phone 7.1 版仍在试验中，目前已在 WPR 兼容层验证启动和菜单操作。开发者可参阅 [Windows Legacy](DEVELOPMENT.md#windowslegacy-客户端)、[WP7](DEVELOPMENT.md#windows-phone-71-客户端) 和 [PS Vita](platforms/Flipside.Vita.Homebrew/README.md) 的构建说明。
 

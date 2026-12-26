@@ -9,8 +9,6 @@
   <PropertyGroup>
     <WindEngineAppPlatform>wp7</WindEngineAppPlatform>
     <WindPhoneProductId>{7E60D331-145F-4B59-A8E7-B30A76A8D884}</WindPhoneProductId>
-    <ApplicationTitle>Flipside Full</ApplicationTitle>
-    <WindEngineFourPartVersion>1.0.1.0</WindEngineFourPartVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WindEngine.Build" Version="$(WindEngineBuildVersion)" PrivateAssets="all" />

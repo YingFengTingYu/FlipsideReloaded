@@ -1,4 +1,5 @@
 using WindEngine.App;
+using WindEngine.Generated;
 using Flipside.Client;
 using Foundation;
 using UIKit;
@@ -17,5 +18,5 @@ public sealed class GameDelegate : IOSAppDelegate
 {
     protected override IOSHostOptions HostOptions => new() { Width = FlipsideApp.Width, Height = FlipsideApp.Height };
 
-    protected override Application CreateApp(AppHostServices services) => new FlipsideApp(services);
+    protected override Application CreateApp(AppHostServices services) => new FlipsideApp(services, AppInfo.DisplayVersion);
 }

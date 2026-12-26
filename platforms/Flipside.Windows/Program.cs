@@ -1,4 +1,5 @@
 using WindEngine.App;
+using WindEngine.Generated;
 using WindEngine.Graphics.Rendering;
 using Flipside.Client;
 using Flipside.Platforms;
@@ -10,8 +11,8 @@ var launch = DesktopLaunch.Parse(args, GraphicsBackend.Auto, GraphicsBackend.Dir
 if (launch is null) return 2;
 
 var options = new WindowOptions(
-    WindEngine.Generated.AppInfo.Title,
-    launch.DataRoot ?? WindowsHost.GetGameDataRoot(WindEngine.Generated.AppInfo.Id))
+    AppInfo.Title,
+    launch.DataRoot ?? WindowsHost.GetGameDataRoot(AppInfo.Id))
 {
     Width = FlipsideApp.Width,
     Height = FlipsideApp.Height,
@@ -20,5 +21,5 @@ var options = new WindowOptions(
 };
 using var host = new WindowsHost(options);
 host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
-host.Run(services => new FlipsideApp(services) { FrameLimit = launch.Frames });
+host.Run(services => new FlipsideApp(services, AppInfo.DisplayVersion) { FrameLimit = launch.Frames });
 return 0;

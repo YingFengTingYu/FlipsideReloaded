@@ -7,7 +7,6 @@
     <WindEngineResourceProfile Condition="'$(FlipsidePS4TextureFormat)' != ''">ps4-$(FlipsidePS4TextureFormat.ToLowerInvariant())</WindEngineResourceProfile>
     <OpenOrbisTitleId>FLIP00001</OpenOrbisTitleId>
     <OpenOrbisContentId>IV0000-FLIP00001_00-FLIPSIDEPS400001</OpenOrbisContentId>
-    <OpenOrbisVersion>01.00</OpenOrbisVersion>
     <OpenOrbisGcRegionSizeMiB>1024</OpenOrbisGcRegionSizeMiB>
     <!-- Reuse the deterministic two-player fixture already compiled by Flipside.Client. -->
     <DefineConstants Condition="'$(FlipsideSwitchReplay)' == 'true'">$(DefineConstants);FLIPSIDE_PS4_REPLAY</DefineConstants>

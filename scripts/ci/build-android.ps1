@@ -41,7 +41,9 @@ foreach ($tool in @($aapt2, $zipalign, $apksigner, $java, $readelf)) {
 }
 
 $project = Join-Path $root 'platforms/Flipside.Android/Flipside.Android.csproj'
-$applicationId = 'org.windengine.flipside'
+$applicationId = dotnet msbuild $project -nologo -p:Configuration=Release "-p:RuntimeIdentifier=$RuntimeIdentifier" `
+    "-p:ArtifactsPath=$ArtifactsPath" -getProperty:ApplicationId
+if ($LASTEXITCODE -ne 0 -or !$applicationId) { throw 'Could not resolve the Android application ID.' }
 # The SDK can also emit a debug-signed convenience APK. Use its unsigned package output.
 dotnet build $project -c Release -r $RuntimeIdentifier --artifacts-path $ArtifactsPath -t:Package `
     '-p:PublishAot=true' '-p:AndroidKeyStore=false' "-p:_ApkDebugKeyStore=$(Join-Path $scratch 'debug.keystore')" `
@@ -63,7 +65,7 @@ if ($LASTEXITCODE -ne 1 -or ($signatures -join "`n") -notmatch 'Missing META-INF
 }
 
 $metadata = & $aapt2 dump badging $alignedApk
-if ($LASTEXITCODE -ne 0 -or ($metadata -join "`n") -notmatch "package: name='$applicationId'" -or
+if ($LASTEXITCODE -ne 0 -or !($metadata -join "`n").Contains("package: name='$applicationId'") -or
     ($metadata -join "`n") -notmatch "launchable-activity: name='[^']+\.MainActivity'") {
     throw 'The APK must declare the Flipside application ID and launch activity.'
 }

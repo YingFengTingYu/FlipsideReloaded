@@ -77,4 +77,4 @@ $markers = @(
 1. 确认 SD 卡的 `switch/Flipside-GL-FX/` 和 `switch/Flipside-DK-FX/` 都没有 `1080p.flag`。运行两个回放，取回日志，执行 `./tests/SwitchReplay/CheckDevice.ps1 -ExpectedOutput 720p`。
 2. 在上述两个目录中各创建一个空文件 `1080p.flag`。重新运行两个回放，取回日志，执行 `./tests/SwitchReplay/CheckDevice.ps1 -ExpectedOutput 1080p`。
 
-两轮都要确认分屏边界、赛车光效和帧率表现。再用普通包在 `switch/Flipside/` 下放置或移除该文件，重启后检查菜单触点和手柄操作。输出在启动时确定，插拔底座不会改变渲染尺寸。
+两轮都要确认分屏边界、赛车光效和帧率表现。再用普通包在 `switch/org.windengine.flipside/` 下放置或移除该文件，重启后检查菜单触点和手柄操作。输出在启动时确定，插拔底座不会改变渲染尺寸。

@@ -1,7 +1,8 @@
 using Flipside.Client;
+using WindEngine.Generated;
 using WindEngine.Platforms.Web;
 
-BrowserApplication.Run("org.windengine.flipside", services => new FlipsideApp(services),
+BrowserApplication.Run(AppInfo.Id, services => new FlipsideApp(services, AppInfo.DisplayVersion),
     new BrowserHostOptions
     {
         LogicalWidth = FlipsideApp.Width,

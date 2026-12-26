@@ -1,5 +1,11 @@
 # 源码构建与测试
 
+## 应用信息和存档
+
+除 OpenHarmony 外，各入口由 WindEngine.Build 根据 [共享配置](platforms/Directory.Build.props) 生成图标、本地化标题和 `AppInfo`。制作名单显示 `AppInfo.DisplayVersion`，对应 `ApplicationDisplayVersion`。`ApplicationVersion` 是独立的整数构建号。OpenHarmony 暂时只共用图标，应用信息由 DevEco 工程维护。
+
+Windows 和 Windows Legacy 共用 `%LOCALAPPDATA%\org.windengine.flipside`。Linux 默认使用 `~/.local/share/org.windengine.flipside`，遵循 `XDG_DATA_HOME`。macOS 使用 `~/Library/Application Support/org.windengine.flipside`。这些目录下的 `userdata/flipside.bin` 保存游戏进度。旧目录不会自动迁移。
+
 ## Windows 客户端
 
 安装 .NET 10 SDK 或兼容的较新 SDK。项目通过 `Directory.Build.props` 中的 `*-*` 从 NuGet.org 还原最新的 WindEngine 包，包含预览版。[CI 引擎依赖](scripts/ci/windengine.md)
@@ -27,7 +33,7 @@ Windows NativeAOT 打包需要 Visual Studio C++ 工具链和 PowerShell 7.2 或
 ./run.ps1 -Legacy
 ```
 
-默认使用独立的 `%LOCALAPPDATA%\Flipside.Legacy` 存档目录。可传入 `--data-root <路径>` 和 `--frames <正整数>`。默认 `--backend=Auto` 依次尝试 Direct3D10、Direct3D9、OpenGL，32 位进程还会尝试 Direct3D8。可用 `./run.ps1 -Legacy --backend=Direct3D9` 指定原来的后端。运行时需要音频输出。支持键鼠、IMM32 文本输入、XInput 手柄和 Windows 多点触摸。输入法候选窗和实体设备的行为需在相应硬件上检查。
+可传入 `--data-root <路径>` 指定独立存档目录，或传入 `--frames <正整数>` 限制运行帧数。默认 `--backend=Auto` 依次尝试 Direct3D10、Direct3D9、OpenGL，32 位进程还会尝试 Direct3D8。可用 `./run.ps1 -Legacy --backend=Direct3D9` 指定原来的后端。运行时需要音频输出。支持键鼠、IMM32 文本输入、XInput 手柄和 Windows 多点触摸。输入法候选窗和实体设备的行为需在相应硬件上检查。
 
 开发构建从 `wind-assets` 加载资源。发布时用以下命令生成 AnyCPU 版本，可加 `-p:PlatformTarget=x86` 或 `-p:PlatformTarget=x64` 固定位数。
 
@@ -89,7 +95,7 @@ dotnet publish "$app" -c Release -r ioslegacy-arm64
 
 也可用 `pwsh -File scripts/publish.ps1 iOS.Legacy -RuntimeIdentifier ioslegacy-arm` 在 `artifacts/player/iOS.Legacy/ioslegacy-arm` 下出包。普通构建默认选择 ARM64 真机，发布默认生成 ARMv7 和 ARM64 通用 IPA。安装前需要自行签名。使用工作负载 9.3.7 时，APP 保留在构建目录，发布目录包含 IPA 和 dSYM 副本。`-p:BuildIpa=false` 关闭 IPA 打包，`-p:CopyDSYMToPublishDirectory=false` 关闭符号复制。
 
-旧版入口默认使用独立应用标识 `org.windengine.flipside.legacy`。两个单架构包需要并排测试时，给各自的发布命令加上不同的 `-p:ApplicationId=...` 和 `-p:ApplicationTitle=...`。在设备上检查标题、Play → 1 Player → 1、触屏摇杆、跳跃、声音和后台恢复，再检查双人分屏。
+旧版入口与现代 iOS 版默认共用应用标识。需要在同一设备上并排安装多个版本时，给各自的发布命令加上不同的 `-p:ApplicationId=...` 和 `-p:ApplicationTitle=...`。在设备上检查标题、Play → 1 Player → 1、触屏摇杆、跳跃、声音和后台恢复，再检查双人分屏。
 
 ## visionOS 客户端
 
@@ -125,7 +131,7 @@ ditto -x -k artifacts/packages/Flipside-visionossimulator-arm64-unsigned.zip "$w
 app="$work/Flipside.visionOS.app"
 codesign --force --sign - "$app"
 xcrun simctl install "$VISION_SIM" "$app"
-xcrun simctl launch --terminate-running-process "$VISION_SIM" org.windengine.flipside
+xcrun simctl launch --terminate-running-process "$VISION_SIM" "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
 ```
 
 本地迭代可用 `pwsh -File scripts/publish.ps1 visionOS`，默认生成 `artifacts/player/visionOS/visionossimulator-arm64/Flipside.visionOS.app`。也可以直接运行 `dotnet build platforms/Flipside.visionOS -c Release -r visionossimulator-arm64`。这两个入口默认生成带临时签名的模拟器应用。
@@ -178,7 +184,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind/profile-ps4-b
 ./scripts/publish.ps1 PS4 -ArtifactsPath ./artifacts/repack -Property "FlipsidePS4PackedAssets=$assets"
 ```
 
-游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/Flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4.Homebrew/Input.md)。
+游戏默认使用 GNM 双缓冲输出 1280 × 720，有声，设置写入 `/data/org.windengine.flipside`。模拟器默认将键盘映射为第一只手柄，用方向键移动，N 确认或跳跃，B 返回，Enter 暂停。[完整按键说明](https://github.com/YingFengTingYu/WindEngine/blob/main/src/platforms/WindEngine.Platforms.PS4.Homebrew/Input.md)。
 
 下列启动参数都可选，放在 `--host` 或 `--join` 前。通过 SDK 运行器时，将游戏参数放到 `-GameArguments` 数组中。
 
@@ -188,7 +194,7 @@ $assets = (Resolve-Path ./artifacts/obj/Flipside.Game/release/wind/profile-ps4-b
 | `--hid` | 开启键盘和鼠标，运行器也需传 `-Keyboard -Mouse`。键盘按美式布局输入 ASCII |
 | `--ime` | 使用手柄操作系统软键盘，和 `--hid` 互斥。模拟器可能记录输入内容，请勿输入敏感信息 |
 | `--touchpad` | 将触摸板接触点映射到屏幕，显示触控按钮 |
-| `--savedata` | 使用当前用户的 `Flipside` SaveData 槽，和原 `/data` 存档相互独立，不自动迁移 |
+| `--savedata` | 使用当前用户的 `org_windengine_flipside` SaveData 槽，与 `/data` 存档相互独立，不自动迁移 |
 | `--frames N` | 静音运行指定绘制帧数后退出，用于自动验收 |
 
 ### 在本机验证 PS4 联机
@@ -265,7 +271,7 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 ./scripts/publish.ps1 Switch
 ```
 
-Switch 的 OpenGL 和 Deko3D 入口都在启动时选择输出尺寸，逻辑画布保持 550 × 400。默认输出 1280 × 720，在 SD 卡的 `switch/Flipside/` 下创建空文件 `1080p.flag` 即可改为 1920 × 1080。支持传参的启动器可用 `--1080p` 或 `--720p` 临时覆盖文件设置，最后一个分辨率参数生效。真机回放包使用各自的数据目录，详见 [双后端分辨率检查](tests/SwitchReplay/README.md#输出分辨率)。
+Switch 的 OpenGL 和 Deko3D 入口都在启动时选择输出尺寸，逻辑画布保持 550 × 400。默认输出 1280 × 720，在 SD 卡的 `switch/org.windengine.flipside/` 下创建空文件 `1080p.flag` 即可改为 1920 × 1080。支持传参的启动器可用 `--1080p` 或 `--720p` 临时覆盖文件设置，最后一个分辨率参数生效。真机回放包使用各自的数据目录，详见 [双后端分辨率检查](tests/SwitchReplay/README.md#输出分辨率)。
 
 Linux 支持 `linux-x64`、`linux-arm64`、`linux-riscv64`、`linux-loongarch64` 以及对应的 `linux-musl-*`。脚本会为 RISC-V64 和 LoongArch64 准备对应的 .NET 目标包。 [WindEngine 发布 SDK](https://github.com/YingFengTingYu/WindEngine/blob/main/tools/WindEngine.Publish/README.md)
 

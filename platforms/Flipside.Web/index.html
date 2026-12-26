@@ -11,17 +11,24 @@
   </style>
 </head>
 <body>
-  <main><canvas id="game" tabindex="0" aria-label="Flipside"></canvas></main>
-  <p id="status" role="status">Loading Flipside…</p>
+  <main><canvas id="game" tabindex="0"></canvas></main>
+  <p id="status" role="status">Loading…</p>
   <script type="module">
     const canvas = document.querySelector('#game');
     const status = document.querySelector('#status');
+    function updateTitle() {
+      canvas.setAttribute('aria-label', document.title);
+      if (!status.hidden) status.textContent = `Loading ${document.title}…`;
+    }
+    updateTitle();
+    window.addEventListener('languagechange', updateTitle);
     try {
       const { startBrowserGame } = await import('./wind/wind-start.mjs');
       await startBrowserGame({ canvas });
       status.hidden = true;
     } catch (error) {
-      status.textContent = `Flipside could not start. ${error.message}`;
+      window.removeEventListener('languagechange', updateTitle);
+      status.textContent = `${document.title} could not start. ${error.message}`;
       console.error(error);
     }
   </script>

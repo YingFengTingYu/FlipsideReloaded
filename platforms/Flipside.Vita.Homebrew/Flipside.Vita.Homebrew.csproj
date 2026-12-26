@@ -5,8 +5,6 @@
     <FlipsidePlatform>Vita.Homebrew</FlipsidePlatform>
     <VitaTitleId>FLIP00001</VitaTitleId>
     <WindEngineAppPlatform>vita</WindEngineAppPlatform>
-    <!-- Existing FLIP00001 installs started at 01.00. -->
-    <VitaVersion Condition="'$(VitaVersion)' == ''">01.01</VitaVersion>
     <VitaNativeHeapMiB>64</VitaNativeHeapMiB>
   </PropertyGroup>
 </Project>

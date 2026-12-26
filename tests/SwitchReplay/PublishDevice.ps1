@@ -15,7 +15,7 @@ foreach ($backend in 'OpenGL','Deko3d') {
         '-c', 'Release', '-o', $publish,
         "-p:FlipsideSwitchBackend=$backend",
         '-p:FlipsideSwitchReplay=true', '-p:FlipsideSwitchDeviceTest=true',
-        '-p:FlipsideSwitchGpuEffects=true', "-p:LibnxTitle=Flipside-$backend-FX"
+        '-p:FlipsideSwitchGpuEffects=true', "-p:ApplicationId=$name", "-p:ApplicationTitle=Flipside-$backend-FX"
     )
     if ($WindEngineVersion) { $options += "-p:WindEngineVersion=$WindEngineVersion" }
     dotnet publish $project @options

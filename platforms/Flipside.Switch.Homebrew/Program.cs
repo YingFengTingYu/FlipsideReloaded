@@ -1,17 +1,18 @@
 using WindEngine.Graphics.Rendering;
 using Flipside.Client;
+using WindEngine.Generated;
 using WindEngine;
 using WindEngine.Platforms.Switch.Homebrew;
 
 internal static class Program
 {
+    private const string Storage = "/switch/" + AppInfo.Id;
 #if FLIPSIDE_SWITCH_DEKO3D
     private const GraphicsBackend Backend = GraphicsBackend.Deko3d;
 #else
     private const GraphicsBackend Backend = GraphicsBackend.OpenGL;
 #endif
 #if FLIPSIDE_SWITCH_DEVICE_TEST
-    private const string Storage = Backend == GraphicsBackend.Deko3d ? "/switch/Flipside-DK-FX" : "/switch/Flipside-GL-FX";
     private static readonly System.Diagnostics.Stopwatch Timer = System.Diagnostics.Stopwatch.StartNew();
 
     // Close the file after each checkpoint so a driver failure leaves evidence.
@@ -20,8 +21,6 @@ internal static class Program
         Console.Error.WriteLine(message);
         File.AppendAllText(Storage + "/replay.log", $"{Timer.ElapsedMilliseconds}ms {message}\n");
     }
-#else
-    private const string Storage = "/switch/Flipside";
 #endif
 
     private static int Main(string[] args)
@@ -48,7 +47,7 @@ internal static class Program
 #else
             const bool gpuEffects = true;
 #endif
-            using (var host = new SwitchHost(services => new FlipsideApp(services)
+            using (var host = new SwitchHost(services => new FlipsideApp(services, AppInfo.DisplayVersion)
             {
                 EnableRaceGpuEffects = gpuEffects,
 #if FLIPSIDE_SWITCH_DEVICE_TEST

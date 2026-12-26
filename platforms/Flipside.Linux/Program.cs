@@ -1,6 +1,7 @@
 using Flipside.Client;
 using Flipside.Platforms;
 using WindEngine.App;
+using WindEngine.Generated;
 using WindEngine.Graphics.Rendering;
 using WindEngine.Platforms.Linux;
 
@@ -12,8 +13,8 @@ bool wayland = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND
 var host = new LinuxHost(new()
 {
     WindowSystem = wayland ? LinuxWindowSystem.Wayland : LinuxWindowSystem.X11,
-    Title = WindEngine.Generated.AppInfo.Title,
-    ApplicationId = WindEngine.Generated.AppInfo.Id,
+    Title = AppInfo.Title,
+    ApplicationId = AppInfo.Id,
     Width = FlipsideApp.Width,
     Height = FlipsideApp.Height,
     Backend = launch.Backend ?? GraphicsBackend.Auto,
@@ -23,6 +24,6 @@ var host = new LinuxHost(new()
 host.Run(services =>
 {
     host.SetPreferredWindowSize(FlipsideApp.Width * 2, FlipsideApp.Height * 2);
-    return new FlipsideApp(services) { FrameLimit = launch.Frames };
+    return new FlipsideApp(services, AppInfo.DisplayVersion) { FrameLimit = launch.Frames };
 });
 return 0;

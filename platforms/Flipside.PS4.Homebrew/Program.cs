@@ -1,5 +1,6 @@
 using Flipside.Client;
 using System.Security.Cryptography;
+using WindEngine.Generated;
 using WindEngine.Graphics.Gnm;
 using WindEngine.Graphics.Rendering;
 using WindEngine.Platforms.PS4.Homebrew;
@@ -38,8 +39,9 @@ internal static class Program
                 OutputWidth = launch.FullHd ? 1920 : 1280,
                 OutputHeight = launch.FullHd ? 1080 : 720,
                 GraphicsBackend = GraphicsBackend.Gnm,
-                StorageDirectory = "/data/Flipside",
-                SaveDataSlot = launch.SaveData ? "Flipside" : null,
+                StorageDirectory = "/data/" + AppInfo.Id,
+                // The system slot only allows ASCII letters, digits, hyphens and underscores.
+                SaveDataSlot = launch.SaveData ? AppInfo.Id.Replace('.', '_') : null,
                 EnableKeyboard = launch.Hid,
                 EnableMouse = launch.Hid,
                 EnableSoftwareKeyboard = launch.Ime,
@@ -61,11 +63,11 @@ internal static class Program
             };
             using (var host = new PS4Host(services => new FlipsideApp(
 #if FLIPSIDE_PS4_ONLINE_TEST
-                services with { Input = new FlipsideApp.RecordedPad() }
+                services with { Input = new FlipsideApp.RecordedPad() },
 #else
-                services
+                services,
 #endif
-            )
+                AppInfo.DisplayVersion)
             {
                 ShowTouchControls = launch.Touchpad,
                 FrameLimit = frameLimit,

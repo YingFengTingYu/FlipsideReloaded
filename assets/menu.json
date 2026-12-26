@@ -1736,6 +1736,14 @@
   },
   {
    "art": "",
+   "key": "credits.version",
+   "x": 275,
+   "y": 96,
+   "nativeLabel": true,
+   "tint": [116, 234, 248, 255]
+  },
+  {
+   "art": "",
    "label": "Jon Annal",
    "x": 275,
    "y": 199

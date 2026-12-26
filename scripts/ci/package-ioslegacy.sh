@@ -15,7 +15,11 @@ work=$(mktemp -d "$out/.flipside-legacy.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 name=Flipside.iOS.Legacy
-dotnet publish "platforms/$name/$name.csproj" -c Release -r "$rid" \
+project="platforms/$name/$name.csproj"
+application_id=$(dotnet msbuild "$project" -nologo -p:Configuration=Release "-p:RuntimeIdentifier=$rid" \
+    "-p:ArtifactsPath=$work/build" -getProperty:ApplicationId)
+[[ -n $application_id ]] || { echo "Missing iOS Legacy application ID" >&2; exit 1; }
+dotnet publish "$project" -c Release -r "$rid" \
     --artifacts-path "$work/build" -o "$work/publish" -p:EnableCodeSigning=false
 ipa="$work/publish/$name.ipa"
 [[ -s $ipa ]] || { echo "Missing unsigned IPA" >&2; exit 1; }
@@ -30,7 +34,7 @@ built=$(find "$work/build/bin" "$work/publish" -type d -name "$name.app" -prune 
 [[ -n $built && -x "$built/$name" ]] || { echo "Expected exactly one built $name.app" >&2; exit 1; }
 cmp "$binary" "$built/$name"
 plist="$app/Info.plist"
-[[ $(plutil -extract CFBundleIdentifier raw "$plist") == org.windengine.flipside.legacy &&
+[[ $(plutil -extract CFBundleIdentifier raw "$plist") == "$application_id" &&
    $(plutil -extract CFBundleExecutable raw "$plist") == "$name" &&
    $(plutil -extract CFBundlePackageType raw "$plist") == APPL &&
    $(plutil -extract MinimumOSVersion raw "$plist") == 7.0 &&

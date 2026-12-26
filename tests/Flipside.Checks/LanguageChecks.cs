@@ -23,7 +23,7 @@ internal static class LanguageChecks
             var storage = GameStorage.InDirectory(Path.Combine(Path.GetTempPath(), "Flipside-language-check"));
             using var app = new FlipsideApp(new(new HeadlessGraphicsDriver(new TestDisplay(550, 400)),
                 new TestInput(), new UserDataRegistry(storage.UserData), _ => { })
-                { SystemLanguageProvider = () => language, Storage = storage });
+                { SystemLanguageProvider = () => language, Storage = storage }, displayVersion: "2.3.4");
             app.Resize(550, 400, 550, 400);
             app.Initialize();
             var choice = app.Resources.Match(new("flipside", "Online"));
@@ -42,7 +42,7 @@ internal static class LanguageChecks
             if (app.Localization.Translate("touch.stick-follow") != (chinese ? "摇杆位置：跟随手指" : "Stick: Follow") ||
                 app.Localization.Translate("touch.stick-fixed") != (chinese ? "摇杆位置：全固定" : "Stick: Fixed"))
                 throw new InvalidOperationException("The stick position options did not match the interface language.");
-            CheckMenus(app, chinese);
+            CheckMenus(app, chinese, "v2.3.4");
             lobby.GetType().GetMethod("Connect", flags)!.Invoke(lobby, [true]);
             string validation = Field<UiLabelNode>("status").Text;
             if (!validation.Contains("1") || !validation.Contains(LockstepClient.MaximumRoomLength.ToString())
@@ -117,7 +117,7 @@ internal static class LanguageChecks
             throw new InvalidOperationException("System setting saved the resolved language.");
     }
 
-    private static void CheckMenus(FlipsideApp app, bool chinese)
+    private static void CheckMenus(FlipsideApp app, bool chinese, string? versionLabel = null)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var renderer = (RaceRenderer)typeof(FlipsideApp).GetField("renderer", flags)!.GetValue(app)!;
@@ -202,6 +202,9 @@ internal static class LanguageChecks
             throw new InvalidOperationException("Online and Back should share a button style and a centered column.");
         Check("help", "caption.spin-one", "空中按 ← 或 → 翻转", "Left / Right to spin in the air");
         Check("credits", "caption.programming", "程序", "Programming");
+        var version = LayoutChecks.FindMenuNode(app, "credits.version").Node;
+        if (version.Visible != (versionLabel is not null) || version.Visible && version.AccessibleName != versionLabel)
+            throw new InvalidOperationException("Credits did not reflect the host's display version.");
         Check("scores", "score-next", "下一页", "Next");
         Check("paused", "resume", "继续", "Continue");
         Check("paused", "end", "结束比赛", "End game");

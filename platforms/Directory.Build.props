@@ -6,17 +6,25 @@
     <WindEngineAppIconForeground>$(MSBuildThisFileDirectory)app-icon/foreground.png</WindEngineAppIconForeground>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Flipside.OpenHarmony'">
-    <ApplicationTitle>Flipside</ApplicationTitle>
+    <FlipsideDefaultTitle>Flipside Reloaded</FlipsideDefaultTitle>
+    <ApplicationTitle>$(FlipsideDefaultTitle)</ApplicationTitle>
     <ApplicationId>org.windengine.flipside</ApplicationId>
-    <ApplicationVersion>3</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.2</ApplicationDisplayVersion>
-    <!-- Preserve existing desktop save locations. -->
-    <ApplicationId Condition="'$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.Windows'">Flipside</ApplicationId>
-    <WindEngineGenerateAppInfo Condition="'$(MSBuildProjectName)' == 'Flipside.Windows' or '$(MSBuildProjectName)' == 'Flipside.Linux' or '$(MSBuildProjectName)' == 'Flipside.macOS' or '$(MSBuildProjectName)' == 'Flipside.Windows.Legacy'">true</WindEngineGenerateAppInfo>
+    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
+    <WindEngineGenerateAppInfo>true</WindEngineGenerateAppInfo>
+  </PropertyGroup>
+  <!-- WindEngine's default major.minor drops the patch and would downgrade Vita from 01.01.
+       The 1.0.x releases use 01.xx on both Sony platforms. -->
+  <PropertyGroup Condition="('$(MSBuildProjectName)' == 'Flipside.Vita.Homebrew' or '$(MSBuildProjectName)' == 'Flipside.PS4.Homebrew') and $(ApplicationDisplayVersion.StartsWith('1.0.'))">
+    <_SonyVersion>01.$([System.Version]::Parse('$(ApplicationDisplayVersion)').Build.ToString('00'))</_SonyVersion>
+    <VitaVersion Condition="'$(MSBuildProjectName)' == 'Flipside.Vita.Homebrew' and '$(VitaVersion)' == ''">$(_SonyVersion)</VitaVersion>
+    <OpenOrbisVersion Condition="'$(MSBuildProjectName)' == 'Flipside.PS4.Homebrew' and '$(OpenOrbisVersion)' == ''">$(_SonyVersion)</OpenOrbisVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Flipside.OpenHarmony'">
-    <WindEngineAppTitle Include="zh" Text="Flipside · 双人旋转赛车" />
-    <WindEngineAppTitle Include="en" Text="Flipside" />
+    <WindEngineAppTitle Include="zh" Text="双人旋转赛车重置版" />
+    <WindEngineAppTitle Include="en" Text="$(ApplicationTitle)" />
+    <!-- An explicit test build title must be visible in either system language. -->
+    <WindEngineAppTitle Update="zh" Text="$(ApplicationTitle)" Condition="'$(ApplicationTitle)' != '$(FlipsideDefaultTitle)'" />
   </ItemGroup>
   <!-- WindEngine.Build updates existing references during NuGet targets evaluation.
        WP7 and Windows.Legacy build their converted clients separately. -->

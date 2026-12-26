@@ -47,9 +47,16 @@ output=$(cd "$2" && pwd)
 work=$(mktemp -d "$output/.flipside-apple.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
+cd "$repo"
+project="platforms/Flipside.$platform/Flipside.$platform.csproj"
+dotnet msbuild "$project" -nologo -p:Configuration=Release "-p:RuntimeIdentifier=$rid" \
+    "-p:ArtifactsPath=$work/build" -getProperty:ApplicationId,ApplicationTitle > "$work/app.json"
+application_id=$(plutil -extract Properties.ApplicationId raw "$work/app.json")
+application_title=$(plutil -extract Properties.ApplicationTitle raw "$work/app.json")
+[[ -n $application_id && -n $application_title && $application_title != */* ]] || fail "Invalid application metadata."
+
 name="Flipside-$rid-unsigned.$extension"
 archive="$work/$name"
-app="$work/Flipside.app"
 dotnet_command=publish
 package_args=(-o "$work/publish")
 if [[ $extension == ipa ]]; then
@@ -59,13 +66,13 @@ elif [[ $rid == visionossimulator-arm64 ]]; then
     app="$work/Flipside.visionOS.app"
     package_args=("-p:AppBundleDir=$app")
 else
+    app="$work/$application_title.app"
     package_args+=(-p:CreatePackage=false "-p:AppBundleDir=$app")
 fi
 
-cd "$repo"
 # The Release app projects enable NativeAOT. A command-line PublishAot would also
 # enable it on the net10.0 library references, which cannot be published for iOS.
-dotnet "$dotnet_command" "platforms/Flipside.$platform/Flipside.$platform.csproj" \
+dotnet "$dotnet_command" "$project" \
     -c Release -r "$rid" --artifacts-path "$work/build" \
     -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false \
     "${package_args[@]}"
@@ -99,7 +106,7 @@ if [[ $platform == iOS ]]; then
     [[ $(plutil -extract CADisableMinimumFrameDurationOnPhone raw -expect bool "$plist") == true ]] ||
         fail "Missing iPhone high refresh rate opt-in in $plist"
 fi
-[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist") == org.windengine.flipside &&
+[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist") == "$application_id" &&
    $(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$plist") == APPL ]] ||
     fail "Unexpected application identity in $plist"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
