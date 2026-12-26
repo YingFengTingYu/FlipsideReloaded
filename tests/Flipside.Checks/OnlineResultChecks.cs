@@ -32,6 +32,10 @@ internal static partial class OnlineChecks
                 "The actual rematch button did not submit exactly one vote.");
             Require(host.TrySendRematch(), "The other player could not accept the rematch.");
             Wait(() => host.State == LockstepState.PreparingRace, guest, "rematch negotiation");
+            Wait(() => guest.Connection?.State == LockstepState.WaitingForReady, guest, "guest preparation");
+            var waiting = LayoutChecks.FindMenuNode(guest.App, "online-rematch").Node;
+            Require(!waiting.Enabled && waiting.AccessibleName == guest.App.Localization.Translate("result.waiting-ready"),
+                "Rematch did not switch from loading to waiting for the opponent.");
             var second = PlayRound(host, guest, inputs);
             Require(second.PlayerOneWins + second.PlayerTwoWins == 2, "The second result did not preserve and increment the room score.");
 

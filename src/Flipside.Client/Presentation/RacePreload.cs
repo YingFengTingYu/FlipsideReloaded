@@ -13,6 +13,21 @@ internal sealed class RacePreload : IDisposable
     private readonly ResourceLeaseGroup opening = new();
     private readonly List<(ResourceGroupPreload Handle, Action Keep)> pending = [];
 
+    // Count each requested asset once, even if many sprites depend on the same page.
+    // A pending asset earns partial credit as the engine prepares its dependencies.
+    public int Percent
+    {
+        get
+        {
+            if (pending.Count == 0) return 100;
+            double complete = scheduled.Count - pending.Count;
+            foreach (var (handle, _) in pending)
+                if (handle.TotalCount > 0)
+                    complete += (double)handle.LoadedCount / handle.TotalCount;
+            return Math.Min(99, (int)(complete * 100 / scheduled.Count));
+        }
+    }
+
     public void Add<T>(ResourceRef<T> resource, ResourceLoadPriority priority) where T : class
     {
         if (!scheduled.Add(resource.Id))

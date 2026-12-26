@@ -44,6 +44,10 @@
 等待另一位玩家加入。房间码为 {0}。
 [connection.loading]
 正在加载赛道……
+[connection.assets]
+正在加载资源 · {0}%
+[result.waiting-ready]
+等待对手加载完成……
 [connection.waiting-for-ready]
 等待另一位玩家加载赛道……
 [connection.start-failed]

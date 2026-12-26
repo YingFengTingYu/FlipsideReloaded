@@ -120,6 +120,7 @@ public sealed partial class FlipsideApp : Application
         RaceSession? previous = race;
         int previousFrame = previous?.Frame ?? -1;
         UpdateGame();
+        UpdateLoadProgress();
         // Online races keep advancing behind menus. A local pause or a missing network tick holds the pose.
         interpolateLastTick = race is { Finished: false } && race == previous && race.Frame > previousFrame;
     }
@@ -613,7 +614,7 @@ public sealed partial class FlipsideApp : Application
         ClearTouchControls();
         if (next != "touch-layout")
             touchEditor = null;
-        menus.Show(next, CustomizeItem, OnlineResultItem(next), touchEditor);
+        menus.Show(next, CustomizeItem, OnlineResultItem(next) ?? LocalLoadItem(next), touchEditor);
     }
 
     private ScreenItemOverride CustomizeItem(ScreenItem item)
@@ -628,6 +629,8 @@ public sealed partial class FlipsideApp : Application
             return new(Label: ProjectRepository.AbsoluteUri);
         if (item.Key == "transition")
             return new(Frame: Math.Max(0, transitionFrame), Visible: transitionFrame >= 0);
+        if (item.Key == "race-loading")
+            return new(Label: pendingRaceLoad?.Label, Visible: IsLoadingLocalRace && pendingRaceLoad?.Label is not null);
         if (item.Key is "intro" or "intro-trails")
             return new(Frame: introFrame);
         if (item.Key == "help-motion")

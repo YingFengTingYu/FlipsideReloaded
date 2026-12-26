@@ -129,7 +129,12 @@ public sealed partial class FlipsideApp
         }
 
         if (active.TrySendReady())
-            lobby.SetConnectionStatus(onlineStrings["connection.waiting-for-ready"], busy: true);
+        {
+            if (lobby.IsVisible)
+                lobby.SetConnectionStatus(onlineStrings["connection.waiting-for-ready"], busy: true);
+            else
+                menus.Refresh();
+        }
     }
 
     private ScreenItem? OnlineResultItem(string screenName) =>
@@ -143,7 +148,8 @@ public sealed partial class FlipsideApp
         if (item.Action != "online-rematch" || connection is not { } active)
             return null;
         if (active.State != LockstepState.Finished)
-            return new(Label: onlineStrings["connection.loading"], Disabled: true);
+            return new(Label: preparedOnlineRace is not null ? onlineStrings["result.waiting-ready"] :
+                pendingRaceLoad?.Label ?? onlineStrings["connection.loading"], Disabled: true);
         return active.RematchRequested
             ? new(Label: onlineStrings["result.waiting-rematch"], Disabled: true)
             : new(Label: onlineStrings["result.rematch"]);

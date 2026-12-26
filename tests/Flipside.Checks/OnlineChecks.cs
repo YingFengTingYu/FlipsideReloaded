@@ -43,10 +43,13 @@ internal static partial class OnlineChecks
             WaitFor(() => Preloading() || host.Connection?.State == LockstepState.WaitingForReady);
             if (!Preloading() || host.Connection?.State != LockstepState.PreparingRace)
                 throw new InvalidOperationException("Ready was sent before opening assets finished loading.");
+            WaitFor(() => host.Status.Contains('%') || host.Connection?.State == LockstepState.WaitingForReady);
+            if (!host.Status.Contains('%'))
+                throw new InvalidOperationException("Missing asset progress in the online lobby.");
             host.App.Resources.PreloadFrameBudget = budget;
             // Hold the guest in the lobby until the host has finished local preparation.
             WaitFor(() => host.Connection?.State == LockstepState.WaitingForReady);
-            if (Preloading() || host.Session is not null)
+            if (Preloading() || host.Session is not null || host.Status != host.App.Localization.Translate("connection.waiting-for-ready"))
                 throw new InvalidOperationException("Incorrect preload state while waiting for the other player.");
             var samples = new Dictionary<int, uint>[2] { [], [] };
             var timer = Stopwatch.StartNew();
@@ -131,6 +134,7 @@ internal static partial class OnlineChecks
         public RaceSession? Session => Field("race") as RaceSession;
         public LockstepClient? Connection => Field("connection") as LockstepClient;
         public string State => (string)Field("screen")!;
+        public string Status => LobbyField<UiLabelNode>("status").Text;
         private UiRoot LobbyRoot => LobbyField<UiRoot>("root");
         private UiScrollViewNode Form => LobbyField<UiScrollViewNode>("scroll");
 

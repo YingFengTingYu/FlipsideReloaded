@@ -42,8 +42,14 @@ internal static class OpeningChecks
         Select("skip");
         Select("play");
         Select("double");
+        var label = LayoutChecks.FindMenuNode(app, "race-loading").Node;
+        if (label.Visible) throw new Exception("Progress was visible before loading.");
         Action("level:1");
         Until(Loading);
+        Until(() => label.Visible && label.AccessibleName.Contains('%'));
+        var opening = (RacePreload)Field("raceOpening")!;
+        if (opening.Percent is < 0 or >= 100 || !label.AccessibleName.Contains($"{opening.Percent}%"))
+            throw new Exception("Loading label did not reflect the current engine progress.");
         if (Field("race") is not null)
             throw new Exception("Started the race before the preload finished.");
         Action("back");

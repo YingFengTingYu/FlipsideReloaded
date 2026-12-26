@@ -16,6 +16,29 @@ public sealed partial class FlipsideApp
 
     private bool IsLoadingLocalRace => pendingRaceLoad is { Peer: null };
 
+    private static ScreenItem? LocalLoadItem(string name) =>
+        name is "single" or "double" or "paused" or "complete" or "failed" or "p1win" or "p2win"
+            ? new ScreenItem("", 275, 200, Key: "race-loading", NativeLabel: true)
+            : null;
+
+    private void UpdateLoadProgress()
+    {
+        // Keep short local loads within the existing transition. The constructor
+        // has no measurable work units, so only show a percentage for assets.
+        if (pendingRaceLoad is not { } request || ++request.LoadTicks < LockstepClient.TickRate / 5)
+            return;
+        int percent = raceOpening?.Percent ?? -1;
+        if (request.DisplayedPercent == percent) return;
+        request.DisplayedPercent = percent;
+        request.Label = percent < 0
+            ? onlineStrings["connection.loading"]
+            : onlineStrings.Format("connection.assets", percent);
+        if (lobby.IsVisible)
+            lobby.SetConnectionStatus(request.Label, busy: true);
+        else
+            menus.Refresh();
+    }
+
     private void StartRace(
         int selected,
         bool multiplayer,
@@ -211,6 +234,9 @@ public sealed partial class FlipsideApp
         public LockstepClient? Peer { get; } = peer;
         public Task<RaceSession>? Worker { get; set; }
         public GameViewport? PreparedViewport { get; set; }
+        public int LoadTicks { get; set; }
+        public int? DisplayedPercent { get; set; }
+        public string? Label { get; set; }
         public bool BrowserFrameQueued { get; set; }
         public bool BrowserFrameReached { get; set; }
 
