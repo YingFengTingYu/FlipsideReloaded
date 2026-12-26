@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using WindEngine.IO;
 using WindEngine.Resources;
 
@@ -29,9 +30,9 @@ public sealed partial class FlipsideApp
 
     private ScreenLayer CreateMenuLayer()
     {
-        using var layout = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "Layout")).Load();
+        using var layout = Resources.Get<BinaryResource>(AssetBank.Id(nameof(FlipsideResources.Layout))).Load();
         using var layouts = new ReadOnlyMemoryStream(layout.Value.Bytes);
-        menuFont ??= Fonts.Create(Resources.Get<FontStyle>(new ResourceId(AssetBank.PackageName, "MenuType")), 24);
+        menuFont ??= Fonts.Create(Resources.Get<FontStyle>(AssetBank.Id(nameof(FlipsideResources.MenuType))), 24);
         renderer.SetHudLanguage(onlineStrings, Localization.Culture == "zh-Hans" ? menuFont : null);
         return new ScreenLayer(UI, assets, layouts, QueueAction, uiFont, Localization, menuFont);
     }

@@ -3,6 +3,7 @@ using WindEngine.Graphics.Drawing;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using Flipside.Game;
 using Flipside.Network;
 using WindEngine;
@@ -178,7 +179,8 @@ public sealed partial class FlipsideApp : Application
         {
             introFrame++;
             if (screen == "mtv" && introFrame == 32 || screen == "nitrome" && introFrame == 59)
-                PlayRaceAudio("intro-" + screen);
+                PlayRaceAudio(screen == "mtv"
+                    ? nameof(FlipsideResources.SoundMtvIntro) : nameof(FlipsideResources.SoundNitromeIntro));
             if (screen == "mtv" && introFrame >= 89)
             {
                 introFrame = 0;
@@ -554,7 +556,7 @@ public sealed partial class FlipsideApp : Application
         PrepareDemo();
         demo = true;
         ShowScreen("title");
-        PlayMusic("menu");
+        PlayMusic(nameof(FlipsideResources.MusicMenu));
     }
 
     private void OpenMenu(string next)
@@ -565,7 +567,7 @@ public sealed partial class FlipsideApp : Application
         PrepareDemo();
         demo = true;
         ShowScreen(next);
-        PlayMusic("menu");
+        PlayMusic(nameof(FlipsideResources.MusicMenu));
     }
 
     private void OpenSelection(bool multiplayer)
@@ -602,7 +604,7 @@ public sealed partial class FlipsideApp : Application
                     playerTwoWins++;
             }
             ShowScreen(race.Winner == 0 ? "p1win" : "p2win");
-            PlayMusic("menu");
+            PlayMusic(nameof(FlipsideResources.MusicMenu));
             return;
         }
 
@@ -611,7 +613,7 @@ public sealed partial class FlipsideApp : Application
         if (!race.PlayerWon)
         {
             ShowScreen("failed");
-            PlayMusic("menu");
+            PlayMusic(nameof(FlipsideResources.MusicMenu));
             return;
         }
 
@@ -620,7 +622,7 @@ public sealed partial class FlipsideApp : Application
             bestFrames[track] = frames;
         SavePreferences();
         ShowScreen("complete");
-        PlayMusic("menu");
+        PlayMusic(nameof(FlipsideResources.MusicMenu));
     }
 
     private void ShowScreen(string next)
@@ -757,7 +759,8 @@ public sealed partial class FlipsideApp : Application
         if (!musicEnabled)
             assets.Audio.StopMusic();
         else if (screen.Length > 0)
-            PlayMusic(screen is "race" or "paused" or "onlinepause" ? "game" : "menu");
+            PlayMusic(screen is "race" or "paused" or "onlinepause"
+                ? nameof(FlipsideResources.MusicRace) : nameof(FlipsideResources.MusicMenu));
     }
 
     private sealed record Preferences(bool Legacy, byte Flags, int[] Times);

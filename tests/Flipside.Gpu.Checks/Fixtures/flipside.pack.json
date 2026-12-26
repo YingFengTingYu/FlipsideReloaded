@@ -6,10 +6,10 @@
   "textureFormat": "rgba8888",
   "resources": [
     {
-      "id": "AssetIndex",
+      "id": "Sprites",
       "group": "data",
       "type": "wind.binary",
-      "source": "asset-index.json"
+      "source": "sprites.json"
     },
     {
       "id": "ImageBright",

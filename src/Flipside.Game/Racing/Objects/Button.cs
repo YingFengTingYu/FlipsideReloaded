@@ -1,4 +1,5 @@
 #nullable disable
+using Flipside.Content;
 namespace Flipside.Game.Racing;
 
 internal class Button : ActiveObject
@@ -62,7 +63,8 @@ internal class Button : ActiveObject
         if (remainingPressFrames > 0 != game.Buttons[(int)(number)])
         {
             game.Buttons[(int)(number)] = remainingPressFrames > 0;
-            game.PlaySound(game.Buttons[(int)(number)] ? "beep1" : "beep2");
+            game.PlaySound(game.Buttons[(int)number]
+                ? nameof(FlipsideResources.SoundButtonOn) : nameof(FlipsideResources.SoundButtonOff));
         }
     }
 

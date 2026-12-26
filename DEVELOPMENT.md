@@ -252,7 +252,13 @@ $room = @('--host','ws://127.0.0.1:5088/race','Flipside-01','2')
 
 各平台将资源平台名传给 `Flipside.Game`。共享配置位于 `assets/wind.profiles.json`，未匹配时沿用清单默认值。可用 `-p:WindEngineResourceProfile=<名称>` 显式选择配置。构建后检查游戏项目中间目录 `wind/platform-<平台>/inputs.list` 或 `wind/profile-<名称>/inputs.list` 中的打包参数。使用外部素材目录时请一起复制共享配置。
 
-游戏资源位于 `assets/`。`sprites.json` 中每个精灵帧包含相对路径及 `x`、`y` 偏移。修改资源目录或登记内容后，运行 `python tools/content/build_manifest.py` 更新清单和索引。可用 `-p:FlipsideContentRoot=<目录>` 指定其他资源目录，清单生成器也接受该目录作为参数。 [着色器构建](assets/effects/README.md)
+直接维护 [WindEngine 资源清单](assets/flipside.pack.json)。构建 `Flipside.Game` 时，WindEngine.Build 会生成 `Flipside.catalog`、bundle 和 `FlipsideResources`。可用 `-p:FlipsideContentRoot=<目录>` 指定其他包含同名清单的资源目录。旧版清单和已打包目录需要一起更新。[着色器构建](assets/effects/README.md)
+
+- 图片按用途存入 `images/`，在 `atlases[].images` 中登记相对路径。用去掉扩展名的文件名作为包内唯一 ID，例如 `images/bikes/bike0Wheel.png` 对应 `bike0Wheel`。普通单帧图直接按 ID 取用，整数偏移写在图集条目的 `offsetX`、`offsetY` 中，默认均为 0。
+- [sprites.json](assets/sprites.json) 只补充多帧序列、历史名称和小数偏移。每帧写成 `[图片 ID, x, y]`，按数组顺序从第 0 帧开始。偏移为图片左上角相对注册点的位置，直接覆盖图集偏移。重复帧和不同精灵可以共享同一张图。例如 `#180` 和 `#181` 都会用到 `dialogButtonNormal`。
+- 音效放在 `audio/sfx/`，音乐放在 `audio/music/`，分别按 `wind.sound` 和 `wind.music` 登记。文件名同样与 ID 对齐。游戏用 `nameof(FlipsideResources.SoundCountdown)` 等生成的成员名直接定位资源。只移动文件时更新清单里的 `source` 即可。
+
+修改后可运行 `dotnet run -c Release --project tests/Flipside.Checks -- atlas` 检查图集、偏移和序列，再用 `audio-priority` 检查音频。
 
 菜单文案在 `assets/locale/en.txt` 和 `zh-Hans.txt` 中成对维护。`menu.json` 用 `labelKey` 指定文字，用 `accessKey` 给图形按钮命名。原图自带英文说明时，`caption` 指定中文替换文字的位置与缩放。英文版保留原图，分数、姓名和字母键沿用原版字图。
 

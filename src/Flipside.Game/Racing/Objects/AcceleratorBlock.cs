@@ -1,4 +1,5 @@
 #nullable disable
+using Flipside.Content;
 namespace Flipside.Game.Racing;
 
 internal class AcceleratorBlock : ActiveObject
@@ -91,7 +92,7 @@ internal class AcceleratorBlock : ActiveObject
         )
         {
             game.acceleratorLastSound = game.frameNumber;
-            game.PlaySound("accelerator");
+            game.PlaySound(nameof(FlipsideResources.SoundAccelerator));
         }
     }
 

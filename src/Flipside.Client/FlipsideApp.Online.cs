@@ -1,4 +1,5 @@
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using Flipside.Game;
 using Flipside.Network;
 
@@ -26,7 +27,7 @@ public sealed partial class FlipsideApp
         menus.Hide();
         screen = "online";
         lobby.Show(track);
-        PlayMusic("menu");
+        PlayMusic(nameof(FlipsideResources.MusicMenu));
     }
 
     private void Connect(OnlineRaceRequest request)
@@ -181,7 +182,7 @@ public sealed partial class FlipsideApp
         lobby.Hide();
         ResetRaceInput();
         ShowScreen("race");
-        PlayMusic("game");
+        PlayMusic(nameof(FlipsideResources.MusicRace));
     }
 
     private void UpdateOnlineRace(LockstepClient active)

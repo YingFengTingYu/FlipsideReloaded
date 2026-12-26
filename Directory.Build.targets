@@ -7,7 +7,7 @@
   <Target Name="FlipsideCheckContentManifest" BeforeTargets="WindEnginePrepareResources"
           Condition="'$(MSBuildProjectName)' == 'Flipside.Game' and '$(FlipsidePS4PackedAssets)' == ''">
     <Error Condition="!Exists('$(FlipsideContentRoot)/flipside.pack.json')"
-           Text="Missing Flipside content manifest. Run tools/content/build_manifest.py with the source directory '$(FlipsideContentRoot)'." />
+           Text="Missing WindEngine resource manifest: $(FlipsideContentRoot)/flipside.pack.json" />
   </Target>
   <!-- Explicit reuse of an existing, trusted Flipside.Game PS4 build. Keep the
        generated asset IDs together with the catalog and its exact bundle list. -->

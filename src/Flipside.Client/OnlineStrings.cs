@@ -1,4 +1,5 @@
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using WindEngine;
 using WindEngine.Resources;
 
@@ -20,7 +21,7 @@ internal sealed class OnlineStrings
     }
 
     public void SetCulture(string culture) =>
-        localization.SetCulture(culture, new ResourceId(AssetBank.PackageName, "Online"));
+        localization.SetCulture(culture, AssetBank.Id(nameof(FlipsideResources.Online)));
 
     public string this[string key] => localization.Translate(key);
 

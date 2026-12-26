@@ -1,3 +1,4 @@
+using Flipside.Content;
 using Flipside.Game.Racing;
 
 namespace Flipside.Game;
@@ -48,7 +49,7 @@ public sealed partial class RaceSession : IDisposable
             };
             game.overlay.doOverlay(label);
             game.overlay2.doOverlay(label);
-            game.PlaySound(Frame == 110 ? "go" : "threetwoone");
+            game.PlaySound(Frame == 110 ? nameof(FlipsideResources.SoundGo) : nameof(FlipsideResources.SoundCountdown));
         }
         for (int i = 0; i < StepsPerTick; i++)
         {
@@ -107,12 +108,12 @@ public sealed partial class RaceSession : IDisposable
         {
             switch (actor)
             {
-                case AcceleratorBlock: cues.Add("accelerator"); break;
-                case ForceBlock: cues.Add("forceBlock"); break;
-                case LaserEmitterBlock: cues.Add("laser"); break;
+                case AcceleratorBlock: cues.Add(nameof(FlipsideResources.SoundAccelerator)); break;
+                case ForceBlock: cues.Add(nameof(FlipsideResources.SoundForceBlock)); break;
+                case LaserEmitterBlock: cues.Add(nameof(FlipsideResources.SoundLaser)); break;
                 case Button:
-                    cues.Add("beep1");
-                    cues.Add("beep2");
+                    cues.Add(nameof(FlipsideResources.SoundButtonOn));
+                    cues.Add(nameof(FlipsideResources.SoundButtonOff));
                     break;
             }
         }

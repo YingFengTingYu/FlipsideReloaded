@@ -19,6 +19,13 @@ internal static class AudioPriorityChecks
         resources.Register(new MusicResourceLoader(service));
         using var bank = AssetBank.Open(resources, service);
         var audio = bank.Audio;
+        Check(!audio.PlaySound("MissingSound") && !audio.PlayMusic("MissingMusic"), "ignore unknown audio IDs");
+        Check(audio.PlayMusic("MusicMenu"), "play menu music by catalog ID");
+        audio.StopMusic();
+        foreach (var name in new[] { "SoundMtvIntro", "SoundNitromeIntro" })
+        {
+            using var intro = resources.Get<SoundClip>(AssetBank.Id(name)).Load();
+        }
         using (var preload = new RacePreload())
         {
             audio.PrepareOpening(preload, true, true);
@@ -29,21 +36,21 @@ internal static class AudioPriorityChecks
                 Thread.Sleep(1);
             }
             audio.KeepStartCues();
-            Check(audio.PlayMusic("game"), "start preloaded race music");
+            Check(audio.PlayMusic("MusicRace"), "start preloaded race music");
         }
         var loaded = resources.CaptureResidency(AssetBank.PackageName);
-        Check(loaded.Count(r => r.IsLoaded && r.Type == "wind.sound") == 2 &&
-              loaded.Count(r => r.IsLoaded && r.Type == "wind.music") == 1 &&
+        Check(loaded.Where(r => r.IsLoaded && r.Type is "wind.sound" or "wind.music")
+                  .Select(r => r.Id.Name).ToHashSet().SetEquals(["SoundCountdown", "SoundGo", "MusicRace"]) &&
               loaded.All(r => r.PreloadLeaseCount == 0), "retain two start cues and music after handoff");
         audio.StopMusic();
         CheckTrackPreload(resources, audio);
 
-        foreach (string cue in new[] { "threetwoone", "go" })
+        foreach (string cue in new[] { "SoundCountdown", "SoundGo" })
         {
-            Check(audio.PlaySound("laser", volume: 0), "fill the only channel with a silent effect");
-            Check(!audio.PlaySound("accelerator"), "ordinary voices cannot replace peers");
+            Check(audio.PlaySound("SoundLaser", volume: 0), "fill the only channel with a silent effect");
+            Check(!audio.PlaySound("SoundAccelerator"), "ordinary voices cannot replace peers");
             Check(audio.PlaySound(cue), cue + " must replace the low-priority effect");
-            Check(!audio.PlaySound("laser") && !audio.PlaySound(cue), "protect active cue from lower or equal priorities");
+            Check(!audio.PlaySound("SoundLaser") && !audio.PlaySound(cue), "protect active cue from lower or equal priorities");
             float[] samples = new float[44100 * 2 * 3];
             device.Direct!.MixInto(samples, samples.Length / 2);
             Check(samples.Any(sample => sample != 0), cue + " must reach the output");
@@ -53,9 +60,9 @@ internal static class AudioPriorityChecks
         using var lease = resources.Get<SoundClip>(sound.Id).Load();
         using var protectedVoice = lease.Value.CreateReusableInstance();
         Check(protectedVoice.Play(looping: true, autoRelease: false), "reserve a non-releasing voice");
-        Check(!audio.PlaySound("go") && protectedVoice.IsPlaying(), "keep non-releasing voices");
+        Check(!audio.PlaySound("SoundGo") && protectedVoice.IsPlaying(), "keep non-releasing voices");
         protectedVoice.Release();
-        Check(audio.PlaySound("go"), "play again after the channel becomes available");
+        Check(audio.PlaySound("SoundGo"), "play again after the channel becomes available");
         Console.WriteLine("PASS preloaded audio, countdown and go priority, equal and protected voices, PCM output and reuse.");
     }
 
@@ -64,8 +71,8 @@ internal static class AudioPriorityChecks
         using var clear = new RaceSession(1, false);
         using var buttons = new RaceSession(10, true);
         using var force = new RaceSession(3, false);
-        Check(clear.TrackSounds().Count == 0 && force.TrackSounds().SetEquals(["forceBlock"]) &&
-            buttons.TrackSounds().SetEquals(["accelerator", "laser", "beep1", "beep2"]), "track-specific sounds");
+        Check(clear.TrackSounds().Count == 0 && force.TrackSounds().SetEquals(["SoundForceBlock"]) &&
+            buttons.TrackSounds().SetEquals(["SoundAccelerator", "SoundLaser", "SoundButtonOn", "SoundButtonOff"]), "track-specific sounds");
         int Loaded() => resources.CaptureResidency(AssetBank.PackageName).Count(r => r.IsLoaded && r.Type == "wind.sound");
         void Step()
         {

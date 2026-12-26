@@ -1,4 +1,5 @@
 #nullable disable
+using Flipside.Content;
 namespace Flipside.Game.Racing;
 
 internal class Car : ActiveObject
@@ -998,7 +999,7 @@ internal class Car : ActiveObject
             restorationTimer = RESTORED_ANIM_DURATION;
             if (game.onScreen(axle.GetPosition().x * 32, axle.GetPosition().y * 32))
             {
-                game.PlaySound("laser");
+                game.PlaySound(nameof(FlipsideResources.SoundLaser));
             }
         }
     }

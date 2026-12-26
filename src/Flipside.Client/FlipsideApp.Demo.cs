@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using Flipside.Game;
 using WindEngine;
 using WindEngine.Resources;
@@ -18,7 +19,7 @@ public sealed partial class FlipsideApp
             return;
         if (demoOpening is null)
         {
-            using var opening = Resources.Get<BinaryResource>(new ResourceId(AssetBank.PackageName, "TitleOpening")).Load();
+            using var opening = Resources.Get<BinaryResource>(AssetBank.Id(nameof(FlipsideResources.TitleOpening))).Load();
             demoOpening = JsonSerializer.Deserialize(opening.Value.Bytes.Span, TitleFrameJson.Default.TitleRaceFrame)
                 ?? throw new InvalidDataException("Empty title demo opening frame.");
         }

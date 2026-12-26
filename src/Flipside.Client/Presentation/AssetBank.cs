@@ -1,3 +1,4 @@
+using Flipside.Content;
 using WindEngine.Assets.Catalog;
 using WindEngine.Audio;
 using WindEngine.Graphics.Drawing;
@@ -82,6 +83,8 @@ public sealed class AssetBank : IDisposable
 {
     public const string PackageName = "flipside";
     public const string CatalogName = "Flipside.catalog";
+    internal static ResourceId Id(string name) => new(PackageName, name);
+
     private const int CpuPixelBudget = 8 * 1024 * 1024;
     private const int ReadbackPixelBudget = 4 * 1024 * 1024;
     private const int ScreenVariantLimit = 8;
@@ -122,14 +125,14 @@ public sealed class AssetBank : IDisposable
     private int sceneVersion;
     private bool disposed;
 
-    private AssetBank(ResourceManager resources, AssetPackage package, JsonElement index, AudioService? audio)
+    private AssetBank(ResourceManager resources, AssetPackage package, JsonElement frames, AudioService? audio)
     {
         this.resources = resources;
         this.package = package;
         imageRecords = package.Catalog.Resources.Where(record => record.Type == "wind.image")
             .ToDictionary(record => record.Id, StringComparer.Ordinal);
-        sprites = ReadSprites(index.GetProperty("sprites"));
-        Audio = new AssetAudio(resources, audio, ReadCues(index.GetProperty("sounds")), ReadCues(index.GetProperty("music")));
+        sprites = ReadSprites(frames);
+        Audio = new AssetAudio(resources, audio);
     }
 
     public AssetAudio Audio { get; }
@@ -137,7 +140,7 @@ public sealed class AssetBank : IDisposable
     internal void PreloadSprite(RacePreload preload, SpriteFrame frame)
     {
         if (frame.ImageResource is string name)
-            preload.Add(resources.Get<Image>(new ResourceId(PackageName, name)), ResourceLoadPriority.High);
+            preload.Add(resources.Get<Image>(Id(name)), ResourceLoadPriority.High);
     }
 
     internal ResourceLease<RenderEffectDefinition>? LoadRaceEffects()
@@ -145,7 +148,7 @@ public sealed class AssetBank : IDisposable
         ResourceRef<RenderEffectDefinition> effect;
         try
         {
-            effect = resources.Get<RenderEffectDefinition>(new ResourceId(PackageName, "RaceSpriteEffects"));
+            effect = resources.Get<RenderEffectDefinition>(Id(nameof(FlipsideResources.RaceSpriteEffects)));
         }
         catch (KeyNotFoundException)
         {
@@ -167,9 +170,9 @@ public sealed class AssetBank : IDisposable
         AssetPackage package = resources.MountAssetCatalog(PackageName, catalogName);
         try
         {
-            using var resource = resources.Get<BinaryResource>(new ResourceId(PackageName, "AssetIndex")).Load();
-            using JsonDocument index = JsonDocument.Parse(resource.Value.Bytes);
-            return new AssetBank(resources, package, index.RootElement, audio);
+            using var resource = resources.Get<BinaryResource>(Id(nameof(FlipsideResources.Sprites))).Load();
+            using JsonDocument frames = JsonDocument.Parse(resource.Value.Bytes);
+            return new AssetBank(resources, package, frames.RootElement, audio);
         }
         catch (Exception error)
         {
@@ -180,7 +183,23 @@ public sealed class AssetBank : IDisposable
     public int FrameCount(string name)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        return sprites.TryGetValue(name, out var frames) ? frames.Length : 0;
+        return FindFrames(name).Length;
+    }
+
+    private ReadOnlySpan<SourceFrame> FindFrames(string name)
+    {
+        if (sprites.TryGetValue(name, out var frames)) return frames;
+        if (!imageRecords.TryGetValue(name, out var image) ||
+            image.Properties is not { } properties || !properties.ContainsKey("atlas"))
+            return [];
+
+        // Read the Wind image offset before visibility testing, without loading
+        // its page. Cache only images requested directly as single-frame sprites.
+        int Offset(string key) => properties.TryGetValue(key, out var text)
+            ? int.Parse(text, CultureInfo.InvariantCulture) : 0;
+        frames = [new SourceFrame(name, Offset("offsetX"), Offset("offsetY"))];
+        sprites.Add(name, frames);
+        return frames;
     }
 
     /// <summary>Sample a sprite, wrapping the zero-based frame index.</summary>
@@ -200,7 +219,8 @@ public sealed class AssetBank : IDisposable
     internal bool TryDescribeFrame(string name, int frame, out SpriteFrame sprite)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (!sprites.TryGetValue(name, out var frames) || frames.Length == 0)
+        var frames = FindFrames(name);
+        if (frames.IsEmpty)
         {
             sprite = default;
             return false;
@@ -234,7 +254,7 @@ public sealed class AssetBank : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
         if (!images.TryGetValue(resource, out ImageLease? entry))
         {
-            ResourceLease<Image> lease = resources.Get<Image>(new ResourceId(PackageName, resource)).Load();
+            ResourceLease<Image> lease = resources.Get<Image>(Id(resource)).Load();
             Image texture = lease.Value;
             Image page = FindPixelPage(texture, out _, out _);
             entry = new ImageLease(lease, texture, page);
@@ -479,7 +499,7 @@ public sealed class AssetBank : IDisposable
 
         // These are the same packed texels Wind uses to upload the Image. Reading
         // them from the bundle lets software composition leave GPU frame state alone.
-        var descriptor = new ResourceDescriptor(new ResourceId(PackageName, record.Id), record.Type,
+        var descriptor = new ResourceDescriptor(Id(record.Id), record.Type,
             record.Version, record.Group, record.Id, record.Properties);
         using ResourcePayload payload = package.Acquire(descriptor, ResourcePayloadUsage.Transient);
         var data = payload.Bytes.Slice(checked((int)mip.Offset), mip.Length);
@@ -634,22 +654,21 @@ public sealed class AssetBank : IDisposable
         public int SceneVersion { get; set; }
     }
 
-    private static Dictionary<string, SourceFrame[]> ReadSprites(JsonElement index)
+    private Dictionary<string, SourceFrame[]> ReadSprites(JsonElement definitions)
     {
         var names = new Dictionary<string, SourceFrame[]>(StringComparer.Ordinal);
-        foreach (JsonProperty sprite in index.EnumerateObject())
+        foreach (JsonProperty sprite in definitions.EnumerateObject())
         {
             var frames = new SourceFrame[sprite.Value.GetArrayLength()];
             int i = 0;
             foreach (JsonElement frame in sprite.Value.EnumerateArray())
             {
-                int size = frame.GetArrayLength();
-                if (size is not (3 or 4) ||
-                    frame[0].GetString() is not string image ||
-                    !frame[size - 2].TryGetSingle(out float x) || !float.IsFinite(x) ||
-                    !frame[size - 1].TryGetSingle(out float y) || !float.IsFinite(y))
+                if (frame.GetArrayLength() != 3 ||
+                    frame[0].GetString() is not string image || !imageRecords.ContainsKey(image) ||
+                    !frame[1].TryGetSingle(out float x) || !float.IsFinite(x) ||
+                    !frame[2].TryGetSingle(out float y) || !float.IsFinite(y))
                 {
-                    throw new InvalidDataException($"Invalid frame '{sprite.Name}' [{i}] in the asset index.");
+                    throw new InvalidDataException($"Invalid frame '{sprite.Name}' [{i}] in sprites.json: {frame}.");
                 }
 
                 frames[i++] = new SourceFrame(image, x, y);
@@ -657,16 +676,5 @@ public sealed class AssetBank : IDisposable
             names.Add(sprite.Name, frames);
         }
         return names;
-    }
-
-    private static Dictionary<string, ResourceId> ReadCues(JsonElement index)
-    {
-        var cues = new Dictionary<string, ResourceId>(StringComparer.Ordinal);
-        foreach (JsonProperty cue in index.EnumerateObject())
-        {
-            string name = cue.Value.GetString() ?? throw new InvalidDataException($"Missing key for cue '{cue.Name}'.");
-            cues.Add(cue.Name, new ResourceId(PackageName, name));
-        }
-        return cues;
     }
 }

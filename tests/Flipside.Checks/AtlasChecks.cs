@@ -18,12 +18,12 @@ internal static class AtlasChecks
             throw new ArgumentException("Usage: Flipside.Checks atlas [assets path]");
         string root = Path.GetFullPath(args.Length == 1 ? args[0] : "assets");
 
-        using var sprites = ReadJson(root, "sprites.json");
-        foreach (string name in new[] { "#180", "#181", "#182", "#188", "#189" })
-            CheckButtonBorders(root, sprites.RootElement, name, [0, 10]);
-        CheckButtonBorders(root, sprites.RootElement, "#230", [0, 10, 20]);
         using var manifest = ReadJson(root, "flipside.pack.json");
         var sources = ReadAtlasSources(manifest.RootElement);
+        using var sprites = ReadJson(root, "sprites.json");
+        foreach (string name in new[] { "#180", "#181", "#182", "#188", "#189" })
+            CheckButtonBorders(root, sources, sprites.RootElement, name, [0, 10]);
+        CheckButtonBorders(root, sources, sprites.RootElement, "#230", [0, 10, 20]);
         var pngFiles = Directory.EnumerateFiles(root, "*.png", SearchOption.AllDirectories)
             .Select(path => PortablePath(Path.GetRelativePath(root, path)))
             .ToHashSet(StringComparer.Ordinal);
@@ -34,9 +34,10 @@ internal static class AtlasChecks
         resources.Register(new ImageResourceLoader(render));
         using var bank = AssetBank.Open(resources);
         CheckOffscreenSprites(render, resources, bank);
-        using var packed = resources.Get<BinaryResource>(Id("AssetIndex")).Load();
-        using var index = JsonDocument.Parse(packed.Value.Bytes);
-        JsonElement packedSprites = index.RootElement.GetProperty("sprites");
+        using var packed = resources.Get<BinaryResource>(Id("Sprites")).Load();
+        using var definitions = JsonDocument.Parse(packed.Value.Bytes);
+        Require(JsonElement.DeepEquals(sprites.RootElement, definitions.RootElement),
+            "Installed sprite definitions differ from sprites.json.");
 
         // Inspect the installed catalog's descriptors without mounting another package.
         using var catalog = new AssetPackage(AssetBank.PackageName, AssetBank.CatalogName, resources.InstalledAssets);
@@ -50,74 +51,66 @@ internal static class AtlasChecks
 
         var pages = new Dictionary<string, Page>(StringComparer.Ordinal);
         var loadedImages = new Dictionary<string, Image>(StringComparer.Ordinal);
-        var pendingSprites = packedSprites.EnumerateObject()
-            .ToDictionary(sprite => sprite.Name, sprite => sprite.Value, StringComparer.Ordinal);
+        foreach (var (id, expected) in sources)
+        {
+            Image child = bank.GetSpriteImage(id);
+            string description = $"Image '{id}'";
+            Require(child.Offset.X == expected.X && child.Offset.Y == expected.Y,
+                $"{description} lost its WindEngine offset.");
+            if (!sprites.RootElement.TryGetProperty(id, out _))
+            {
+                var direct = bank.SampleFrame(id);
+                Require(bank.FrameCount(id) == 1 && ReferenceEquals(direct.Image, child) &&
+                        direct.OffsetX == child.Offset.X && direct.OffsetY == child.Offset.Y,
+                    $"{description} cannot be sampled directly with its catalog offset.");
+            }
+
+            ResourceDescriptor descriptor = descriptors[id];
+            string pageId = descriptor.Properties["atlas"];
+            if (!pages.TryGetValue(pageId, out Page? page))
+            {
+                using var lease = resources.Get<Image>(Id(pageId)).Load();
+                page = new Page(lease.Value);
+                pages.Add(pageId, page);
+            }
+            Require(ReferenceEquals(child, resources.Get<Image>(Id(id)).Value) &&
+                    ReferenceEquals(child.ParentImage, page.Image) && page.Image.ParentImage is DeviceImage,
+                $"{description} is not a Wind subimage of '{pageId}'.");
+            Require(child.S == Integer("x") && child.T == Integer("y") &&
+                    child.Width == Integer("width") && child.Height == Integer("height") &&
+                    child.PixelWidth == child.Width && child.PixelHeight == child.Height,
+                $"{description} does not match its catalog rectangle.");
+            loadedImages.Add(id, child);
+            page.Regions.Add(new Region(expected, child, id));
+
+            int Integer(string property) => int.Parse(descriptor.Properties[property], CultureInfo.InvariantCulture);
+        }
+
         int frameCount = 0;
         int animationCount = 0;
-        int spriteCount = 0;
         foreach (JsonProperty animation in sprites.RootElement.EnumerateObject())
         {
             string name = animation.Name;
-            Require(pendingSprites.Remove(name, out JsonElement packedFrames), $"Missing or duplicate packed sprite '{name}'.");
-            JsonElement frames = animation.Value;
-            int count = frames.GetArrayLength();
-            Require(count == packedFrames.GetArrayLength() && count == bank.FrameCount(name),
-                $"Sprite '{name}' does not have its original frame count {count}.");
-            spriteCount++;
+            int count = animation.Value.GetArrayLength();
+            Require(count > 0 && count == bank.FrameCount(name), $"Invalid frame count for '{name}'.");
             frameCount += count;
-            if (count > 1)
-                animationCount++;
-
+            if (count > 1) animationCount++;
             for (int i = 0; i < count; i++)
             {
+                var entry = animation.Value[i];
                 string description = $"Sprite '{name}' frame {i}";
-                JsonElement source = frames[i];
-                JsonElement entry = packedFrames[i];
                 Require(entry.GetArrayLength() == 3, $"{description} must use [imageId, x, y].");
                 string id = entry[0].GetString()!;
-                Require(sources.TryGetValue(id, out var expected) && expected.Path == PortablePath(source[0].GetString()!),
-                    $"{description} atlas image '{id}' differs from source '{source[0].GetString()}'.");
-                Require(entry[1].GetDouble() == source[1].GetDouble() && entry[2].GetDouble() == source[2].GetDouble(),
-                    $"{description} changed its registration point in the packed index.");
                 SpriteFrame sampled = bank.SampleFrame(name, i);
-                Require(sampled.OffsetX == source[1].GetSingle() && sampled.OffsetY == source[2].GetSingle(),
+                Require(loadedImages.TryGetValue(id, out var expected) && ReferenceEquals(sampled.Image, expected),
+                    $"{description} did not reuse atlas image '{id}'.");
+                Require(sampled.OffsetX == entry[1].GetSingle() && sampled.OffsetY == entry[2].GetSingle(),
                     $"{description} changed its runtime registration point.");
-
-                Image child = sampled.Image;
-                if (loadedImages.TryGetValue(id, out Image? previous))
-                {
-                    Require(ReferenceEquals(child, previous), $"{description} did not reuse atlas image '{id}'.");
-                    continue;
-                }
-
-                ResourceDescriptor descriptor = descriptors[id];
-                string pageId = descriptor.Properties["atlas"];
-                if (!pages.TryGetValue(pageId, out Page? page))
-                {
-                    using var lease = resources.Get<Image>(Id(pageId)).Load();
-                    page = new Page(lease.Value);
-                    pages.Add(pageId, page);
-                }
-                Require(ReferenceEquals(child, resources.Get<Image>(Id(id)).Value) &&
-                        ReferenceEquals(child.ParentImage, page.Image) && page.Image.ParentImage is DeviceImage,
-                    $"{description} is not a Wind subimage of '{pageId}'.");
-                Require(child.S == Integer("x") && child.T == Integer("y") &&
-                        child.Width == Integer("width") && child.Height == Integer("height") &&
-                        child.PixelWidth == child.Width && child.PixelHeight == child.Height,
-                    $"{description} does not match its catalog rectangle.");
-                loadedImages.Add(id, child);
-                page.Regions.Add(new Region(expected, child, id));
-
-                int Integer(string property) => int.Parse(descriptor.Properties[property], CultureInfo.InvariantCulture);
             }
-
-            if (count > 0)
-                Require(bank.SampleFrame(name, count) == bank.SampleFrame(name) &&
-                        bank.SampleFrame(name, -1) == bank.SampleFrame(name, count - 1),
-                    $"Sprite '{name}' no longer wraps at the first and last frames.");
+            Require(bank.SampleFrame(name, count) == bank.SampleFrame(name) &&
+                    bank.SampleFrame(name, -1) == bank.SampleFrame(name, count - 1),
+                $"Sprite '{name}' no longer wraps at the first and last frames.");
         }
-        Require(pendingSprites.Count == 0, "The installed index contains extra sprite names.");
-        Require(installedChildren.SetEquals(loadedImages.Keys), "The runtime index did not reference every atlas image.");
         Require(new HashSet<string>(pages.Keys, StringComparer.Ordinal).SetEquals(
                 descriptors.Values
                     .Where(descriptor => descriptor.Type == "wind.image" && !descriptor.Properties.ContainsKey("atlas"))
@@ -130,17 +123,17 @@ internal static class AtlasChecks
         Require(counts.Translucent > 0, "The premultiplied-alpha check did not cover any semitransparent source pixels.");
 
         Console.WriteLine($"PASS atlas: {loadedImages.Count:N0} unique PNGs, {pages.Count} pages, " +
-            $"{spriteCount:N0} sprites ({animationCount:N0} animated), {frameCount:N0} frames " +
-            $"({frameCount - loadedImages.Count:N0} shared image references).");
+            $"{animationCount:N0} animations, {frameCount:N0} explicit frames including aliases.");
         Console.WriteLine($"Verified {counts.Source:N0} source pixels including {counts.Translucent:N0} semitransparent, " +
             $"{counts.Border:N0} extruded edge pixels and {counts.Unused:N0} transparent unused pixels.");
     }
 
-    private static void CheckButtonBorders(string root, JsonElement sprites, string name, int[] frames)
+    private static void CheckButtonBorders(string root, Dictionary<string, Source> sources, JsonElement sprites,
+        string name, int[] frames)
     {
         foreach (int frame in frames)
         {
-            string path = sprites.GetProperty(name)[frame][0].GetString()!;
+            string path = sources[sprites.GetProperty(name)[frame][0].GetString()!].Path;
             using var file = File.OpenRead(Path.Combine(root, path));
             var png = ImageResult.FromStream(file, ColorComponents.RedGreenBlueAlpha);
             int w = png.Width, h = png.Height;
@@ -198,7 +191,10 @@ internal static class AtlasChecks
                 string id = entry.GetProperty("id").GetString()!;
                 string path = PortablePath(entry.GetProperty("source").GetString()!);
                 Require(paths.Add(path), $"Duplicate atlas source '{path}'.");
-                sources.Add(id, new Source(path, padding));
+                Require(Path.GetFileNameWithoutExtension(path) == id, $"Image ID '{id}' does not match '{path}'.");
+                sources.Add(id, new Source(path, padding,
+                    entry.TryGetProperty("offsetX", out var x) ? x.GetInt32() : 0,
+                    entry.TryGetProperty("offsetY", out var y) ? y.GetInt32() : 0));
             }
         }
         return sources;
@@ -281,7 +277,7 @@ internal static class AtlasChecks
             throw new InvalidOperationException(message);
     }
 
-    private readonly record struct Source(string Path, int Padding);
+    private readonly record struct Source(string Path, int Padding, int X, int Y);
     private readonly record struct Region(Source Source, Image Image, string Id);
 
     private sealed class Page(Image image)

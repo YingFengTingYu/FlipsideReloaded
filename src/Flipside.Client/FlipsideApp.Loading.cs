@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Flipside.Client.Presentation;
+using Flipside.Content;
 using Flipside.Game;
 using Flipside.Network;
 using WindEngine.Graphics.Rendering;
@@ -102,7 +103,7 @@ public sealed partial class FlipsideApp
         ReplaceRace(ready);
         ResetRaceInput();
         ShowScreen("race");
-        PlayMusic("game");
+        PlayMusic(nameof(FlipsideResources.MusicRace));
     }
 
     private bool TryCompleteRaceLoad(RaceLoad request, out RaceSession? ready, out Exception? error)
@@ -143,7 +144,7 @@ public sealed partial class FlipsideApp
                 raceOpening = new RacePreload();
                 assets.Audio.PrepareOpening(raceOpening, musicEnabled, soundEnabled);
                 if (EnableRaceGpuEffects && Render.SupportsRenderEffects && Render.RenderDevice.SupportsRenderEffects &&
-                    Resources.TryGet<RenderEffectDefinition>(new ResourceId(AssetBank.PackageName, "RaceSpriteEffects"), out var effects))
+                    Resources.TryGet<RenderEffectDefinition>(AssetBank.Id(nameof(FlipsideResources.RaceSpriteEffects)), out var effects))
                     raceOpening.Add(effects, ResourceLoadPriority.High);
             }
             if (request.PreparedViewport != viewport)

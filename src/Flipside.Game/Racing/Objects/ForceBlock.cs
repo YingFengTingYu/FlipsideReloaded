@@ -1,4 +1,5 @@
 #nullable disable
+using Flipside.Content;
 namespace Flipside.Game.Racing;
 
 internal class ForceBlock : ActiveObject
@@ -113,7 +114,7 @@ internal class ForceBlock : ActiveObject
         )
         {
             game.forceLastSound = game.frameNumber;
-            game.PlaySound("forceBlock");
+            game.PlaySound(nameof(FlipsideResources.SoundForceBlock));
         }
     }
 
